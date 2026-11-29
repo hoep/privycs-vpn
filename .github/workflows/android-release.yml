@@ -105,6 +105,12 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4.0.1
+        with:
+          # The action's default is "tools platform-tools", but Google removed the
+          # long-deprecated "tools" package from the SDK repository, so sdkmanager
+          # exits 1 on "Failed to find package 'tools'" and takes the job with it.
+          # Nothing here ever used it; platform-tools is the part we want.
+          packages: platform-tools
 
       - name: Install Android NDK ${{ env.NDK_VERSION }}
         run: |
@@ -345,6 +351,12 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4.0.1
+        with:
+          # The action's default is "tools platform-tools", but Google removed the
+          # long-deprecated "tools" package from the SDK repository, so sdkmanager
+          # exits 1 on "Failed to find package 'tools'" and takes the job with it.
+          # Nothing here ever used it; platform-tools is the part we want.
+          packages: platform-tools
 
       - name: Install Android NDK ${{ env.NDK_VERSION }}
         run: |

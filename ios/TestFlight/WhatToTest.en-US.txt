@@ -1,4 +1,5 @@
-v1.1.5.122 — NEW: per-protocol MTU override, with a one-tap measurement.
+v1.1.5.123 — NEW: per-protocol MTU override, with a one-tap measurement.
+(Apple TV still reads v1.1.5.122 — same feature, its build succeeded a release earlier.)
 
 WHY YOU MIGHT WANT IT
 If a tunnel looks connected but large packets never arrive — pages loading

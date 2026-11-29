@@ -237,10 +237,10 @@ final class AppState: ObservableObject {
             resetSpeedTracking()
             do { try await tunnelManager.connect(conn, onDemand: settings.networkRulesEnabled,
                                                  dnsOverride: resolvedDNS(for: conn),
-                                                 mtuOverride: resolvedMTU(for: conn),
                                                  failoverOrder: settings.protocolFailoverOrder,
                                                  killSwitch: settings.killSwitchEnabled,
-                                                 rules: rules, engineOrder: engineOrder(for: conn)) }
+                                                 rules: rules, engineOrder: engineOrder(for: conn),
+                                                 mtuOverride: resolvedMTU(for: conn)) }
             catch { connectError = error.localizedDescription }
         }
     }
@@ -709,10 +709,10 @@ final class AppState: ObservableObject {
         resetSpeedTracking()
         do { try await tunnelManager.connect(conn, onDemand: settings.networkRulesEnabled,
                                              dnsOverride: resolvedDNS(for: conn),
-                                             mtuOverride: resolvedMTU(for: conn),
                                              failoverOrder: settings.protocolFailoverOrder,
                                              killSwitch: settings.killSwitchEnabled,
-                                             rules: rules) }
+                                             rules: rules,
+                                             mtuOverride: resolvedMTU(for: conn)) }
         catch { connectError = error.localizedDescription }
     }
 
@@ -805,10 +805,10 @@ final class AppState: ObservableObject {
                 self.resetSpeedTracking()
                 try? await self.tunnelManager.connect(conn, onDemand: self.settings.networkRulesEnabled,
                                                       dnsOverride: self.resolvedDNS(for: conn),
-                                                      mtuOverride: self.resolvedMTU(for: conn),
                                                       failoverOrder: self.settings.protocolFailoverOrder,
                                                       killSwitch: self.settings.killSwitchEnabled,
-                                                      rules: self.rules, engineOrder: self.engineOrder(for: conn))
+                                                      rules: self.rules, engineOrder: self.engineOrder(for: conn),
+                                                      mtuOverride: self.resolvedMTU(for: conn))
             }
 
         case .pool:

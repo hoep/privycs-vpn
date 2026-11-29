@@ -2,7 +2,7 @@ Native macOS app built from the iOS codebase (same screens as iPhone, in a Mac
 window). WireGuard / AmneziaWG / OpenVPN / IPSec, pools + rotation, on-demand
 network rules, backup/restore, gateway import.
 
-v1.1.5.122 — NEW: per-protocol MTU override, with a one-tap measurement.
+v1.1.5.123 — NEW: per-protocol MTU override, with a one-tap measurement.
 
 WHY YOU MIGHT WANT IT
 If a tunnel looks connected but large packets never arrive — pages loading
