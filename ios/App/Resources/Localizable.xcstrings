@@ -6239,6 +6239,46 @@
         }
       }
     },
+    "Measurement is not possible on this device — the system split the probe packets instead of refusing them, so any number would be invented. Please enter the value by hand.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messung auf diesem Gerät nicht möglich – das System hat die Testpakete zerlegt statt sie abzulehnen, jeder Wert wäre also erfunden. Bitte den Wert manuell eintragen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measurement is not possible on this device — the system split the probe packets instead of refusing them, so any number would be invented. Please enter the value by hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La medición no es posible en este dispositivo: el sistema fragmentó los paquetes de prueba en lugar de rechazarlos, así que cualquier cifra sería inventada. Introduce el valor a mano."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mesure est impossible sur cet appareil : le système a fragmenté les paquets de test au lieu de les refuser, donc tout chiffre serait inventé. Saisissez la valeur manuellement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Misurazione non possibile su questo dispositivo: il sistema ha frammentato i pacchetti di test invece di rifiutarli, quindi qualsiasi valore sarebbe inventato. Inserisci il valore manualmente."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A medição não é possível neste dispositivo: o sistema fragmentou os pacotes de teste em vez de os rejeitar, pelo que qualquer valor seria inventado. Introduza o valor manualmente."
+          }
+        }
+      }
+    },
     "Mobile": {
       "localizations": {
         "de": {

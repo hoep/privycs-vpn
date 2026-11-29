@@ -215,6 +215,8 @@ struct MtuField: View {
             return loc("The tunnel interface MTU is already below the IPv6 minimum of 1280, so there is nothing to measure.")
         case "mtu_probe_target_not_ip":
             return loc("The probe target must be an IP address, not a hostname.")
+        case "mtu_probe_df_unsupported":
+            return loc("Measurement is not possible on this device — the system split the probe packets instead of refusing them, so any number would be invented. Please enter the value by hand.")
         default:
             return loc("The measurement could not be started.")
         }

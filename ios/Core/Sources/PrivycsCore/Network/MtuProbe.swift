@@ -39,6 +39,11 @@ public enum MtuProbe {
     private static let icmpV4Overhead = 28
 
     /// Per-packet wait. Two packets per step give a dropped-packet
+    /// Payload for the control probe that proves DF is in force —
+    /// above any standard jumbo frame, so no real path answers it
+    /// unfragmented. See the call site for why this is not optional.
+    private static let dfControlPayload = 9200 - icmpV4Overhead
+
     /// retry; a single lost echo would otherwise read as "too big" and
     /// silently drag the result down.
     private static let packetTimeout: TimeInterval = 1
@@ -186,6 +191,33 @@ public enum MtuProbe {
                                             : "mtu_probe_no_response")
         }
 
+        // Control probe — this one MUST fail, and if it does not, the
+        // measurement is worthless.
+        //
+        // setsockopt(IP_DONTFRAG) returning 0 does not prove the bit is
+        // on the wire. An Apple engineer on the developer forums put it
+        // as "it's possible that IP_DONTFRAG is simply not implemented
+        // with ICMP sockets", and a developer there observed the DF bit
+        // unset on a SOCK_DGRAM socket despite a successful setsockopt.
+        // If DF is silently ignored, the stack fragments instead of
+        // refusing, every size "works", and the bisection would report
+        // the top of the range as the answer — a fabricated number the
+        // user would then pin. So: send one packet far larger than any
+        // real path carries unfragmented. A reply to THAT can only mean
+        // fragmentation happened, i.e. DF is not in force.
+        //
+        // 9200 bytes sits above the largest standard jumbo frame
+        // (9000), so no legitimate path can answer it unfragmented. The
+        // healthy outcome is either a local EMSGSIZE or silence; both
+        // read as "not delivered", which is what we want.
+        let control = ping(fd: fd, addr: addr, payload: dfControlPayload, seq: probes)
+        probes += 1
+        if control.delivered {
+            PrivycsLog.log("MTU probe: DF not honoured — \(dfControlPayload + icmpV4Overhead) bytes came back, so the stack is fragmenting; refusing to report a number")
+            return Result(success: false, protocolKey: protocolKey, target: target,
+                          probes: probes, reason: "mtu_probe_df_unsupported")
+        }
+
         var best = loPayload
         var localCeilingHit = false
         var lo = loPayload + 1
@@ -249,9 +281,7 @@ public enum MtuProbe {
 
             var buf = [UInt8](repeating: 0, count: 2048)
             let n = recv(fd, &buf, buf.count, 0)
-            // On a SOCK_DGRAM ICMP socket the kernel strips the IP
-            // header, so byte 0 is the ICMP type.
-            if n >= 8 && buf[0] == icmpEchoReply {
+            if n > 0, echoReplyOffset(buf, count: n) != nil {
                 return PingOutcome(delivered: true, tooBigLocally: false)
             }
             // n < 0 with EAGAIN/EWOULDBLOCK is the receive timeout
@@ -261,6 +291,36 @@ public enum MtuProbe {
         // any attempt. EMSGSIZE — the local "too big" case — returns
         // directly above, so it is never a timeout.
         return PingOutcome(delivered: false, tooBigLocally: false)
+    }
+
+    /// Offset of the ICMP header inside a datagram read from an ICMP
+    /// socket, or nil when this is not an echo reply.
+    ///
+    /// **Darwin and Linux hand back different things, and getting this
+    /// wrong looks exactly like a dead network.** Linux strips the
+    /// IPv4 header from a `SOCK_DGRAM` ICMP socket, so byte 0 is
+    /// already the ICMP type. Darwin does not: Apple's own SimplePing
+    /// sample states that "the kernel returns us a buffer that
+    /// includes the IPv4 header" and skips it before parsing. v1.1.5.123
+    /// checked `buf[0] == 0` — correct on Android, never true on iOS,
+    /// where byte 0 is 0x45. Every valid reply was discarded, so the
+    /// probe reported "no reply" at every size including the floor.
+    ///
+    /// Rather than trust a platform `#if`, sniff the layout: an IPv4
+    /// header begins with version 4 in the high nibble and carries its
+    /// own length in the low one, while an echo reply begins with type
+    /// 0 — the two cannot be confused.
+    static func echoReplyOffset(_ buf: [UInt8], count n: Int) -> Int? {
+        guard n >= 8 else { return nil }
+        // Header already stripped (Linux ping socket).
+        if buf[0] == icmpEchoReply { return 0 }
+        // Otherwise it must look like an IPv4 header (Darwin).
+        guard buf[0] >> 4 == 4 else { return nil }
+        let ihl = Int(buf[0] & 0x0F) * 4
+        guard ihl >= 20, n >= ihl + 8 else { return nil }
+        guard buf[9] == 1 else { return nil }   // IPPROTO_ICMP
+        guard buf[ihl] == icmpEchoReply else { return nil }
+        return ihl
     }
 
     /// Builds an ICMP echo request with `payload` bytes of body.

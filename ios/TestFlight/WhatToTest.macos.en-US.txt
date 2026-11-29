@@ -2,7 +2,18 @@ Native macOS app built from the iOS codebase (same screens as iPhone, in a Mac
 window). WireGuard / AmneziaWG / OpenVPN / IPSec, pools + rotation, on-demand
 network rules, backup/restore, gateway import.
 
-v1.1.5.123 — NEW: per-protocol MTU override, with a one-tap measurement.
+v1.1.5.124 — FIXED: "Detect MTU" never worked on Apple devices.
+
+It reported "no reply even at the smallest size" no matter what, because the
+ICMP reply was read at the wrong offset: Apple includes the IP header in what
+it hands back, Android does not, and the shared code assumed Android's layout.
+PLEASE RE-TEST "Detect MTU" with a tunnel up — it is the whole point of this build.
+If it now says measurement is not possible on this device, that is the new
+honest answer rather than a bug: it means the system ignored our request not to
+fragment the probe packets, so any number would have been invented. Report it
+either way, including which protocol you were connected with.
+
+NEW in .122/.123: per-protocol MTU override, with a one-tap measurement.
 
 WHY YOU MIGHT WANT IT
 If a tunnel looks connected but large packets never arrive — pages loading
