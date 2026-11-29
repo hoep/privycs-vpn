@@ -92,104 +92,226 @@ struct MtuField: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(keys, id: \.self) { key in
-                HStack(spacing: 8) {
-                    Text(label(key))
-                        .font(.caption)
-                        .frame(width: 96, alignment: .leading)
-                        .foregroundStyle(MtuOverride.isSupported(key) ? .primary : .secondary)
-                    TextField(loc("inherit"), text: Binding(
-                        get: { draft(key) },
-                        set: { raw in
-                            drafts[key] = String(raw.filter(\.isNumber).prefix(5))
-                            commit()
-                        }
-                    ))
-                    .font(PrivycsFont.mono(14))
-                    .autocorrectionDisabled()
-                    .disabled(!MtuOverride.isSupported(key))
-                    // On macOS this resolves to the no-op shim in
-                    // PlatformCompat, exactly as in GatewaySettingsView.
-                    .keyboardType(.numberPad)
-                    if !draft(key).isEmpty {
-                        Button {
-                            drafts[key] = ""
-                            commit()
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
+        VStack(alignment: .leading, spacing: 10) {
+            // The four protocols read as ONE control rather than four
+            // loose text fields: a single bordered container with
+            // hairline separators, the way a grouped list looks
+            // natively. Four borderless fields stacked in a VStack was
+            // the main reason this block looked unfinished.
+            VStack(spacing: 0) {
+                ForEach(keys, id: \.self) { key in
+                    if key != keys.first {
+                        Rectangle()
+                            .fill(PrivycsColor.outline)
+                            .frame(height: 1)
                     }
+                    row(key)
                 }
             }
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(PrivycsColor.surfaceVariant)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(PrivycsColor.outline, lineWidth: 1)
+            )
 
-            // Why a protocol is unavailable, listed once below the rows
-            // rather than repeated per row.
-            ForEach(keys.filter { !MtuOverride.isSupported($0) }, id: \.self) { key in
-                Text("\(label(key)): \(loc("not available on this platform — IPSec runs through the system VPN stack, which exposes no MTU setting"))")
-                    .font(.caption2)
-                    .foregroundStyle(PrivycsColor.warning)
+            footer
+
+            if showProbe { probeSection }
+        }
+    }
+
+    /// One protocol row: brand logo, name, and either a number field or
+    /// — for a protocol this platform cannot honour — a plain
+    /// explanation where the field would have been.
+    @ViewBuilder
+    private func row(_ key: String) -> some View {
+        let proto = VpnProtocol(rawValue: key)
+        let supported = MtuOverride.isSupported(key)
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            if let p = proto {
+                Image(p.assetName)
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
+                    .foregroundStyle(supported ? p.brandColor : PrivycsColor.disconnected)
             }
-
-            if anyOutOfRange {
-                Text(String(format: loc("Value must be between %d and %d. Out-of-range entries are ignored."),
-                            MtuOverride.min, MtuOverride.max))
-                    .font(.caption2)
-                    .foregroundStyle(PrivycsColor.error)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label(key))
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(supported ? PrivycsColor.onSurface
+                                               : PrivycsColor.onSurfaceVariant)
+                // The reason sits in the row that raises the question,
+                // not in a footnote at the bottom that has to name the
+                // protocol again to be understood.
+                if !supported {
+                    Text(loc("not available on this platform — IPSec runs through the system VPN stack, which exposes no MTU setting"))
+                        .font(.caption2)
+                        .foregroundStyle(PrivycsColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 8)
+            if supported {
+                numberField(key)
             } else {
-                Text(String(format: loc("Leave empty to inherit. Accepted range %d–%d. A value applies to every config of that protocol."),
-                            MtuOverride.min, MtuOverride.max))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-
-            if showProbe {
-                Divider().padding(.vertical, 2)
-                HStack(spacing: 10) {
-                    Button {
-                        Task { await runProbe() }
-                    } label: {
-                        if probing {
-                            ProgressView().controlSize(.mini)
-                        } else {
-                            Label(loc("Detect MTU"), systemImage: "ruler").font(.caption)
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(probing || !connected || activeProtocol == nil)
-
-                    if !connected {
-                        Text(loc("Connect first — the measurement runs through the live tunnel."))
-                            .font(.caption2).foregroundStyle(.secondary)
-                    }
-                }
-
-                if let r = probeResult {
-                    if r.success {
-                        Text(String(format: loc("Largest packet that passes: %d bytes (measured through %@)."),
-                                    r.mtu, label(r.protocolKey)))
-                            .font(.caption2)
-                        if r.limitedByInterface {
-                            Text(loc("This is the current tunnel MTU, so the path may well carry more. Raise the value and measure again to find the ceiling."))
-                                .font(.caption2).foregroundStyle(PrivycsColor.warning)
-                        }
-                        if MtuOverride.isSupported(r.protocolKey) {
-                            Button(String(format: loc("Use %d for %@"), r.mtu, label(r.protocolKey))) {
-                                drafts[r.protocolKey] = String(r.mtu)
-                                commit()
-                            }
-                            .font(.caption)
-                            .buttonStyle(.borderedProminent)
-                        }
-                    } else {
-                        Text(MtuField.reasonText(r.reason))
-                            .font(.caption2).foregroundStyle(PrivycsColor.error)
-                    }
-                }
+                // No dead input box: something that cannot accept a
+                // value should not look like it is waiting for one.
+                Image(systemName: "minus.circle")
+                    .font(.system(size: 14))
+                    .foregroundStyle(PrivycsColor.disconnected)
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+    }
+
+    @ViewBuilder
+    private func numberField(_ key: String) -> some View {
+        let raw = draft(key).trimmingCharacters(in: .whitespaces)
+        let bad = !raw.isEmpty && (Int(raw).map { !MtuOverride.isValid($0) } ?? true)
+        HStack(spacing: 6) {
+            TextField(loc("inherit"), text: Binding(
+                get: { draft(key) },
+                set: { typed in
+                    drafts[key] = String(typed.filter(\.isNumber).prefix(5))
+                    commit()
+                }
+            ))
+            .font(PrivycsFont.mono(14))
+            .multilineTextAlignment(.trailing)
+            .autocorrectionDisabled()
+            // On macOS this resolves to the no-op shim in
+            // PlatformCompat, exactly as in GatewaySettingsView.
+            .keyboardType(.numberPad)
+            .frame(width: 58)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(PrivycsColor.surface)
+            )
+            .overlay(
+                // The offending field is marked itself. With four of
+                // them, a message at the bottom leaves the user to work
+                // out which number it meant.
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .stroke(bad ? PrivycsColor.error : PrivycsColor.outline, lineWidth: 1)
+            )
+
+            Button {
+                drafts[key] = ""
+                commit()
+            } label: {
+                Image(systemName: "xmark.circle.fill").font(.system(size: 14))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(PrivycsColor.onSurfaceVariant)
+            // Held in the layout when empty so the numbers do not jump
+            // sideways as a field is cleared.
+            .opacity(raw.isEmpty ? 0 : 1)
+            .disabled(raw.isEmpty)
+        }
+    }
+
+    /// One line, not three. The range is the actionable part, so it is
+    /// what the footer carries; the IPSec reason moved into its row.
+    @ViewBuilder
+    private var footer: some View {
+        if anyOutOfRange {
+            Text(String(format: loc("Value must be between %d and %d. Out-of-range entries are ignored."),
+                        MtuOverride.min, MtuOverride.max))
+                .font(.caption2)
+                .foregroundStyle(PrivycsColor.error)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            Text(String(format: loc("%d–%d · empty inherits the server's value"),
+                        MtuOverride.min, MtuOverride.max))
+                .font(.caption2)
+                .foregroundStyle(PrivycsColor.onSurfaceVariant)
+        }
+    }
+
+    @ViewBuilder
+    private var probeSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Button {
+                    Task { await runProbe() }
+                } label: {
+                    if probing {
+                        HStack(spacing: 6) {
+                            ProgressView().controlSize(.mini)
+                            Text(loc("Measuring…")).font(.caption)
+                        }
+                    } else {
+                        Label(loc("Detect MTU"), systemImage: "ruler").font(.caption)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .tint(PrivycsColor.accent)
+                .disabled(probing || !connected || activeProtocol == nil)
+
+                if !connected {
+                    Text(loc("Connect first — the measurement runs through the live tunnel."))
+                        .font(.caption2)
+                        .foregroundStyle(PrivycsColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if let r = probeResult { resultCard(r) }
+        }
+    }
+
+    /// The outcome as one tinted card, so a measurement reads as an
+    /// answer rather than as more grey caption text under the fields.
+    @ViewBuilder
+    private func resultCard(_ r: MtuProbe.Result) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .top, spacing: 6) {
+                Image(systemName: r.success ? "checkmark.circle.fill"
+                                            : "exclamationmark.triangle.fill")
+                    .font(.system(size: 13))
+                    .foregroundStyle(r.success ? PrivycsColor.connected : PrivycsColor.error)
+                if r.success {
+                    Text(String(format: loc("Largest packet that passes: %d bytes (measured through %@)."),
+                                r.mtu, label(r.protocolKey)))
+                        .font(.caption2)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(MtuField.reasonText(r.reason))
+                        .font(.caption2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if r.success, r.limitedByInterface {
+                Text(loc("This is the current tunnel MTU, so the path may well carry more. Raise the value and measure again to find the ceiling."))
+                    .font(.caption2)
+                    .foregroundStyle(PrivycsColor.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if r.success, MtuOverride.isSupported(r.protocolKey) {
+                Button(String(format: loc("Use %d for %@"), r.mtu, label(r.protocolKey))) {
+                    drafts[r.protocolKey] = String(r.mtu)
+                    commit()
+                }
+                .font(.caption)
+                .buttonStyle(.bordered)
+                .tint(PrivycsColor.accent)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill((r.success ? PrivycsColor.connected : PrivycsColor.error).opacity(0.10))
+        )
     }
 
     private func runProbe() async {

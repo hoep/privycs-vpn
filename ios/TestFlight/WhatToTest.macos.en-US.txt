@@ -8,6 +8,12 @@ It reported "no reply even at the smallest size" no matter what, because the
 ICMP reply was read at the wrong offset: Apple includes the IP header in what
 it hands back, Android does not, and the shared code assumed Android's layout.
 PLEASE RE-TEST "Detect MTU" with a tunnel up — it is the whole point of this build.
+
+The MTU editor itself was also redesigned (iPhone/iPad/Mac): one framed list
+with protocol logos, right-aligned bordered number fields, the out-of-range
+marker on the field instead of a note below, and the IPSec reason in its own
+row. Please say whether it now reads clearly — the previous layout was the
+reason for this pass. Apple TV keeps its own layout, unchanged.
 If it now says measurement is not possible on this device, that is the new
 honest answer rather than a bug: it means the system ignored our request not to
 fragment the probe packets, so any number would have been invented. Report it
