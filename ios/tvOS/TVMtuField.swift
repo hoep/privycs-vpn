@@ -152,6 +152,7 @@ struct TVMtuField: View {
         case "mtu_probe_no_response":        return loc("tv.settings.mtu_err_no_response")
         case "mtu_probe_below_interface_mtu": return loc("tv.settings.mtu_err_below_min")
         case "mtu_probe_target_not_ip":      return loc("tv.settings.mtu_err_target")
+        case "mtu_probe_df_unsupported":     return loc("tv.settings.mtu_err_df")
         default:                             return loc("tv.settings.mtu_err_failed")
         }
     }

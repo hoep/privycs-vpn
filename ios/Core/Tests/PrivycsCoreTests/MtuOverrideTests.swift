@@ -210,4 +210,56 @@ final class MtuOverrideTests: XCTestCase {
         XCTAssertEqual((MtuOverride.min - 28) + 28, MtuOverride.min)
         XCTAssertEqual((MtuOverride.max - 28) + 28, MtuOverride.max)
     }
+
+    // MARK: - Reply parsing (the v1.1.5.123 "no reply at any size" bug)
+
+    /// Darwin hands back the IPv4 header; Linux does not. The parser has
+    /// to cope with both, because getting it wrong is indistinguishable
+    /// from a dead network — which is exactly how it presented on iOS.
+    func testEchoReplyIsRecognisedWithTheDarwinIPv4HeaderInFront() {
+        var buf = [UInt8](repeating: 0, count: 64)
+        buf[0] = 0x45          // IPv4, 20-byte header
+        buf[9] = 1             // IPPROTO_ICMP
+        buf[20] = 0            // ICMP echo reply
+        XCTAssertEqual(MtuProbe.echoReplyOffset(buf, count: 64), 20)
+    }
+
+    func testEchoReplyIsRecognisedWhenTheHeaderWasStripped() {
+        var buf = [UInt8](repeating: 0, count: 64)
+        buf[0] = 0             // ICMP echo reply, no IP header
+        XCTAssertEqual(MtuProbe.echoReplyOffset(buf, count: 64), 0)
+    }
+
+    /// A 24-byte header (options present) must not be assumed to be 20.
+    func testEchoReplyHonoursTheHeaderLengthField() {
+        var buf = [UInt8](repeating: 0, count: 64)
+        buf[0] = 0x46          // IPv4, 24-byte header
+        buf[9] = 1
+        buf[20] = 8            // would be an echo REQUEST at the wrong offset
+        buf[24] = 0            // the real echo reply
+        XCTAssertEqual(MtuProbe.echoReplyOffset(buf, count: 64), 24)
+    }
+
+    /// Destination-unreachable and friends are not deliveries.
+    func testNonEchoReplyIcmpIsRejected() {
+        var buf = [UInt8](repeating: 0, count: 64)
+        buf[0] = 0x45
+        buf[9] = 1
+        buf[20] = 3            // destination unreachable
+        XCTAssertNil(MtuProbe.echoReplyOffset(buf, count: 64))
+    }
+
+    func testTruncatedAndNonsenseBuffersAreRejected() {
+        XCTAssertNil(MtuProbe.echoReplyOffset([UInt8](repeating: 0, count: 4), count: 4))
+        // Claims a 20-byte header but the read was shorter than that + ICMP.
+        var short = [UInt8](repeating: 0, count: 64)
+        short[0] = 0x45
+        short[9] = 1
+        XCTAssertNil(MtuProbe.echoReplyOffset(short, count: 24))
+        // Not IPv4 and not an echo reply either.
+        var junk = [UInt8](repeating: 0, count: 64)
+        junk[0] = 0x99
+        XCTAssertNil(MtuProbe.echoReplyOffset(junk, count: 64))
+    }
+
 }
