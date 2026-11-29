@@ -281,6 +281,46 @@
         }
       }
     },
+    "%d–%d · empty inherits the server's value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d–%d · leer übernimmt den Wert des Servers"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d–%d · empty inherits the server's value"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d–%d · vacío hereda el valor del servidor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d–%d · vide reprend la valeur du serveur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d–%d · vuoto eredita il valore del server"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d–%d · vazio herda o valor do servidor"
+          }
+        }
+      }
+    },
     "%lld config(s) imported": {
       "localizations": {
         "de": {
@@ -6275,6 +6315,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "A medição não é possível neste dispositivo: o sistema fragmentou os pacotes de teste em vez de os rejeitar, pelo que qualquer valor seria inventado. Introduza o valor manualmente."
+          }
+        }
+      }
+    },
+    "Measuring…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messung läuft …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measuring…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midiendo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesure en cours…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Misurazione…"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A medir…"
           }
         }
       }
