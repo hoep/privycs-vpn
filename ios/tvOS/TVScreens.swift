@@ -386,6 +386,10 @@ struct TVRulesScreen: View {
 struct TVSettingsScreen: View {
     @EnvironmentObject private var state: TVAppState
     @State private var dns = ""
+    /// Per-protocol MTU override. tvOS edits the global tier only —
+    /// the per-pool form is driven by a remote control and four more
+    /// number fields there would cost more than they buy.
+    @State private var mtu: [String: Int] = [:]
     @State private var crashReports = true
     @State private var healthMode = "auto"
     @State private var healthTarget = ""
@@ -416,6 +420,26 @@ struct TVSettingsScreen: View {
                         ForEach(DnsPresets.providers) { p in dnsChip(p.label, value: p.serversJoined) }
                     }
                 }
+            }
+
+            // ── Per-protocol MTU override ──
+            // Only the two protocols tvOS can actually run are offered:
+            // TVTunnelController rejects OpenVPN and IPSec outright, so
+            // showing fields for them would invite a value that could
+            // never take effect. The underlying map is the same shape
+            // as on the other platforms, so a backup still round-trips
+            // every protocol.
+            TVSettingsBlock(title: loc("tv.settings.mtu_title"),
+                            description: loc("tv.settings.mtu_hint")) {
+                TVMtuField(
+                    value: $mtu,
+                    onCommit: {
+                        let m = MtuOverride.normalize(mtu)
+                        Task { await state.saveSettings { $0.mtuOverride = m } }
+                    },
+                    connected: state.status.connected,
+                    activeProtocol: state.status.activeProtocol
+                )
             }
 
             // ── Tunnel Health ──
@@ -475,6 +499,7 @@ struct TVSettingsScreen: View {
         .sheet(isPresented: $showImport) { TVImportView().environmentObject(state) }
         .onAppear {
             dns = state.settings.dnsOverride
+            mtu = state.settings.mtuOverride
             crashReports = state.settings.crashReportsEnabled
             healthMode = state.settings.tunnelHealthMode
             healthTarget = state.settings.tunnelHealthTarget

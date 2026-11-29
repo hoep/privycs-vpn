@@ -105,6 +105,12 @@ fun ConnectionsScreen(
     val settings by settingsRepo.settingsFlow.collectAsState(initial = settingsRepo.defaultSettings())
     val connections = registry.connections
     val pools = poolRegistry.pools
+    // Live tunnel state, read only so the MTU editor can enable its
+    // "Detect MTU" button and know which protocol a measurement would
+    // apply to. Measuring without a tunnel would describe the physical
+    // link instead of the VPN.
+    val vpnStatus by com.privycs.vpn.service.VpnServiceManager
+        .getInstance(context).status.collectAsState()
     val scope = rememberCoroutineScope()
 
     var deleteTarget by remember { mutableStateOf<VpnConnection?>(null) }
@@ -117,6 +123,12 @@ fun ConnectionsScreen(
     // = inherit Settings global. Mirrors the per-pool DNS field on
     // PoolDetailHost.
     var renameDnsDraft by remember { mutableStateOf("") }
+    // Per-connection MTU override draft, keyed by protocol. Bundled
+    // into the same Edit-Connection dialog as name + DNS so there is
+    // one place to tweak everything about a connection. An empty map
+    // means inherit; see MtuOverrideFields and
+    // PrivycsVpnService.resolveMtuOverride.
+    var renameMtuDraft by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     // Per-protocol raw-config edit dialog. Desktop client has the same
     // "edit current config" affordance; on Android we open a full-height
     // text editor seeded with the existing configContent and re-parse on
@@ -147,7 +159,11 @@ fun ConnectionsScreen(
             onDismissRequest = { renameTarget = null },
             title = { Text(stringResource(R.string.connections_edit_dialog_title)) },
             text = {
-                Column {
+                // Scrollable: with name + DNS + preset picker + four
+                // MTU fields + the probe controls this content is
+                // taller than an AlertDialog on a phone, and an
+                // AlertDialog does not scroll its body on its own.
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     OutlinedTextField(
                         value = renameDraft,
                         onValueChange = { renameDraft = it },
@@ -187,6 +203,19 @@ fun ConnectionsScreen(
                     com.privycs.vpn.ui.components.DnsPresetPicker(
                         onPick = { renameDnsDraft = it },
                     )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        stringResource(R.string.mtu_override_title),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    com.privycs.vpn.ui.components.MtuOverrideFields(
+                        value = renameMtuDraft,
+                        onChange = { renameMtuDraft = it },
+                        showProbe = true,
+                        connected = vpnStatus?.connected == true,
+                        activeProtocol = vpnStatus?.activeProtocol,
+                    )
                 }
             },
             confirmButton = {
@@ -196,6 +225,7 @@ fun ConnectionsScreen(
                         val target = renameTarget!!
                         connectionRepo.rename(target.id, renameDraft.trim())
                         connectionRepo.updateDnsOverride(target.id, renameDnsDraft.trim())
+                        connectionRepo.updateMtuOverride(target.id, renameMtuDraft)
                         renameTarget = null
                     }
                 ) {
@@ -635,6 +665,7 @@ fun ConnectionsScreen(
                                 renameTarget = connection
                                 renameDraft = connection.name
                                 renameDnsDraft = connection.dnsOverride
+                                renameMtuDraft = connection.mtuOverride
                             },
                             onAddProtocol = { onNavigateToAdd(connection.id) },
                             onRemoveConfig = { configId ->

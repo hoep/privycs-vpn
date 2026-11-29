@@ -1,43 +1,44 @@
-v1.1.5.121 — Refreshed build. NO functional changes since build 169
-(v1.1.5.120): same code, rebuilt so your TestFlight access does not lapse —
-TestFlight builds expire 90 days after upload, and build 169 was uploaded in
-September.
+v1.1.5.122 — NEW: per-protocol MTU override, with a one-tap measurement.
 
-Please use it to verify the v1.1.5.120 changes, which have not been confirmed on
-a real device yet.
+WHY YOU MIGHT WANT IT
+If a tunnel looks connected but large packets never arrive — pages loading
+halfway, SSH freezing mid-session, downloads stalling at a fixed point — the
+MTU is usually the cause. You can now pin it yourself.
 
-STILL TO VERIFY (shipped in build 169, untested on device)
-- BACKUP/RESTORE: a backup written on Android or Desktop used to restore on iOS
-  as factory settings — every preference was silently lost. Each value now falls
-  back on its own, and Connect-on-Demand, onboarding state and "keep monitor
-  alive" are carried through in both directions.
-- PROTOCOL PILLS: tapping a protocol that has only ONE config switches to it
-  immediately. With several configs the picker opens and lists only that
-  protocol's configs, not every config of the connection.
-- POOL ROTATION: the next server is probed before the switch. A dead entry is
-  skipped and marked, and your current tunnel stays up instead of being torn
-  down into a failed connect. The same check runs before the first connect of a
-  pool.
-- POOL ROUND-ROBIN rotates across REGIONS (Europe → North America → …) with its
-  own position per region. Geo-nearest uses the same region table as Android, so
-  both platforms pick from the same buckets.
-- NETWORK RULES: after a rule disconnects the VPN on a trusted network, a
-  5-second hold prevents an immediate reconnect while Wi-Fi settles.
-
-HOW TO TEST
-1) Android → iOS backup: export a backup on Android (or Desktop), import it
-   here, then check Settings — DNS, gateway URL, theme, auto-tunnel and the
-   tunnel-health values must all match, not read as factory defaults.
-2) A connection with a single WireGuard config: tap the WireGuard pill on the
-   Connect screen — it should switch straight away. Add a second WireGuard
-   config, tap again: the picker opens and shows only the WireGuard entries.
-3) Pool with rotation: set a short interval and let it rotate a few times. It
-   should move between regions rather than staying in one, and an unreachable
-   member should be skipped without dropping the connection you have.
-4) Network rule "no VPN" on your home Wi-Fi: after it disconnects, the app must
-   not immediately reconnect.
+WHAT TO TEST (new in this build)
+1) Settings > MTU Override: type 1380 for WireGuard, connect, browse and
+   download something sizeable. Clear the field again — the server's own value
+   must come back, NOT a hard-coded 1420.
+2) Per connection: Connections > edit a connection > MTU Override. A value set
+   here must beat the global one. Per pool: Pool detail > MTU Override beats
+   both.
+3) Range check: type 1279 or 1501. Both must be refused with a visible hint,
+   NOT silently rounded to the nearest allowed value.
+4) DETECT MTU: connect, then tap "Detect MTU". It should report the largest
+   packet that survives the tunnel within a few seconds and offer to apply it
+   to the protocol you are connected with. If it says the result is limited by
+   the current tunnel MTU, raise the value, reconnect and measure again — the
+   second number should be higher.
+5) IPSec field is GREYED OUT with a reason. That is deliberate, not a bug:
+   Apple's system VPN stack exposes no MTU setting for IKEv2. Please confirm
+   the explanation reads clearly.
+6) Backup round trip: set MTU values, export a backup, restore it on another
+   device (or on Android/Desktop and back). The values must survive.
 
 ON APPLE TV
-The same build ships for tvOS. The pool changes above apply there too — rotation
-probes the next server before switching, and round-robin moves across regions.
-Steps 1 and 4 are iPhone/iPad only (no backup import and no Wi-Fi rules on tvOS).
+Settings carries the same MTU block, but only WireGuard and AmneziaWG — the
+only two protocols tvOS runs. Editing it on the TV must not wipe an OpenVPN or
+IPSec value you set on the phone.
+
+STILL TO VERIFY (shipped earlier, untested on device)
+- Cross-platform BACKUP keeps every setting: a backup written on Android or
+  Desktop used to restore as factory defaults, losing every preference.
+- Protocol pills switch with one tap when the protocol has a single config; the
+  picker lists only the tapped protocol's configs.
+- Pool rotation probes the next server before dropping the current tunnel, and
+  round-robin rotates across regions like Android.
+- Network rules hold for 5 seconds after a rule-driven disconnect before any
+  reconnect.
+
+Known gaps (being polished): app icon may be generic; QR uses paste-input
+instead of the camera; reading the current Wi-Fi name needs Location permission.

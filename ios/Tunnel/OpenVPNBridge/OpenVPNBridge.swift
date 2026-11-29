@@ -45,6 +45,18 @@ public final class OpenVPNBridge: NSObject, TunnelProtocolBridge, @unchecked Sen
     private var localAddress = ""
     private var serverEndpoint = ""
 
+    /// User-pinned tunnel MTU for this connect, or 0 for "inherit".
+    ///
+    /// Applied in two places on purpose. The `tun-mtu` directive goes
+    /// into the config so OpenVPN3 itself knows the size it may build
+    /// packets up to; `settings.mtu` is then forced in the
+    /// configure-tunnel delegate below, because the adapter derives
+    /// the network settings from its own negotiated view and a
+    /// server-side value could otherwise win there even after the
+    /// pull-filter. Belt and braces, and the delegate is the one the
+    /// OS actually acts on.
+    private var mtuOverride = 0
+
     /// Seconds to wait for a terminal connect event before failing the start.
     /// Without this the CheckedContinuation only resumes on connected /
     /// disconnected / error — if OpenVPN3 never emits any of those (e.g. it
@@ -103,6 +115,18 @@ public final class OpenVPNBridge: NSObject, TunnelProtocolBridge, @unchecked Sen
                 PrivycsLog.log("OVPN: DNS override applied (\(servers.joined(separator: ", ")))")
             }
         }
+        // Per-protocol MTU override. MtuOverride.patchOpenVPN strips any
+        // tun-mtu/link-mtu the profile carries (OpenVPN takes the LAST
+        // occurrence, so appending alone would lose), adds a
+        // pull-filter so a server-pushed tun-mtu cannot win, and pins
+        // ours. Runs BEFORE the compat preprocessor so the preprocessor
+        // sees the final directive set.
+        if let rawMTU = providerConfig["mtu_override"] as? Int, MtuOverride.isValid(rawMTU) {
+            mtuOverride = rawMTU
+            raw = MtuOverride.patchOpenVPN(raw, mtu: rawMTU)
+            PrivycsLog.log("OVPN: MTU override applied (tun-mtu \(rawMTU))")
+        }
+
         let preprocessed = OVPNCompatPreprocessor().preprocess(raw)
         if !preprocessed.warnings.isEmpty {
             for w in preprocessed.warnings {
@@ -182,6 +206,14 @@ extension OpenVPNBridge: OpenVPNAdapterDelegate {
             if let v4 = settings.ipv4Settings?.addresses { addrs += v4 }
             if let v6 = settings.ipv6Settings?.addresses { addrs += v6 }
             localAddress = addrs.joined(separator: ", ")
+            // Force the pinned MTU onto the settings the OS receives.
+            // This is the authoritative hook: whatever OpenVPN3
+            // negotiated, what the tunnel interface ends up with is
+            // what we put here.
+            if MtuOverride.isValid(mtuOverride) {
+                settings.mtu = NSNumber(value: mtuOverride)
+                PrivycsLog.log("OVPN: tunnel MTU forced to \(mtuOverride)")
+            }
             provider.setTunnelNetworkSettings(settings, completionHandler: completionHandler)
         } else {
             completionHandler(nil)

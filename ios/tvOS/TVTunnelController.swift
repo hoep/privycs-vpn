@@ -52,7 +52,8 @@ final class TVTunnelController: ObservableObject {
     /// Connect a single (WG/AWG) connection. Rejects IPSec/OpenVPN with a
     /// localized error.
     func connect(_ connection: SavedConnection, dnsOverride: String, killSwitch: Bool,
-                 onDemand: Bool = false, ssids: [String] = []) async {
+                 onDemand: Bool = false, ssids: [String] = [],
+                 mtuOverride: [String: Int] = [:]) async {
         lastError = nil
         guard let config = connection.resolvedActiveConfig() else {
             lastError = String(localized: "tv.error.no_config",
@@ -74,7 +75,8 @@ final class TVTunnelController: ObservableObject {
         do {
             try await connectViaPTP(connection: connection, config: config,
                                     dnsOverride: dnsOverride, killSwitch: killSwitch,
-                                    onDemand: onDemand, ssids: ssids)
+                                    onDemand: onDemand, ssids: ssids,
+                                    mtuOverride: mtuOverride)
             await reloadManagersAndRefresh()
             startPolling()
         } catch {
@@ -177,7 +179,8 @@ final class TVTunnelController: ObservableObject {
 
     private func connectViaPTP(connection: SavedConnection, config: ProtocolConfig,
                                dnsOverride: String, killSwitch: Bool,
-                               onDemand: Bool, ssids: [String]) async throws {
+                               onDemand: Bool, ssids: [String],
+                               mtuOverride: [String: Int] = [:]) async throws {
         let mgrs = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
         // A TV runs ONE connection at a time → reuse a SINGLE manager and
         // reconfigure it, rather than one-per-connection-name. The old behaviour
@@ -216,7 +219,13 @@ final class TVTunnelController: ObservableObject {
             connectionId: connection.id,
             configId: config.id,
             dnsOverride: dnsOverride,
-            killSwitch: killSwitch
+            killSwitch: killSwitch,
+            // tvOS only ever runs WireGuard/AmneziaWG (the guard in
+            // connect rejects the rest), so the per-protocol lookup is
+            // always against a supported protocol here.
+            mtuOverride: MtuOverride.resolve(
+                protocolKey: config.protocol.rawValue,
+                global: MtuOverride.normalize(mtuOverride))
         )
         mgr.protocolConfiguration = proto
         mgr.localizedDescription = connection.name

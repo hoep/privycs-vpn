@@ -356,6 +356,24 @@ class ConnectionRepository(private val context: Context) {
     }
 
     /**
+     * Set the per-connection MTU override, keyed by protocol. An
+     * empty map (or one whose values are all cleared) means inherit:
+     * the connect path then falls back to the global value, or leaves
+     * the config untouched when there is none.
+     *
+     * Values are normalised here rather than trusted — unknown
+     * protocol keys and out-of-range numbers are dropped, never
+     * clamped, because a silently altered number is the last thing
+     * you want in a field people use to debug.
+     */
+    fun updateMtuOverride(connectionId: String, override: Map<String, Int>): Boolean {
+        val conn = getById(connectionId) ?: return false
+        conn.mtuOverride = com.privycs.vpn.util.MtuOverride.normalize(override)
+        save()
+        return true
+    }
+
+    /**
      * Replace obviously-bad names (raw config content that leaked through
      * a ContentProvider DISPLAY_NAME, a single non-alphanumeric glyph,
      * multi-line text) with a safe default. ConfigParser.deriveConnection-
@@ -483,6 +501,19 @@ class ConnectionRepository(private val context: Context) {
         // matches the in-memory state from launch onwards.
         var healed = false
         registry.connections.forEach { conn ->
+            // Phase 0: range-check the per-protocol MTU override.
+            // This file is also what a cross-platform backup restore
+            // writes, so these values have not necessarily passed
+            // through our own input validation — a map written by an
+            // older build, by the desktop, by iOS, or by hand lands
+            // in the same place. normalize drops unknown protocol
+            // keys and out-of-range values.
+            val cleanedMtu = com.privycs.vpn.util.MtuOverride.normalize(conn.mtuOverride)
+            if (cleanedMtu.size != conn.mtuOverride.size) {
+                conn.mtuOverride = cleanedMtu
+                healed = true
+            }
+
             // Phase 1: assign a stable UUID to every ProtocolConfig
             // that doesn't have one yet. The id field arrived with
             // the multi-config-per-protocol refactor; pre-existing

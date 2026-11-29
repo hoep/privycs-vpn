@@ -73,6 +73,13 @@ public struct AppSettings: Codable, Equatable, Hashable {
     /// Leer = kein Override.
     public var dnsOverride: String
 
+    /// Global per-protocol MTU override, keyed by protocol raw value.
+    /// Lowest-priority source in the chain pool > connection > global,
+    /// and the level most users actually want: one bad ISP path, one
+    /// value, applied everywhere. Absent key or 0 = inherit.
+    /// See `MtuOverride`.
+    public var mtuOverride: [String: Int]
+
     /// Log-Level. "debug" / "info" / "warn" / "error".
     public var logLevel: String
 
@@ -136,6 +143,7 @@ public struct AppSettings: Codable, Equatable, Hashable {
         theme: String = "system",
         appLanguage: String = "",
         dnsOverride: String = "",
+        mtuOverride: [String: Int] = [:],
         logLevel: String = "info",
         gatewayURL: String = "",
         apiKey: String = "",
@@ -158,6 +166,7 @@ public struct AppSettings: Codable, Equatable, Hashable {
         self.theme = theme
         self.appLanguage = appLanguage
         self.dnsOverride = dnsOverride
+        self.mtuOverride = mtuOverride
         self.logLevel = logLevel
         self.gatewayURL = gatewayURL
         self.apiKey = apiKey
@@ -182,6 +191,7 @@ public struct AppSettings: Codable, Equatable, Hashable {
         case theme
         case appLanguage = "app_language"
         case dnsOverride = "dns_override"
+        case mtuOverride = "mtu_override"
         case logLevel = "log_level"
         case gatewayURL = "gateway_url"
         case apiKey = "api_key"
@@ -223,6 +233,11 @@ public struct AppSettings: Codable, Equatable, Hashable {
         theme = str(.theme, d.theme)
         appLanguage = str(.appLanguage, d.appLanguage)
         dnsOverride = str(.dnsOverride, d.dnsOverride)
+        // Range-checked as well as tolerant: a backup from another
+        // platform has not passed through our input validation.
+        mtuOverride = MtuOverride.normalize(
+            (try? c.decodeIfPresent([String: Int].self, forKey: .mtuOverride)) ?? d.mtuOverride
+        )
         logLevel = str(.logLevel, d.logLevel)
         gatewayURL = str(.gatewayURL, d.gatewayURL)
         apiKey = str(.apiKey, d.apiKey)

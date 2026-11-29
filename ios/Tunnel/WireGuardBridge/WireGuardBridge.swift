@@ -51,6 +51,7 @@ public final class WireGuardBridge: TunnelProtocolBridge, @unchecked Sendable {
         }
         // 3-tier DNS override (pool→connection→global) applied by the app.
         applyDNSOverride(providerConfig, to: &tunnelConfig)
+        applyMTUOverride(providerConfig, to: &tunnelConfig)
         // Stash interface address + peer endpoint for the stats channel.
         self.localAddress = tunnelConfig.interface.addresses
             .map { "\($0.address)" }.joined(separator: ", ")
@@ -126,6 +127,25 @@ public final class WireGuardBridge: TunnelProtocolBridge, @unchecked Sendable {
 /// onto a parsed WireGuard/AmneziaWG config — WireGuardAdapter then
 /// pushes these as the tunnel's NEDNSSettings. Shared by both bridges.
 /// No-op when the override is empty (keeps the config's own DNS).
+/// Applies the user's pinned MTU to a parsed WireGuard/AmneziaWG
+/// configuration.
+///
+/// `interface.mtu` is what `WireGuardAdapter` puts on the tunnel's
+/// `NEPacketTunnelNetworkSettings`, so writing it here is equivalent
+/// to the `MTU =` line the desktop and Android patch into the config
+/// text — we just happen to already hold the parsed object.
+///
+/// An absent key means INHERIT: the configuration is left untouched so
+/// the gateway's own MTU (or WireGuardKit's default) still applies.
+/// `UInt16` cannot represent anything out of range anyway, but the
+/// value is validated first regardless — the extension never trusts
+/// what the app put in the dictionary.
+func applyMTUOverride(_ providerConfig: [String: Any], to config: inout TunnelConfiguration) {
+    guard let raw = providerConfig["mtu_override"] as? Int, MtuOverride.isValid(raw) else { return }
+    config.interface.mtu = UInt16(raw)
+    PrivycsLog.log("MTU override: applied \(raw)")
+}
+
 func applyDNSOverride(_ providerConfig: [String: Any], to config: inout TunnelConfiguration) {
     guard let dns = providerConfig["dns_override"] as? String, !dns.isEmpty else { return }
     let servers = dns

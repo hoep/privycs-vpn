@@ -4601,6 +4601,646 @@
         }
       }
     },
+    "tv.settings.mtu_apply": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use %d"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d übernehmen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar %d"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser %d"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa %d"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar %d"
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_detect": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detect MTU"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU ermitteln"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detectar MTU"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détecter le MTU"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rileva MTU"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detectar MTU"
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_err_below_min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tunnel interface MTU is already below the IPv6 minimum of 1280, so there is nothing to measure."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die MTU des Tunnel-Interfaces liegt schon unter dem IPv6-Minimum von 1280, es gibt also nichts zu messen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La MTU de la interfaz del túnel ya está por debajo del mínimo de IPv6 de 1280, así que no hay nada que medir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le MTU de l’interface du tunnel est déjà sous le minimum IPv6 de 1280, il n’y a donc rien à mesurer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’MTU dell’interfaccia del tunnel è già sotto il minimo IPv6 di 1280, quindi non c’è nulla da misurare."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A MTU da interface do túnel já está abaixo do mínimo de IPv6 de 1280, então não há o que medir."
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_err_failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The measurement could not be started."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Messung konnte nicht gestartet werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo iniciar la medición."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mesure n’a pas pu démarrer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile avviare la misurazione."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível iniciar a medição."
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_err_no_response": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reply even at the smallest size. The target may be unreachable or filtering ICMP."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selbst bei der kleinsten Größe kam keine Antwort. Das Ziel ist vielleicht nicht erreichbar oder filtert ICMP."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hubo respuesta ni con el tamaño más pequeño. El destino puede estar inalcanzable o filtrar ICMP."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune réponse, même à la plus petite taille. La cible est peut-être injoignable ou filtre l’ICMP."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna risposta nemmeno alla dimensione minima. La destinazione potrebbe essere irraggiungibile o filtrare l’ICMP."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem resposta nem no menor tamanho. O destino pode estar inacessível ou filtrar ICMP."
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_err_not_connected": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tunnel is up. Connect first — otherwise the measurement would describe your network link, not the VPN."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es läuft kein Tunnel. Zuerst verbinden — sonst würde die Messung die Netzwerkleitung beschreiben, nicht das VPN."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ningún túnel activo. Conecta primero: de lo contrario la medición describiría tu enlace de red, no la VPN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun tunnel actif. Connectez-vous d’abord, sinon la mesure décrirait votre lien réseau et non le VPN."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun tunnel attivo. Collegati prima, altrimenti la misura descriverebbe il collegamento di rete e non la VPN."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum túnel ativo. Conecte primeiro — caso contrário a medição descreveria seu enlace de rede, não a VPN."
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_err_target": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The probe target must be an IP address, not a hostname."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Messziel muss eine IP-Adresse sein, kein Hostname."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El destino de la medición debe ser una dirección IP, no un nombre de host."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cible de la mesure doit être une adresse IP, pas un nom d’hôte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La destinazione della misura deve essere un indirizzo IP, non un nome host."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O destino da medição precisa ser um endereço IP, não um nome de host."
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin the tunnel MTU. Use this when large packets stall. Empty = the server's value. Only WireGuard and AmneziaWG run on Apple TV."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Tunnel-MTU festnageln. Sinnvoll, wenn große Pakete hängen bleiben. Leer = Wert des Servers. Auf Apple TV laufen nur WireGuard und AmneziaWG."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fija la MTU del túnel. Útil cuando los paquetes grandes se atascan. Vacío = el valor del servidor. En Apple TV solo funcionan WireGuard y AmneziaWG."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixez le MTU du tunnel. Utile quand les gros paquets bloquent. Vide = la valeur du serveur. Sur Apple TV, seuls WireGuard et AmneziaWG fonctionnent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fissa l’MTU del tunnel. Utile quando i pacchetti grandi si bloccano. Vuoto = il valore del server. Su Apple TV funzionano solo WireGuard e AmneziaWG."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixe a MTU do túnel. Útil quando pacotes grandes travam. Vazio = o valor do servidor. Na Apple TV só funcionam WireGuard e AmneziaWG."
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_inherit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "inherit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "erben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "heredar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hériter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eredita"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "herdar"
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_limited": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the current tunnel MTU, so the path may well carry more. Raise the value and measure again to find the ceiling."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist die aktuelle Tunnel-MTU, der Pfad trägt also möglicherweise mehr. Für die Obergrenze den Wert erhöhen und erneut messen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta es la MTU actual del túnel, así que la ruta podría admitir más. Para hallar el techo, aumenta el valor y vuelve a medir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est le MTU actuel du tunnel, le chemin peut donc en supporter davantage. Pour trouver le plafond, augmentez la valeur et mesurez à nouveau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa è l’MTU attuale del tunnel, quindi il percorso potrebbe portarne di più. Per trovare il limite, aumenta il valore e misura di nuovo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta é a MTU atual do túnel, então o caminho talvez suporte mais. Para achar o teto, aumente o valor e meça de novo."
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_needs_connection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect first — the measurement runs through the live tunnel."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuerst verbinden — gemessen wird durch den laufenden Tunnel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecta primero: la medición pasa por el túnel activo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez-vous d’abord : la mesure passe par le tunnel actif."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collegati prima: la misura passa attraverso il tunnel attivo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecte primeiro — a medição passa pelo túnel ativo."
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_out_of_range": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value must be between %d and %d. Out-of-range entries are ignored."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Wert muss zwischen %d und %d liegen. Werte außerhalb werden ignoriert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El valor debe estar entre %d y %d. Las entradas fuera de rango se ignoran."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La valeur doit être comprise entre %d et %d. Les entrées hors plage sont ignorées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il valore deve essere compreso tra %d e %d. Le voci fuori intervallo vengono ignorate."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O valor deve ficar entre %d e %d. Entradas fora do intervalo são ignoradas."
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_probing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measuring…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gemessen…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midiendo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesure en cours…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Misurazione…"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medindo…"
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_range": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty to inherit. Accepted range %d–%d."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer lassen heißt erben. Erlaubter Bereich %d–%d."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejarlo vacío significa heredar. Rango admitido %d–%d."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laisser vide signifie hériter. Plage acceptée %d–%d."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lasciare vuoto significa ereditare. Intervallo ammesso %d–%d."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixar vazio significa herdar. Intervalo aceito %d–%d."
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_result": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Largest packet that passes: %1$d bytes (measured through %2$@)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größtes Paket, das durchkommt: %1$d Byte (gemessen über %2$@)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paquete más grande que pasa: %1$d bytes (medido a través de %2$@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus grand paquet qui passe : %1$d octets (mesuré via %2$@)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pacchetto più grande che passa: %1$d byte (misurato tramite %2$@)."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maior pacote que passa: %1$d bytes (medido via %2$@)."
+          }
+        }
+      }
+    },
+    "tv.settings.mtu_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU Override"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU überschreiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anular MTU"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer le MTU"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sovrascrivi MTU"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substituir MTU"
+          }
+        }
+      }
+    },
     "tv.settings.privacy": {
       "localizations": {
         "en": {

@@ -237,6 +237,7 @@ final class AppState: ObservableObject {
             resetSpeedTracking()
             do { try await tunnelManager.connect(conn, onDemand: settings.networkRulesEnabled,
                                                  dnsOverride: resolvedDNS(for: conn),
+                                                 mtuOverride: resolvedMTU(for: conn),
                                                  failoverOrder: settings.protocolFailoverOrder,
                                                  killSwitch: settings.killSwitchEnabled,
                                                  rules: rules, engineOrder: engineOrder(for: conn)) }
@@ -303,7 +304,8 @@ final class AppState: ObservableObject {
             if !status.connected, !connecting {
                 try? await tunnelManager.armOnDemand(
                     conn, dnsOverride: resolvedDNS(for: conn),
-                    killSwitch: settings.killSwitchEnabled, rules: rules)
+                    killSwitch: settings.killSwitchEnabled, rules: rules,
+                    mtuOverride: resolvedMTU(for: conn))
             }
             return
         }
@@ -331,7 +333,8 @@ final class AppState: ObservableObject {
             // works on the nets where a Connect rule applies.
             try? await tunnelManager.armOnDemand(
                 conn, dnsOverride: resolvedDNS(for: conn),
-                killSwitch: settings.killSwitchEnabled, rules: rules)
+                killSwitch: settings.killSwitchEnabled, rules: rules,
+                mtuOverride: resolvedMTU(for: conn))
         }
     }
 
@@ -492,7 +495,8 @@ final class AppState: ObservableObject {
             do {
                 let synth = synthConnection(for: member, pool: updated)
                 try await tunnelManager.connect(synth, onDemand: settings.networkRulesEnabled,
-                                                dnsOverride: resolvedDNS(for: synth), killSwitch: settings.killSwitchEnabled, rules: rules)
+                                                dnsOverride: resolvedDNS(for: synth), killSwitch: settings.killSwitchEnabled, rules: rules,
+                                                mtuOverride: resolvedMTU(for: synth))
             } catch {
                 lastError = error.localizedDescription
                 await poolHealth.markUnreachable(pool: pool.id, member: member.id)
@@ -533,6 +537,24 @@ final class AppState: ObservableObject {
         conn.dnsOverride.isEmpty ? settings.dnsOverride : conn.dnsOverride
     }
 
+    /// Per-protocol MTU override for a connect, merged down the same
+    /// precedence chain as the DNS override above (pool → connection →
+    /// global). A pool member arrives here as a synthesised
+    /// SavedConnection carrying `pool.mtuOverride`, so the pool tier
+    /// needs no special case.
+    ///
+    /// The merge is PER KEY, not whole-map: a connection that pins only
+    /// WireGuard must still inherit the global OpenVPN value. Taking
+    /// the connection's map wholesale would silently suppress every
+    /// protocol it does not mention.
+    private func resolvedMTU(for conn: SavedConnection) -> [String: Int] {
+        var merged = settings.mtuOverride
+        for (key, value) in conn.mtuOverride where MtuOverride.isValid(value) {
+            merged[key] = value
+        }
+        return MtuOverride.normalize(merged)
+    }
+
     /// Build a transient SavedConnection wrapping one pool member so we
     /// can reuse the standard connect path. ID carries the pool prefix
     /// so status/UI can tell it's pool-driven.
@@ -549,7 +571,8 @@ final class AppState: ObservableObject {
             name: pool.name,
             protocols: [cfg],
             activeConfigID: member.id,
-            dnsOverride: pool.dnsOverride
+            dnsOverride: pool.dnsOverride,
+            mtuOverride: pool.mtuOverride
         )
     }
 
@@ -614,7 +637,8 @@ final class AppState: ObservableObject {
         nextRotationAt = updated.rotation?.nextRotationAt ?? 0
         resetSpeedTracking()
         let synth = synthConnection(for: member, pool: updated)
-        try? await tunnelManager.connect(synth, onDemand: settings.networkRulesEnabled, dnsOverride: resolvedDNS(for: synth), killSwitch: settings.killSwitchEnabled, rules: rules)
+        try? await tunnelManager.connect(synth, onDemand: settings.networkRulesEnabled, dnsOverride: resolvedDNS(for: synth), killSwitch: settings.killSwitchEnabled, rules: rules,
+                                                mtuOverride: resolvedMTU(for: synth))
     }
 
     // MARK: - Import + Gateway (Session 5)
@@ -685,6 +709,7 @@ final class AppState: ObservableObject {
         resetSpeedTracking()
         do { try await tunnelManager.connect(conn, onDemand: settings.networkRulesEnabled,
                                              dnsOverride: resolvedDNS(for: conn),
+                                             mtuOverride: resolvedMTU(for: conn),
                                              failoverOrder: settings.protocolFailoverOrder,
                                              killSwitch: settings.killSwitchEnabled,
                                              rules: rules) }
@@ -780,6 +805,7 @@ final class AppState: ObservableObject {
                 self.resetSpeedTracking()
                 try? await self.tunnelManager.connect(conn, onDemand: self.settings.networkRulesEnabled,
                                                       dnsOverride: self.resolvedDNS(for: conn),
+                                                      mtuOverride: self.resolvedMTU(for: conn),
                                                       failoverOrder: self.settings.protocolFailoverOrder,
                                                       killSwitch: self.settings.killSwitchEnabled,
                                                       rules: self.rules, engineOrder: self.engineOrder(for: conn))

@@ -2,32 +2,38 @@ Native macOS app built from the iOS codebase (same screens as iPhone, in a Mac
 window). WireGuard / AmneziaWG / OpenVPN / IPSec, pools + rotation, on-demand
 network rules, backup/restore, gateway import.
 
-v1.1.5.121 — Refreshed build. NO functional changes since build 169
-(v1.1.5.120): same code, rebuilt so your TestFlight access does not lapse —
-TestFlight builds expire 90 days after upload, and build 169 was uploaded in
-September.
+v1.1.5.122 — NEW: per-protocol MTU override, with a one-tap measurement.
 
-STILL TO VERIFY (shipped in build 169, untested on device)
-- Cross-platform BACKUP keeps every setting: a backup written on Android or
-  Desktop used to restore as factory defaults, losing every preference.
-- Protocol pills switch with one tap when the protocol has a single config; the
-  picker now lists only the tapped protocol's configs.
-- Pool rotation probes the next server before dropping the current tunnel, and
-  round-robin rotates across regions like Android.
-- Network rules hold for 5 seconds after a rule-driven disconnect before any
-  reconnect.
+WHY YOU MIGHT WANT IT
+If a tunnel looks connected but large packets never arrive — pages loading
+halfway, SSH freezing mid-session, downloads stalling at a fixed point — the
+MTU is usually the cause. You can now pin it yourself.
 
-ALSO IN RECENT BUILDS
-- Real KILL SWITCH: with it ON, all traffic is forced through the tunnel and the
-  system DROPS traffic when the tunnel is down / (re)connecting — no leak. LAN
-  stays reachable.
+WHAT TO TEST (new in this build)
+1) Settings > MTU Override: type 1380 for WireGuard, connect, browse and
+   download something sizeable. Clear the field again — the server's own value
+   must come back, NOT a hard-coded 1420.
+2) Per connection and per pool: a value on the connection must beat the global
+   one, and a value on the pool must beat both.
+3) Range check: type 1279 or 1501. Both must be refused with a visible hint,
+   NOT silently rounded.
+4) DETECT MTU: connect, then click "Detect MTU". It should report the largest
+   packet that survives the tunnel within a few seconds and offer to apply it.
+   If it says the result is limited by the current tunnel MTU, raise the value,
+   reconnect and measure again — the second number should be higher.
+5) IPSec field is GREYED OUT with a reason. Deliberate, not a bug: macOS runs
+   IKEv2 through the system VPN stack, which exposes no MTU setting. Please
+   confirm the explanation reads clearly.
+6) Backup round trip: set MTU values, export a backup, restore it on
+   iPhone/Android/Desktop and back. The values must survive.
 
-HOW TO TEST
-- Import a config (file or paste a gateway/QR link) and connect; try each protocol.
-- Kill Switch ON → disconnect Wi-Fi/Ethernet briefly → traffic stays BLOCKED until
-  the tunnel re-establishes; LAN still reachable.
-- Create a pool and watch rotation; set an On-Demand rule and switch networks.
-- Export a backup on Mac, restore it on iPhone/Android/Desktop (and vice-versa).
+STILL TO VERIFY (shipped earlier, untested on device)
+- Cross-platform BACKUP keeps every setting.
+- Protocol pills switch with one tap when the protocol has a single config.
+- Pool rotation probes the next server before dropping the current tunnel.
+- Network rules hold for 5 seconds after a rule-driven disconnect.
+- Real KILL SWITCH: with it ON, traffic is DROPPED while the tunnel is down —
+  no leak. LAN stays reachable.
 
-Known gaps (being polished): app icon may be generic; QR uses paste-input instead
-of the camera; reading the current Wi-Fi name needs Location permission.
+Known gaps (being polished): app icon may be generic; QR uses paste-input
+instead of the camera; reading the current Wi-Fi name needs Location permission.

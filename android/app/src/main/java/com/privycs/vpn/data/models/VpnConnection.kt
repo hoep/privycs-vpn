@@ -111,6 +111,32 @@ data class VpnConnection(
     @SerialName("dns_override")
     var dnsOverride: String = "",
     /**
+     * Per-connection MTU override, keyed by protocol
+     * ("wireguard" / "amneziawg" / "openvpn" / "ipsec").
+     *
+     * A value applies to EVERY config of that protocol on this
+     * connection. That is the right granularity because MTU is a
+     * property of path plus encapsulation: two WireGuard endpoints
+     * (UDP + TCP) to the same gateway share an overhead and
+     * therefore an MTU, while a WireGuard and an OpenVPN config on
+     * that same gateway do not (WG costs ~60-80 B, OpenVPN ~69 B
+     * and up, IPSec 73 B to well over 100 depending on cipher).
+     *
+     * An absent key or 0 means INHERIT, not "use 1420": the connect
+     * path leaves the config untouched in that case so the
+     * gateway's own MTU (or the OS default) still wins. Accepted
+     * range is MtuOverride.MIN..MtuOverride.MAX.
+     *
+     * Lives on the connection rather than inside configContent on
+     * purpose — a gateway refresh or re-import replaces the config
+     * text but cannot clobber the user's override. Mirrors desktop
+     * SavedConnection.MtuOverride and iOS
+     * SavedConnection.mtuOverride, and shares the `mtu_override`
+     * wire name so a cross-platform backup round-trips.
+     */
+    @SerialName("mtu_override")
+    var mtuOverride: Map<String, Int> = emptyMap(),
+    /**
      * The ID of the currently-active ProtocolConfig on this
      * connection. Replaces the old "activeProtocol enum" semantics
      * which assumed at most one config per protocol type — with
@@ -293,6 +319,14 @@ data class AppSettings(
     val theme: AppTheme = AppTheme.SYSTEM,
     @SerialName("dns_override")
     val dnsOverride: String = "",
+    /**
+     * Global per-protocol MTU override. Lowest-priority source in
+     * the chain pool > connection > global, and the level most
+     * users actually want: one bad ISP path, one value, applied
+     * everywhere. Absent key or 0 = inherit. See MtuOverride.
+     */
+    @SerialName("mtu_override")
+    val mtuOverride: Map<String, Int> = emptyMap(),
     @SerialName("gateway_url")
     val gatewayUrl: String = "",
     @SerialName("api_key")

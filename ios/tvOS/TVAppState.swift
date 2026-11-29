@@ -489,7 +489,8 @@ final class TVAppState: ObservableObject {
             configError = nil
             let dns = saved.dnsOverride.isEmpty ? settings.dnsOverride : saved.dnsOverride
             await tunnel.connect(saved, dnsOverride: dns, killSwitch: false,
-                                 onDemand: settings.autoConnectOnStart, ssids: onDemandSSIDs)
+                                 onDemand: settings.autoConnectOnStart, ssids: onDemandSSIDs,
+                                 mtuOverride: resolvedMTU(for: saved))
             if let err = tunnel.lastError { configError = err }
             status = tunnel.status
             return
@@ -523,7 +524,8 @@ final class TVAppState: ObservableObject {
                                  dnsOverride: settings.dnsOverride,
                                  killSwitch: false,
                                  onDemand: settings.autoConnectOnStart,
-                                 ssids: onDemandSSIDs)
+                                 ssids: onDemandSSIDs,
+                                 mtuOverride: resolvedMTU(for: connection))
             if let err = tunnel.lastError { configError = err }
             status = tunnel.status
         } catch {
@@ -587,7 +589,8 @@ final class TVAppState: ObservableObject {
             await tunnel.connect(synth,
                                  dnsOverride: synth.dnsOverride.isEmpty ? settings.dnsOverride : synth.dnsOverride,
                                  killSwitch: false,
-                                 onDemand: settings.autoConnectOnStart, ssids: onDemandSSIDs)
+                                 onDemand: settings.autoConnectOnStart, ssids: onDemandSSIDs,
+                                 mtuOverride: resolvedMTU(for: synth))
             if let err = tunnel.lastError {
                 lastError = err
                 await poolHealth.markUnreachable(pool: pool.id, member: member.id)
@@ -641,7 +644,8 @@ final class TVAppState: ObservableObject {
         await tunnel.connect(synth,
                              dnsOverride: synth.dnsOverride.isEmpty ? settings.dnsOverride : synth.dnsOverride,
                              killSwitch: false,
-                             onDemand: settings.autoConnectOnStart, ssids: onDemandSSIDs)
+                             onDemand: settings.autoConnectOnStart, ssids: onDemandSSIDs,
+                             mtuOverride: resolvedMTU(for: synth))
         status = tunnel.status
     }
 
@@ -676,8 +680,24 @@ final class TVAppState: ObservableObject {
             name: pool.name,
             protocols: [cfg],
             activeConfigID: member.id,
-            dnsOverride: pool.dnsOverride
+            dnsOverride: pool.dnsOverride,
+            mtuOverride: pool.mtuOverride
         )
+    }
+
+    /// Per-protocol MTU override for a connect, merged down the chain
+    /// pool → connection → global. A pool member arrives as a
+    /// synthesised SavedConnection carrying `pool.mtuOverride`, so the
+    /// pool tier needs no special case.
+    ///
+    /// Merged PER KEY, not whole-map: a connection that pins only
+    /// WireGuard must still inherit the global value for anything else.
+    private func resolvedMTU(for conn: SavedConnection) -> [String: Int] {
+        var merged = settings.mtuOverride
+        for (key, value) in conn.mtuOverride where MtuOverride.isValid(value) {
+            merged[key] = value
+        }
+        return MtuOverride.normalize(merged)
     }
 
     /// Persist edits to a pool (rotation/policy/DNS). When `reconnect` is set and

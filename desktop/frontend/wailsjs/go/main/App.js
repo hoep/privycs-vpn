@@ -74,6 +74,10 @@ export function DownloadAndImportConfig(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['DownloadAndImportConfig'](arg1, arg2, arg3, arg4);
 }
 
+export function EngineDecisions() {
+  return window['go']['main']['App']['EngineDecisions']();
+}
+
 export function EnsurePrivilegedHelper() {
   return window['go']['main']['App']['EnsurePrivilegedHelper']();
 }
@@ -106,6 +110,10 @@ export function GetConnectOnDemandStatus() {
   return window['go']['main']['App']['GetConnectOnDemandStatus']();
 }
 
+export function GetConnectionMtuOverride(arg1) {
+  return window['go']['main']['App']['GetConnectionMtuOverride'](arg1);
+}
+
 export function GetCurrentNetworkRulesEval() {
   return window['go']['main']['App']['GetCurrentNetworkRulesEval']();
 }
@@ -118,12 +126,24 @@ export function GetEntitlement() {
   return window['go']['main']['App']['GetEntitlement']();
 }
 
+export function GetGlobalMtuOverride() {
+  return window['go']['main']['App']['GetGlobalMtuOverride']();
+}
+
 export function GetHelperStatus() {
   return window['go']['main']['App']['GetHelperStatus']();
 }
 
 export function GetLogs() {
   return window['go']['main']['App']['GetLogs']();
+}
+
+export function GetMtuBounds() {
+  return window['go']['main']['App']['GetMtuBounds']();
+}
+
+export function GetMtuOverrideSupport() {
+  return window['go']['main']['App']['GetMtuOverrideSupport']();
 }
 
 export function GetPlatformFeatures() {
@@ -206,6 +226,10 @@ export function ProGatingEnabledJS() {
   return window['go']['main']['App']['ProGatingEnabledJS']();
 }
 
+export function ProbeMTU() {
+  return window['go']['main']['App']['ProbeMTU']();
+}
+
 export function RemoveProtocolFromConnection(arg1, arg2) {
   return window['go']['main']['App']['RemoveProtocolFromConnection'](arg1, arg2);
 }
@@ -240,6 +264,14 @@ export function SelfIPCountry() {
 
 export function SetConnectionDnsOverride(arg1, arg2) {
   return window['go']['main']['App']['SetConnectionDnsOverride'](arg1, arg2);
+}
+
+export function SetConnectionMtuOverride(arg1, arg2) {
+  return window['go']['main']['App']['SetConnectionMtuOverride'](arg1, arg2);
+}
+
+export function SetGlobalMtuOverride(arg1) {
+  return window['go']['main']['App']['SetGlobalMtuOverride'](arg1);
 }
 
 export function SetKillSwitch(arg1) {

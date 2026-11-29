@@ -137,6 +137,12 @@ type Pool struct {
 	// When non-empty, overrides Settings.DNSOverride for the
 	// duration of this pool's tunnel. Empty falls back to global.
 	DnsOverride     string           `json:"dns_override,omitempty"`
+	// Per-pool MTU override, keyed by protocol. Highest-priority
+	// source in the chain pool > connection > global — a pool whose
+	// members all sit behind the same bad path can pin one value
+	// instead of tagging every member connection. See
+	// resolveMTUOverride in mtu_override.go.
+	MtuOverride     map[string]int   `json:"mtu_override,omitempty"`
 
 	// memberByID is a parallel index for O(1) MemberByID lookups.
 	// Built on load + Create + DeleteMember + RenameMember. NOT
@@ -811,6 +817,15 @@ func (r *PoolRegistry) load() {
 	if err := json.Unmarshal(data, r); err != nil {
 		log.Printf("pool: parse %s: %v - resetting", r.filePath, err)
 		r.Pools = nil
+	}
+	// Range-check the per-protocol MTU overrides. pools.json is also
+	// what a backup restore writes, so these values have not
+	// necessarily been through our input validation. Same rationale
+	// as the Phase-0 heal in ConnectionRegistry.load.
+	for _, p := range r.Pools {
+		if p != nil {
+			p.MtuOverride = normalizeMTUOverride(p.MtuOverride)
+		}
 	}
 	r.rebuildPoolIndex()
 }

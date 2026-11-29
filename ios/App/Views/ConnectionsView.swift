@@ -331,11 +331,15 @@ struct EditConnectionSheet: View {
     let connection: SavedConnection
     @State private var name: String
     @State private var dns: String
+    /// Per-protocol MTU override draft. An empty map means inherit,
+    /// which is what the connect path reads an absent value as.
+    @State private var mtu: [String: Int]
 
     init(connection: SavedConnection) {
         self.connection = connection
         _name = State(initialValue: connection.name)
         _dns = State(initialValue: connection.dnsOverride)
+        _mtu = State(initialValue: connection.mtuOverride)
     }
 
     var body: some View {
@@ -350,6 +354,18 @@ struct EditConnectionSheet: View {
                     Text("DNS override")
                 } footer: {
                     Text("Comma-separated DNS servers used while this connection is active. Empty = use the global setting.")
+                }
+                Section {
+                    MtuField(
+                        value: $mtu,
+                        showProbe: true,
+                        connected: appState.status.connected,
+                        activeProtocol: appState.status.activeProtocol
+                    )
+                } header: {
+                    Text("MTU Override")
+                } footer: {
+                    Text("Per-protocol MTU for this connection. Empty inherits the global value.")
                 }
             }
             .navigationTitle("Edit connection")
@@ -366,6 +382,7 @@ struct EditConnectionSheet: View {
         let n = name.trimmingCharacters(in: .whitespaces)
         if !n.isEmpty { updated.name = n }
         updated.dnsOverride = dns.trimmingCharacters(in: .whitespaces)
+        updated.mtuOverride = MtuOverride.normalize(mtu)
         try? await appState.connectionRepo.save(updated)
         appState.connections = (try? await appState.connectionRepo.loadAll()) ?? appState.connections
         dismiss()

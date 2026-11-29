@@ -22,6 +22,23 @@ public struct SavedConnection: Codable, Identifiable, Equatable, Hashable {
     /// User-configured DNS override applied while this connection
     /// is active. Empty = no override.
     public var dnsOverride: String
+    /// Per-connection MTU override, keyed by protocol raw value
+    /// ("wireguard" / "amneziawg" / "openvpn" / "ipsec").
+    ///
+    /// A value applies to EVERY config of that protocol on this
+    /// connection, which is the right granularity because MTU is a
+    /// property of path AND encapsulation: two WireGuard endpoints
+    /// (UDP + TCP) to the same gateway share an overhead and
+    /// therefore an MTU, while a WireGuard and an OpenVPN config on
+    /// that same gateway do not.
+    ///
+    /// An absent key or 0 means INHERIT, not "use 1420" — the
+    /// connect path leaves the config untouched in that case so the
+    /// gateway's own MTU (or the OS default) still wins.
+    ///
+    /// Shares the `mtu_override` wire key with Android and desktop so
+    /// a cross-platform backup round-trips. See `MtuOverride`.
+    public var mtuOverride: [String: Int]
     /// True after the user has explicitly verified this connection
     /// works — gates upgrade-prompts + diagnostics flow.
     public var verified: Bool
@@ -45,6 +62,7 @@ public struct SavedConnection: Codable, Identifiable, Equatable, Hashable {
         activeConfigID: String = "",
         protocolFailoverOrder: [VpnProtocol] = [],
         dnsOverride: String = "",
+        mtuOverride: [String: Int] = [:],
         verified: Bool = false,
         lastConnectedAt: Date? = nil,
         activeProtocol: VpnProtocol? = nil,
@@ -57,6 +75,7 @@ public struct SavedConnection: Codable, Identifiable, Equatable, Hashable {
         self.activeConfigID = activeConfigID
         self.protocolFailoverOrder = protocolFailoverOrder
         self.dnsOverride = dnsOverride
+        self.mtuOverride = mtuOverride
         self.verified = verified
         self.lastConnectedAt = lastConnectedAt
         self.activeProtocol = activeProtocol
@@ -72,6 +91,7 @@ public struct SavedConnection: Codable, Identifiable, Equatable, Hashable {
         case activeConfigID = "active_config_id"
         case protocolFailoverOrder = "protocol_failover_order"
         case dnsOverride = "dns_override"
+        case mtuOverride = "mtu_override"
         case verified
         // Android wire key is "last_connected" (RFC3339 STRING), not the old
         // iOS "last_connected_at" (numeric Date). Cross-platform restore broke
@@ -108,6 +128,14 @@ public struct SavedConnection: Codable, Identifiable, Equatable, Hashable {
         activeConfigID = try c.decodeIfPresent(String.self, forKey: .activeConfigID) ?? ""
         protocolFailoverOrder = try c.decodeIfPresent([VpnProtocol].self, forKey: .protocolFailoverOrder) ?? []
         dnsOverride = try c.decodeIfPresent(String.self, forKey: .dnsOverride) ?? ""
+        // Tolerant AND range-checked. Tolerant because a synthesized
+        // Decodable throws keyNotFound for ANY missing key and would
+        // discard the whole connection; range-checked because a
+        // backup from another platform (or an older build, or a hand
+        // edit) has not passed through our own input validation.
+        mtuOverride = MtuOverride.normalize(
+            (try? c.decodeIfPresent([String: Int].self, forKey: .mtuOverride)) ?? [:]
+        )
         verified = try c.decodeIfPresent(Bool.self, forKey: .verified) ?? false
         // Primary: Android/desktop "last_connected" RFC3339 string. Fallback:
         // older iOS backups that wrote a numeric Date under "last_connected_at".
@@ -135,6 +163,7 @@ public struct SavedConnection: Codable, Identifiable, Equatable, Hashable {
         try c.encode(activeConfigID, forKey: .activeConfigID)
         try c.encode(protocolFailoverOrder, forKey: .protocolFailoverOrder)
         try c.encode(dnsOverride, forKey: .dnsOverride)
+        try c.encode(mtuOverride, forKey: .mtuOverride)
         try c.encode(verified, forKey: .verified)
         let lc = lastConnectedAt.map { SavedConnection.rfc3339.string(from: $0) } ?? ""
         try c.encode(lc, forKey: .lastConnectedAt)

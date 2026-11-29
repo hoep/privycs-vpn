@@ -21,6 +21,7 @@ export namespace main {
 	export class AppSettings {
 	    active_protocol: string;
 	    kill_switch_enabled: boolean;
+	    last_run_version?: string;
 	    auto_connect_on_start: boolean;
 	    connect_on_demand: ConnectOnDemandSettings;
 	    autostart_enabled: boolean;
@@ -28,6 +29,7 @@ export namespace main {
 	    theme: string;
 	    app_language?: string;
 	    dns_override?: string;
+	    mtu_override?: Record<string, number>;
 	    log_level: string;
 	    gateway_url?: string;
 	    api_key?: string;
@@ -39,7 +41,10 @@ export namespace main {
 	    reconnect_on_system_wake?: boolean;
 	    prevent_display_sleep?: boolean;
 	    protocol_failover_order?: string[];
+	    auto_protocol_selection?: boolean;
 	    encrypted_at_rest?: boolean;
+	    crash_reports_enabled?: boolean;
+	    install_uuid?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new AppSettings(source);
@@ -49,6 +54,7 @@ export namespace main {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.active_protocol = source["active_protocol"];
 	        this.kill_switch_enabled = source["kill_switch_enabled"];
+	        this.last_run_version = source["last_run_version"];
 	        this.auto_connect_on_start = source["auto_connect_on_start"];
 	        this.connect_on_demand = this.convertValues(source["connect_on_demand"], ConnectOnDemandSettings);
 	        this.autostart_enabled = source["autostart_enabled"];
@@ -56,6 +62,7 @@ export namespace main {
 	        this.theme = source["theme"];
 	        this.app_language = source["app_language"];
 	        this.dns_override = source["dns_override"];
+	        this.mtu_override = source["mtu_override"];
 	        this.log_level = source["log_level"];
 	        this.gateway_url = source["gateway_url"];
 	        this.api_key = source["api_key"];
@@ -67,7 +74,10 @@ export namespace main {
 	        this.reconnect_on_system_wake = source["reconnect_on_system_wake"];
 	        this.prevent_display_sleep = source["prevent_display_sleep"];
 	        this.protocol_failover_order = source["protocol_failover_order"];
+	        this.auto_protocol_selection = source["auto_protocol_selection"];
 	        this.encrypted_at_rest = source["encrypted_at_rest"];
+	        this.crash_reports_enabled = source["crash_reports_enabled"];
+	        this.install_uuid = source["install_uuid"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -217,6 +227,36 @@ export namespace main {
 	        this.error = source["error"];
 	    }
 	}
+	export class EngineDecisionDTO {
+	    at: string;
+	    from: string;
+	    to: string;
+	    rule: string;
+	    active: string;
+	    chosen: string;
+	    key: string;
+	    args: string[];
+	    reason: string;
+	    reasonArgs: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new EngineDecisionDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.at = source["at"];
+	        this.from = source["from"];
+	        this.to = source["to"];
+	        this.rule = source["rule"];
+	        this.active = source["active"];
+	        this.chosen = source["chosen"];
+	        this.key = source["key"];
+	        this.args = source["args"];
+	        this.reason = source["reason"];
+	        this.reasonArgs = source["reasonArgs"];
+	    }
+	}
 	export class EntitlementState {
 	    source: string;
 	    license_key?: string;
@@ -271,6 +311,60 @@ export namespace main {
 	        this.installed = source["installed"];
 	        this.running = source["running"];
 	        this.platform = source["platform"];
+	    }
+	}
+	export class MTUProbeResult {
+	    success: boolean;
+	    mtu: number;
+	    protocol: string;
+	    target: string;
+	    limited_by_interface: boolean;
+	    probes: number;
+	    reason: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new MTUProbeResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.success = source["success"];
+	        this.mtu = source["mtu"];
+	        this.protocol = source["protocol"];
+	        this.target = source["target"];
+	        this.limited_by_interface = source["limited_by_interface"];
+	        this.probes = source["probes"];
+	        this.reason = source["reason"];
+	    }
+	}
+	export class MtuBounds {
+	    min: number;
+	    max: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new MtuBounds(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.min = source["min"];
+	        this.max = source["max"];
+	    }
+	}
+	export class MtuProtocolSupport {
+	    protocol: string;
+	    supported: boolean;
+	    reason?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new MtuProtocolSupport(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.protocol = source["protocol"];
+	        this.supported = source["supported"];
+	        this.reason = source["reason"];
 	    }
 	}
 	export class NetworkRule {
@@ -451,6 +545,7 @@ export namespace main {
 	    restrict_regions?: string[];
 	    split_tunnel?: PoolSplitTunnel;
 	    dns_override?: string;
+	    mtu_override?: Record<string, number>;
 	
 	    static createFrom(source: any = {}) {
 	        return new Pool(source);
@@ -468,6 +563,7 @@ export namespace main {
 	        this.restrict_regions = source["restrict_regions"];
 	        this.split_tunnel = this.convertValues(source["split_tunnel"], PoolSplitTunnel);
 	        this.dns_override = source["dns_override"];
+	        this.mtu_override = source["mtu_override"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -561,6 +657,7 @@ export namespace main {
 	    country_override?: string;
 	    split_tunnel?: PoolSplitTunnel;
 	    dns_override?: string;
+	    mtu_override?: Record<string, number>;
 	
 	    static createFrom(source: any = {}) {
 	        return new PoolWire(source);
@@ -577,6 +674,7 @@ export namespace main {
 	        this.country_override = source["country_override"];
 	        this.split_tunnel = this.convertValues(source["split_tunnel"], PoolSplitTunnel);
 	        this.dns_override = source["dns_override"];
+	        this.mtu_override = source["mtu_override"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -767,6 +865,7 @@ export namespace main {
 	    last_connected?: any;
 	    is_favorite: boolean;
 	    dns_override?: string;
+	    mtu_override?: Record<string, number>;
 	
 	    static createFrom(source: any = {}) {
 	        return new SavedConnection(source);
@@ -783,6 +882,7 @@ export namespace main {
 	        this.last_connected = this.convertValues(source["last_connected"], null);
 	        this.is_favorite = source["is_favorite"];
 	        this.dns_override = source["dns_override"];
+	        this.mtu_override = source["mtu_override"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -885,6 +985,7 @@ export namespace main {
 	    country_override?: string;
 	    split_tunnel?: PoolSplitTunnel;
 	    dns_override?: string;
+	    mtu_override?: Record<string, number>;
 	
 	    static createFrom(source: any = {}) {
 	        return new UpdatePoolRequest(source);
@@ -899,6 +1000,7 @@ export namespace main {
 	        this.country_override = source["country_override"];
 	        this.split_tunnel = this.convertValues(source["split_tunnel"], PoolSplitTunnel);
 	        this.dns_override = source["dns_override"];
+	        this.mtu_override = source["mtu_override"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

@@ -119,7 +119,15 @@ data class Pool(
      * Pool.DnsOverride for cross-platform parity.
      */
     @SerialName("dns_override")
-    val dnsOverride: String = ""
+    val dnsOverride: String = "",
+    /**
+     * Per-pool MTU override, keyed by protocol. Highest-priority
+     * source in the chain pool > connection > global — a pool whose
+     * members all sit behind the same bad path can be fixed in one
+     * place instead of per member. Mirrors desktop Pool.MtuOverride.
+     */
+    @SerialName("mtu_override")
+    val mtuOverride: Map<String, Int> = emptyMap()
 ) {
     /** O(n) member lookup. Repository caches per-pool index for O(1). */
     fun memberById(id: String): PoolMember? = members.firstOrNull { it.id == id }

@@ -723,4 +723,24 @@
     <string name="engine_reason_country_restrictive_no_awg">%1$s censors VPN traffic — no AmneziaWG profile here, so this protocol may be blocked.</string>
     <string name="gateway_search_hint">Search by name or interface</string>
     <string name="gateway_search_no_matches">No configs match your search.</string>
+
+    <!-- Per-protocol MTU override (v1.1.5.122) -->
+    <string name="mtu_override_title">MTU override</string>
+    <string name="mtu_override_inherit">inherit</string>
+    <string name="mtu_override_hint">Leave empty to inherit. Accepted range %1$d–%2$d. A value applies to every config of that protocol.</string>
+    <string name="mtu_override_out_of_range">Value must be between %1$d and %2$d. Out-of-range entries are ignored.</string>
+    <string name="mtu_override_detect">Detect MTU</string>
+    <string name="mtu_override_probing">Measuring…</string>
+    <string name="mtu_override_probe_needs_connection">Connect first — the measurement runs through the live tunnel.</string>
+    <string name="mtu_override_probe_result">Largest packet that passes: %1$d bytes (measured through %2$s).</string>
+    <string name="mtu_override_probe_limited">This is the current tunnel MTU, so the path may well carry more. Raise the value and measure again to find the ceiling.</string>
+    <string name="mtu_override_probe_apply">Use %1$d for %2$s</string>
+    <string name="mtu_probe_not_connected">No tunnel is up. Connect first — otherwise the measurement would describe your physical link, not the VPN.</string>
+    <string name="mtu_probe_no_response">No reply even at the smallest size. The target may be unreachable or filtering ICMP.</string>
+    <string name="mtu_probe_below_interface_mtu">The tunnel interface MTU is already below the IPv6 minimum of 1280, so there is nothing to measure.</string>
+    <string name="mtu_probe_target_not_ip">The probe target must be an IP address, not a hostname.</string>
+    <string name="mtu_probe_failed">The measurement could not be started.</string>
+    <string name="settings_mtu_override_title">MTU override</string>
+    <string name="settings_mtu_override_desc">Pin the tunnel MTU per protocol. Use this when large packets stall — pages half-loading, SSH freezing, downloads hanging. Empty leaves the server\'s own value in place. A connection or pool can override this.</string>
+    <string name="pool_mtu_override_desc">Per-protocol MTU for every member of this pool. Takes priority over the connection and global values.</string>
 </resources>

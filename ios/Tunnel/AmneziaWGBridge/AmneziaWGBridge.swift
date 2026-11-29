@@ -62,6 +62,7 @@ public final class AmneziaWGBridge: TunnelProtocolBridge, @unchecked Sendable {
             throw TunnelError.nativeFault("AmneziaWG config parse failed")
         }
         applyDNSOverride(providerConfig, to: &tunnelConfig)
+        applyMTUOverride(providerConfig, to: &tunnelConfig)
         self.localAddress = tunnelConfig.interface.addresses
             .map { "\($0.address)" }.joined(separator: ", ")
         // Diagnostic: surface whether the tunnel actually has a v6 interface

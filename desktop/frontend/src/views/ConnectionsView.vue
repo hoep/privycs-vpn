@@ -222,6 +222,14 @@
             >
               <GlobeAltIcon class="w-3.5 h-3.5" />
             </button>
+            <button
+              @click="openMtuEdit(conn)"
+              class="p-1 transition-colors"
+              :class="hasMtuOverride(conn) ? 'text-primary-400 hover:text-primary-300' : 'text-gray-500 hover:text-primary-400'"
+              :title="hasMtuOverride(conn) ? $t('connections.mtu.icon-current', { mtu: mtuSummary(conn) }) : $t('connections.mtu.icon-set')"
+            >
+              <ArrowsPointingOutIcon class="w-3.5 h-3.5" />
+            </button>
             <router-link
               :to="{ path: '/add', query: { connectionId: conn.id } }"
               class="p-1 text-gray-500 hover:text-primary-400 transition-colors"
@@ -368,6 +376,46 @@
         </div>
       </div>
     </div>
+
+    <!-- Per-connection MTU override modal. One number per protocol;
+         a value applies to EVERY config of that protocol on this
+         connection, because two endpoints of the same gateway share
+         an encapsulation overhead and therefore an MTU. Empty =
+         inherit. Resolution at connect time: pool > connection >
+         global Settings. -->
+    <div
+      v-if="mtuEditTarget"
+      class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+      @click.self="mtuEditTarget = null"
+    >
+      <div class="card p-4 max-w-md w-full">
+        <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-1">
+          {{ $t('connections.mtu.title') }}
+        </h3>
+        <p class="text-[11px] text-gray-500 mb-3">
+          {{ $t('connections.mtu.subtitle', { name: mtuEditTarget.name }) }}
+        </p>
+        <MtuOverrideFields
+          v-model="mtuEditDraft"
+          :show-probe="true"
+          :connected="!!vpn.status?.connected"
+        />
+        <div class="flex justify-end gap-2 mt-4">
+          <button
+            @click="mtuEditTarget = null"
+            class="px-3 py-1.5 text-xs text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+          >
+            {{ $t('connections.mtu.cancel') }}
+          </button>
+          <button
+            @click="saveMtuEdit"
+            class="px-3 py-1.5 text-xs font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-md"
+          >
+            {{ $t('connections.mtu.save') }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -377,11 +425,12 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useVpnStore } from '@/stores/vpn'
 import { usePoolStore } from '@/stores/pool'
-import { ListConnections, ActivateConnection, DeleteConnection, RenameConnection, FetchMyProfile, DownloadAndImportConfig, RemoveProtocolFromConnection, ImportConfig, GetSettings, UpdateSettings, SetConnectionDnsOverride, ValidateDnsOverride } from '../../wailsjs/go/main/App'
+import { ListConnections, ActivateConnection, DeleteConnection, RenameConnection, FetchMyProfile, DownloadAndImportConfig, RemoveProtocolFromConnection, ImportConfig, GetSettings, UpdateSettings, SetConnectionDnsOverride, ValidateDnsOverride, SetConnectionMtuOverride } from '../../wailsjs/go/main/App'
 import { LogPrint } from '../../wailsjs/runtime/runtime'
 import ProtocolIcon from '@/components/ProtocolIcon.vue'
 import QrScanModal from '@/components/QrScanModal.vue'
 import DnsOverrideField from '@/components/DnsOverrideField.vue'
+import MtuOverrideFields from '@/components/MtuOverrideFields.vue'
 import { parseQrPayload } from '@/util/qrPayload'
 import {
   PlusIcon,
@@ -392,6 +441,7 @@ import {
   QrCodeIcon,
   RectangleStackIcon,
   GlobeAltIcon,
+  ArrowsPointingOutIcon,
 } from '@heroicons/vue/24/outline'
 
 const router = useRouter()
@@ -743,6 +793,48 @@ async function saveDnsEdit() {
     dnsEditTarget.value = null
   } catch (e: any) {
     actionError.value = t('connections.error.save-dns-failed')
+  }
+}
+
+// Per-connection MTU override modal state. The draft is the map the
+// component edits; an empty map means "inherit", which is what the
+// backend reads an absent value as.
+const mtuEditTarget = ref<any>(null)
+const mtuEditDraft = ref<Record<string, number>>({})
+
+// Protocol order for the icon tooltip — same order the editor shows.
+const MTU_PROTOCOL_ORDER = ['amneziawg', 'wireguard', 'openvpn', 'ipsec']
+
+function hasMtuOverride(conn: any): boolean {
+  const m = conn?.mtu_override
+  return !!m && Object.values(m).some((v: any) => Number(v) > 0)
+}
+
+// Short tooltip text: "WireGuard 1380, OpenVPN 1400".
+function mtuSummary(conn: any): string {
+  const m = conn?.mtu_override || {}
+  const labels: Record<string, string> = {
+    amneziawg: 'AmneziaWG', wireguard: 'WireGuard', openvpn: 'OpenVPN', ipsec: 'IPSec',
+  }
+  return MTU_PROTOCOL_ORDER
+    .filter(k => Number(m[k]) > 0)
+    .map(k => `${labels[k]} ${m[k]}`)
+    .join(', ')
+}
+
+function openMtuEdit(conn: any) {
+  mtuEditTarget.value = conn
+  mtuEditDraft.value = { ...(conn.mtu_override || {}) }
+}
+
+async function saveMtuEdit() {
+  if (!mtuEditTarget.value) return
+  try {
+    await SetConnectionMtuOverride(mtuEditTarget.value.id, mtuEditDraft.value)
+    await loadConnections()
+    mtuEditTarget.value = null
+  } catch (e: any) {
+    actionError.value = t('connections.error.save-mtu-failed')
   }
 }
 

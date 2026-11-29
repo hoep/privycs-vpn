@@ -73,6 +73,23 @@ type SavedConnection struct {
 	// global Settings on every switch. Mirrors Android's
 	// VpnConnection.dnsOverride.
 	DnsOverride string `json:"dns_override,omitempty"`
+	// Per-connection MTU override, keyed by protocol
+	// ("wireguard" / "amneziawg" / "openvpn" / "ipsec"). A value
+	// applies to EVERY config of that protocol on this connection —
+	// two WireGuard endpoints (UDP + TCP) to the same gateway share
+	// an encapsulation overhead and therefore an MTU, while a
+	// WireGuard and an OpenVPN config on that same gateway do not.
+	//
+	// Absent key or 0 means "inherit", NOT "use the default 1420":
+	// the connect path leaves the config untouched in that case so
+	// the gateway's own MTU= line (or the OS default) still wins.
+	// Values are range-checked to MTUMin..MTUMax on the way in.
+	//
+	// Lives on the connection rather than inside ConfigContent on
+	// purpose — a gateway refresh or a re-import replaces the config
+	// text but cannot clobber the user's override. Mirrors Android's
+	// VpnConnection.mtuOverride and iOS's SavedConnection.mtuOverride.
+	MtuOverride map[string]int `json:"mtu_override,omitempty"`
 }
 
 // GetProtocol returns the FIRST config for a specific protocol, or
@@ -680,6 +697,19 @@ func (r *ConnectionRegistry) load() {
 
 	healed := false
 	for _, conn := range r.Connections {
+		// Phase 0: range-check the per-protocol MTU override. This
+		// file is also what a cross-platform backup restore writes,
+		// so the values here did not necessarily pass through our own
+		// input validation — a map written by an older build, a
+		// different platform, or a hand edit lands in the same place.
+		// normalizeMTUOverride drops unknown protocol keys and
+		// out-of-range values and returns nil for an empty result, so
+		// a stale `{}` disappears from the file on the next save.
+		if cleaned := normalizeMTUOverride(conn.MtuOverride); len(cleaned) != len(conn.MtuOverride) {
+			conn.MtuOverride = cleaned
+			healed = true
+		}
+
 		// Phase 1: assign a stable UUID to every ProtocolConfig
 		// that doesn't have one. The ID field arrived with the
 		// multi-config-per-protocol refactor; legacy persisted

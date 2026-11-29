@@ -171,6 +171,10 @@
         "country_restrictive_use_awg": "{0} censura il traffico VPN — AmneziaWG (offuscato) è disponibile; usarlo evita il rilevamento.",
         "country_restrictive_no_awg": "{0} censura il traffico VPN — nessun profilo AmneziaWG qui, quindi questo protocollo potrebbe essere bloccato."
       }
+    },
+    "mtu-override": {
+      "title": "Sovrascrivi MTU",
+      "desc": "Fissa l’MTU del tunnel per protocollo. Utile quando i pacchetti grandi si bloccano: pagine caricate a metà, SSH congelato, download sospesi. Vuoto lascia intatto il valore del server. Una connessione o un pool può sovrascriverlo."
     }
   },
   "common": {
@@ -426,7 +430,16 @@
       "delete-connection-failed": "Eliminazione della connessione non riuscita",
       "remove-protocol-failed": "Rimozione del protocollo non riuscita",
       "save-dns-failed": "Salvataggio dell'Override DNS non riuscito",
-      "rename-connection-failed": "Rinomina della connessione non riuscita"
+      "rename-connection-failed": "Rinomina della connessione non riuscita",
+      "save-mtu-failed": "Non è stato possibile salvare la sovrascrittura MTU"
+    },
+    "mtu": {
+      "title": "Sovrascrivi MTU",
+      "subtitle": "MTU per protocollo per “{name}”. Vuoto eredita il valore globale.",
+      "cancel": "Annulla",
+      "save": "Salva",
+      "icon-set": "Sovrascrivi la MTU",
+      "icon-current": "Sovrascrittura MTU attiva: {mtu}"
     }
   },
   "add-connection": {
@@ -643,6 +656,10 @@
     },
     "prompt": {
       "new-name": "Nuovo nome:"
+    },
+    "mtu-override": {
+      "title": "Sovrascrivi MTU",
+      "desc": "MTU per protocollo per ogni membro di questo pool. Ha priorità sulla connessione e sul valore globale."
     }
   },
   "network-rules": {
@@ -887,6 +904,30 @@
         "init-failed": "Impossibile inizializzare il rilevatore QR: {error}",
         "camera-denied": "Accesso alla fotocamera negato. Concedi il permesso fotocamera per questa app o incolla il contenuto QR sotto.",
         "camera-failed": "Impossibile aprire la fotocamera: {error}"
+      }
+    },
+    "mtu-override": {
+      "inherit": "eredita",
+      "clear": "Svuota (eredita)",
+      "hint": "Lasciare vuoto significa ereditare. Intervallo ammesso {min}–{max}. Un valore vale per ogni configurazione di quel protocollo.",
+      "out-of-range": "Il valore deve essere compreso tra {min} e {max}. Le voci fuori intervallo vengono ignorate.",
+      "detect": "Rileva MTU",
+      "probing": "Misurazione…",
+      "probe-needs-connection": "Collegati prima: la misura passa attraverso il tunnel attivo.",
+      "probe-result": "Pacchetto più grande che passa: {mtu} byte (misurato tramite {protocol}).",
+      "probe-limited": "Questa è l’MTU attuale del tunnel, quindi il percorso potrebbe portarne di più. Per trovare il limite, aumenta il valore e misura di nuovo.",
+      "probe-apply": "Usa {mtu} per {protocol}",
+      "reason": {
+        "mtu_probe_ok": "Misurazione completata.",
+        "mtu_probe_limited_by_interface": "Misurazione completata.",
+        "mtu_probe_not_connected": "Nessun tunnel attivo. Collegati prima, altrimenti la misura descriverebbe il collegamento fisico e non la VPN.",
+        "mtu_probe_no_response": "Nessuna risposta nemmeno alla dimensione minima. La destinazione potrebbe essere irraggiungibile o filtrare l’ICMP.",
+        "mtu_probe_below_interface_mtu": "L’MTU dell’interfaccia del tunnel è già sotto il minimo IPv6 di 1280, quindi non c’è nulla da misurare.",
+        "mtu_probe_target_not_ip": "La destinazione della misura deve essere un indirizzo IP, non un nome host.",
+        "mtu_probe_tool_missing": "Lo strumento ping di sistema non è stato trovato.",
+        "mtu_probe_failed": "Non è stato possibile avviare la misurazione.",
+        "mtu_unsupported_ipsec_macos": "non disponibile su macOS: IPSec usa lo stack VPN di sistema, che non espone alcuna impostazione MTU",
+        "mtu_unsupported_ipsec_linux": "non disponibile su Linux: qui IPSec lavora basato su criteri, senza un’interfaccia di tunnel da configurare"
       }
     }
   },
