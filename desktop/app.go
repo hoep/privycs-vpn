@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -412,7 +413,7 @@ func (a *App) startup(ctx context.Context) {
 			if proto, ok := a.protocols[cfg.Protocol]; ok {
 				tunnelName := tunnelNameForSlot(cfg.ID, conn.Name)
 				setTunnelName(proto, tunnelName)
-				proto.Configure(a.applyDnsOverride([]byte(cfg.ConfigContent), proto.Name()))
+				proto.Configure(a.applyOverrides([]byte(cfg.ConfigContent), proto.Name()))
 				a.activeProtocol = cfg.Protocol
 				log.Printf("Restored active connection: %s (%s, tunnel: %s)", conn.Name, cfg.Protocol, tunnelName)
 			}
@@ -1204,7 +1205,7 @@ func (a *App) connectInternal(protocol string) (*StatusResponse, error) {
 					tn := tunnelNameForSlot(cfg.ID, conn.Name)
 					setTunnelName(rp, tn)
 					if cerr := rp.Configure(
-						a.applyDnsOverride([]byte(cfg.ConfigContent), rp.Name()),
+						a.applyOverrides([]byte(cfg.ConfigContent), rp.Name()),
 					); cerr != nil {
 						log.Printf("Connect: re-Configure of active %s config failed: %v", cfg.Protocol, cerr)
 					}
@@ -1519,6 +1520,55 @@ func (a *App) connectInternal(protocol string) (*StatusResponse, error) {
 			}
 			log.Printf("Windows IPSec routes: %s", resp.Output)
 		}()
+	}
+
+	// Per-protocol MTU override for Windows IPSec. Separate from the
+	// routes goroutine above on purpose: that one bails out when the
+	// config carries no gateway-supplied WindowsRoutesScript, but a
+	// pinned MTU has to be applied to every IKEv2 tunnel including
+	// hand-imported .mobileconfig profiles.
+	//
+	// Windows RAS has no MTU property, so the only way in is the
+	// interface itself, via netsh in the privileged helper (see
+	// cmdSetInterfaceMTUWindows for why store=active and why no
+	// cleanup counterpart is needed). Best-effort: the tunnel is
+	// already up, and failing here must not roll a working connect
+	// back — the user just keeps the default MTU for this session.
+	if activeProto == "ipsec" && runtime.GOOS == "windows" {
+		a.mu.RLock()
+		var ipsecMTU int
+		var ipsecIface string
+		if ipsecProto, ok := a.protocols["ipsec"].(*IPSecProtocol); ok {
+			ipsecMTU = ipsecProto.MTUOverride()
+			ipsecIface = ipsecProto.ConnectionName()
+		}
+		a.mu.RUnlock()
+		if ipsecMTU > 0 && ipsecIface != "" {
+			a.wg.Add(1)
+			go func(iface string, mtu int) {
+				defer a.wg.Done()
+				client := NewHelperClient()
+				if !client.IsHelperReachable() {
+					log.Printf("MTU override (IPSec/Windows): helper unreachable — MTU %d not applied", mtu)
+					return
+				}
+				resp, err := client.SendCommand("set_interface_mtu_windows", map[string]string{
+					"interface_alias": iface,
+					"mtu":             strconv.Itoa(mtu),
+				})
+				if err != nil {
+					log.Printf("MTU override (IPSec/Windows): helper IPC failed: %v", err)
+					return
+				}
+				if !resp.Success {
+					log.Printf("MTU override (IPSec/Windows): helper reported failure: %s", resp.Error)
+					return
+				}
+				log.Printf("MTU override (IPSec/Windows): %s", resp.Output)
+			}(ipsecIface, ipsecMTU)
+		} else if ipsecMTU > 0 {
+			log.Printf("MTU override (IPSec/Windows): no interface name from IPSec handler — MTU %d not applied", ipsecMTU)
+		}
 	}
 
 	// Tunnel-liveness monitor: 60s ICMP probe to a known reliable
@@ -1914,7 +1964,7 @@ func (a *App) SelectConfig(configID string) error {
 
 	if proto, ok := a.protocols[protocol]; ok {
 		setTunnelName(proto, tunnelName)
-		proto.Configure(a.applyDnsOverride(configContent, proto.Name()))
+		proto.Configure(a.applyOverrides(configContent, proto.Name()))
 	}
 
 	log.Printf("Selected config: id=%s protocol=%s for %s", configID, protocol, conn.Name)
@@ -1970,7 +2020,7 @@ func (a *App) SelectProtocol(protocol string) error {
 	if configContent != nil {
 		if proto, ok := a.protocols[protocol]; ok {
 			setTunnelName(proto, tunnelName)
-			proto.Configure(a.applyDnsOverride(configContent, proto.Name()))
+			proto.Configure(a.applyOverrides(configContent, proto.Name()))
 		}
 	}
 
@@ -2125,15 +2175,15 @@ func (a *App) ImportConfig(protocol string, content string, filename string, con
 	setTunnelName(proto, tunnelName)
 	a.mu.Unlock()
 
-	// CONFIGURE phase — NO LOCK. applyDnsOverride takes a.mu.RLock()
+	// CONFIGURE phase — NO LOCK. applyOverrides takes a.mu.RLock()
 	// internally via resolveDnsOverride; if we still held the write
 	// lock here Go's non-reentrant sync.RWMutex would self-deadlock
-	// (ImportConfig holds Lock, applyDnsOverride wants RLock, RLock
+	// (ImportConfig holds Lock, applyOverrides wants RLock, RLock
 	// blocks until Lock is released, but the same goroutine holds
 	// it — process hangs forever with no error). Same release-then-
 	// reacquire pattern as ActivateConnection above.
 	log.Printf("ImportConfig: starting Configure phase (no lock)")
-	if err := proto.Configure(a.applyDnsOverride([]byte(content), proto.Name())); err != nil {
+	if err := proto.Configure(a.applyOverrides([]byte(content), proto.Name())); err != nil {
 		log.Printf("ImportConfig: proto.Configure FAILED: %v", err)
 		return fmt.Errorf("invalid config: %w", err)
 	}
@@ -2290,12 +2340,12 @@ func (a *App) ActivateConnection(id string, protocol string) error {
 	a.sessionByteBaselineTx = 0
 	a.mu.Unlock()
 
-	// CONFIGURE phase — NO LOCK. setTunnelName + applyDnsOverride +
+	// CONFIGURE phase — NO LOCK. setTunnelName + applyOverrides +
 	// Configure all run without holding a.mu so concurrent UI calls
 	// (Status, ListConnections, GetSettings, …) stay responsive.
 	setTunnelName(protoHandler, tunnelNameForSlot(cfgID, connName))
 
-	if err := protoHandler.Configure(a.applyDnsOverride([]byte(cfgContent), protoHandler.Name())); err != nil {
+	if err := protoHandler.Configure(a.applyOverrides([]byte(cfgContent), protoHandler.Name())); err != nil {
 		return fmt.Errorf("failed to configure: %w", err)
 	}
 
@@ -2559,7 +2609,7 @@ func (a *App) SwitchConnectionProtocol(protocol string) error {
 
 	setTunnelName(protoHandler, tunnelNameForSlot(cfg.ID, conn.Name))
 
-	if err := protoHandler.Configure(a.applyDnsOverride([]byte(cfg.ConfigContent), protoHandler.Name())); err != nil {
+	if err := protoHandler.Configure(a.applyOverrides([]byte(cfg.ConfigContent), protoHandler.Name())); err != nil {
 		return fmt.Errorf("failed to configure: %w", err)
 	}
 
@@ -2784,6 +2834,14 @@ func (a *App) UpdateSettings(settings *AppSettings) error {
 	// capturing, and an opt-out immediately stops + discards any
 	// queued events.
 	prevCrash := a.settings != nil && a.settings.CrashReportsEnabled
+
+	// Range-check the per-protocol MTU map on the way in: the frontend
+	// clamps in the input widget, but a settings restore from a backup
+	// (or a hand-edited settings.json) reaches this path too, and a
+	// bogus value must never make it as far as a config patch.
+	if settings != nil {
+		settings.MtuOverride = normalizeMTUOverride(settings.MtuOverride)
+	}
 
 	a.settings = settings
 	// Preserve the install UUID across UpdateSettings calls — the
@@ -3304,7 +3362,7 @@ func (a *App) SaveActiveConfigContent(content string) error {
 
 	// Re-configure the protocol handler with new content
 	if proto, ok := a.protocols[cfg.Protocol]; ok {
-		if err := proto.Configure(a.applyDnsOverride([]byte(content), proto.Name())); err != nil {
+		if err := proto.Configure(a.applyOverrides([]byte(content), proto.Name())); err != nil {
 			a.mu.Unlock()
 			return fmt.Errorf("invalid config: %w", err)
 		}

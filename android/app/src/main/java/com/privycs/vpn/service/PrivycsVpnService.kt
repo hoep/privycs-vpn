@@ -1863,13 +1863,21 @@ class PrivycsVpnService : VpnService() {
         // config parser is API-compatible with wireguard-android
         // (same upstream wg-quick file format plus AWG keys), so
         // all three patches apply unchanged on either backend.
+        val wgProtocol = if (awg) com.privycs.vpn.data.models.VpnProtocol.AMNEZIAWG
+            else com.privycs.vpn.data.models.VpnProtocol.WIREGUARD
         val perAppPatched = patchWireGuardPerAppVpn(configContent)
         val dnsPatched = patchWireGuardDnsOverride(perAppPatched)
-        val patchedConfig = ipv6PatchOrPassThrough(
-            dnsPatched,
-            if (awg) com.privycs.vpn.data.models.VpnProtocol.AMNEZIAWG
-            else com.privycs.vpn.data.models.VpnProtocol.WIREGUARD
-        )
+        // Per-protocol MTU override (v1.1.5.122). Patched as a text
+        // line in [Interface] because that is what every WireGuard
+        // backend reads — here the amneziawg-android GoBackend, which
+        // maps it onto VpnService.Builder.setMtu. A value of 0 leaves
+        // the config untouched.
+        val mtuOverride = resolveMtuOverride(wgProtocol)
+        val mtuPatched = if (mtuOverride > 0) {
+            PrivycsLogger.i(TAG, "MTU override (${wgProtocol.label}): applied $mtuOverride")
+            com.privycs.vpn.util.MtuOverride.patchWireGuard(dnsPatched, mtuOverride)
+        } else dnsPatched
+        val patchedConfig = ipv6PatchOrPassThrough(mtuPatched, wgProtocol)
 
         // v0.9.15.46: both WG and AWG route through the AmneziaWG
         // backend. The `awg` flag now only controls (a) which key set
@@ -1931,6 +1939,48 @@ class PrivycsVpnService : VpnService() {
         }
         if (raw.isBlank()) return emptyList()
         return com.privycs.vpn.util.DnsValidator.parseServers(raw)
+    }
+
+    /**
+     * Resolves the pinned MTU for one protocol, or 0 for "leave it
+     * alone".
+     *
+     * Resolution priority chain (most-specific wins), deliberately
+     * identical to resolveDnsOverrideServers above and to the
+     * desktop's resolveMTUOverride:
+     *   1. the active pool's per-pool map
+     *   2. the active single connection's per-connection map
+     *   3. the global AppSettings map
+     *   4. 0 — the server's own value or the OS default stands
+     *
+     * Zero means INHERIT rather than "use 1420": returning a default
+     * here would silently overwrite a gateway-supplied MTU on every
+     * connect, which is the opposite of what an override field is
+     * for.
+     */
+    private fun resolveMtuOverride(protocol: com.privycs.vpn.data.models.VpnProtocol): Int {
+        val key = com.privycs.vpn.util.MtuOverride.keyFor(protocol)
+        return try {
+            val poolReg = PrivycsApp.instance.poolRepository.registry.value
+            val activePool = poolReg.pools.firstOrNull { it.id == poolReg.activeId }
+            val fromPool = activePool?.mtuOverride?.get(key) ?: 0
+            if (com.privycs.vpn.util.MtuOverride.isValid(fromPool)) {
+                fromPool
+            } else {
+                val activeConn = PrivycsApp.instance.connectionRepository.getActive()
+                val fromConn = activeConn?.mtuOverride?.get(key) ?: 0
+                if (com.privycs.vpn.util.MtuOverride.isValid(fromConn)) {
+                    fromConn
+                } else {
+                    val fromGlobal = PrivycsApp.instance.settingsRepository
+                        .getSettingsBlocking().mtuOverride[key] ?: 0
+                    if (com.privycs.vpn.util.MtuOverride.isValid(fromGlobal)) fromGlobal else 0
+                }
+            }
+        } catch (e: Exception) {
+            PrivycsLogger.w(TAG, "MTU override read failed: ${e.message}")
+            0
+        }
     }
 
     /**
@@ -2172,11 +2222,22 @@ class PrivycsVpnService : VpnService() {
         // mDns1/mDns2 set from our override instead of the
         // server's value.
         val dnsPatchedOvpn = patchOpenVpnDnsOverride(configContent)
+        // Per-protocol MTU override. patchOpenVpn strips any
+        // tun-mtu/link-mtu the profile carries (OpenVPN takes the
+        // LAST occurrence, so prepending alone would lose), adds a
+        // pull-filter so a server-pushed tun-mtu cannot win, then
+        // pins ours. ics-openvpn's ConfigParser maps it onto
+        // VpnProfile.mTunMtu and from there to Builder.setMtu.
+        val ovpnMtu = resolveMtuOverride(com.privycs.vpn.data.models.VpnProtocol.OPENVPN)
+        val mtuPatchedOvpn = if (ovpnMtu > 0) {
+            PrivycsLogger.i(TAG, "MTU override (OpenVPN): applied tun-mtu $ovpnMtu")
+            com.privycs.vpn.util.MtuOverride.patchOpenVpn(dnsPatchedOvpn, ovpnMtu)
+        } else dnsPatchedOvpn
         // v0.9.14.96: chain in IPv6 leak killswitch — appends
         // route-ipv6 ::/0 + redirect-gateway ipv6 directives if
         // not already present and the user setting is on.
         val patchedConfigOvpn = ipv6PatchOrPassThrough(
-            dnsPatchedOvpn, com.privycs.vpn.data.models.VpnProtocol.OPENVPN
+            mtuPatchedOvpn, com.privycs.vpn.data.models.VpnProtocol.OPENVPN
         )
 
         // Pass currentConnectionId (the stable VpnConnection.id we hand
@@ -2252,11 +2313,18 @@ class PrivycsVpnService : VpnService() {
             configContent, com.privycs.vpn.data.models.VpnProtocol.IPSEC
         )
 
+        // Per-protocol MTU override. IPSec is the one protocol whose
+        // config is JSON rather than a key/value text file, so the
+        // value is handed to the tunnel as a parameter instead of
+        // being patched into the text. strongSwan's Android frontend
+        // exposes VpnProfile.setMTU, so unlike on Apple platforms
+        // this actually takes effect here.
         tunnel.connect(
             patchedSswan,
             currentConnectionName,
             this@PrivycsVpnService,
-            dnsOverrideServers = resolveDnsOverrideServers()
+            dnsOverrideServers = resolveDnsOverrideServers(),
+            mtuOverride = resolveMtuOverride(com.privycs.vpn.data.models.VpnProtocol.IPSEC)
         )
 
         // v0.9.14.96: post-connect IPv6 leak check for IPSec.

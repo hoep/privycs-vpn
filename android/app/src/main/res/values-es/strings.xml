@@ -701,4 +701,24 @@
     <string name="engine_reason_country_restrictive_no_awg">%1$s censura el tráfico VPN — no hay perfil AmneziaWG aquí, así que este protocolo puede estar bloqueado.</string>
     <string name="gateway_search_hint">Buscar por nombre o interfaz</string>
     <string name="gateway_search_no_matches">Ninguna configuración coincide con la búsqueda.</string>
+
+    <!-- Per-protocol MTU override (v1.1.5.122) -->
+    <string name="mtu_override_title">Anular MTU</string>
+    <string name="mtu_override_inherit">heredar</string>
+    <string name="mtu_override_hint">Dejarlo vacío significa heredar. Rango admitido %1$d–%2$d. Un valor se aplica a todas las configuraciones de ese protocolo.</string>
+    <string name="mtu_override_out_of_range">El valor debe estar entre %1$d y %2$d. Las entradas fuera de rango se ignoran.</string>
+    <string name="mtu_override_detect">Detectar MTU</string>
+    <string name="mtu_override_probing">Midiendo…</string>
+    <string name="mtu_override_probe_needs_connection">Conecta primero: la medición pasa por el túnel activo.</string>
+    <string name="mtu_override_probe_result">Paquete más grande que pasa: %1$d bytes (medido a través de %2$s).</string>
+    <string name="mtu_override_probe_limited">Esta es la MTU actual del túnel, así que la ruta podría admitir más. Para hallar el techo, aumenta el valor y vuelve a medir.</string>
+    <string name="mtu_override_probe_apply">Usar %1$d para %2$s</string>
+    <string name="mtu_probe_not_connected">No hay ningún túnel activo. Conecta primero: de lo contrario la medición describiría tu enlace físico, no la VPN.</string>
+    <string name="mtu_probe_no_response">No hubo respuesta ni con el tamaño más pequeño. El destino puede estar inalcanzable o filtrar ICMP.</string>
+    <string name="mtu_probe_below_interface_mtu">La MTU de la interfaz del túnel ya está por debajo del mínimo de IPv6 de 1280, así que no hay nada que medir.</string>
+    <string name="mtu_probe_target_not_ip">El destino de la medición debe ser una dirección IP, no un nombre de host.</string>
+    <string name="mtu_probe_failed">No se pudo iniciar la medición.</string>
+    <string name="settings_mtu_override_title">Anular MTU</string>
+    <string name="settings_mtu_override_desc">Fija la MTU del túnel por protocolo. Útil cuando los paquetes grandes se atascan: páginas a medio cargar, SSH congelado, descargas colgadas. Vacío deja intacto el valor del servidor. Una conexión o un grupo puede anularlo.</string>
+    <string name="pool_mtu_override_desc">MTU por protocolo para cada miembro de este grupo. Tiene prioridad sobre la conexión y el valor global.</string>
 </resources>

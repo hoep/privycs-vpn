@@ -199,6 +199,21 @@ sudo pkill -9 -f "privycs.*--helper" 2&gt;/dev/null</pre>
               </span>
             </p>
           </div>
+
+          <!-- Global per-protocol MTU override. Lowest priority in the
+               chain pool > connection > global, and the level most
+               users actually want: one bad ISP path, one value,
+               applied everywhere. -->
+          <div class="pt-3 border-t border-gray-200 dark:border-gray-700">
+            <label class="text-sm text-gray-700 dark:text-gray-300 block mb-1">{{ $t('settings.mtu-override.title') }}</label>
+            <p class="text-[10px] text-gray-400 mb-2">{{ $t('settings.mtu-override.desc') }}</p>
+            <MtuOverrideFields
+              v-model="mtuOverrideDraft"
+              :show-probe="true"
+              :connected="!!vpn.status?.connected"
+              @update:model-value="onMtuOverrideInput"
+            />
+          </div>
         </div>
       </div>
 
@@ -579,6 +594,7 @@ import { GetSettings, UpdateSettings, GetPlatformFeatures, FetchMyProfile, GetHe
 import AppSelect from '@/components/AppSelect.vue'
 import { setLocale } from '@/i18n'
 import DnsOverrideField from '@/components/DnsOverrideField.vue'
+import MtuOverrideFields from '@/components/MtuOverrideFields.vue'
 import ProtocolIcon from '@/components/ProtocolIcon.vue'
 import { Switch } from '@headlessui/vue'
 import { useEntitlement } from '@/composables/useEntitlement'
@@ -770,6 +786,7 @@ const settings = ref<any>({
   autostart_enabled: false,
   minimize_to_tray: true,
   dns_override: '',
+  mtu_override: {},
   theme: 'system',
   gateway_url: '',
   api_key: '',
@@ -819,10 +836,22 @@ async function loadSettings() {
     if (!settings.value.theme) {
       settings.value.theme = 'system'
     }
+    mtuOverrideDraft.value = { ...(settings.value.mtu_override || {}) }
     applyTheme()
   } catch (e) {
     console.error('Failed to load settings:', e)
   }
+}
+
+// Global per-protocol MTU override. Held as a separate draft rather
+// than bound straight into settings.mtu_override so a half-typed
+// number never reaches UpdateSettings — the editor only emits
+// in-range integers, and this is what gets persisted.
+const mtuOverrideDraft = ref<Record<string, number>>({})
+
+function onMtuOverrideInput(map: Record<string, number>) {
+  settings.value.mtu_override = map
+  saveSettings()
 }
 
 const dnsError = ref('')

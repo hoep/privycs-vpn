@@ -195,6 +195,17 @@ private fun EditPoolSheet(
     // Per-pool DNS override. When non-empty, overrides
     // Settings.dnsOverride for this pool's tunnel only.
     var dnsOverride by remember(pool.id) { mutableStateOf(pool.dnsOverride) }
+    // Per-pool MTU override, keyed by protocol. Highest priority in
+    // the chain pool > connection > global — a pool whose members all
+    // sit behind the same bad path can be fixed in one place instead
+    // of per member.
+    var mtuOverride by remember(pool.id) { mutableStateOf(pool.mtuOverride) }
+    // Live tunnel state, read only so the MTU editor can enable its
+    // "Detect MTU" button and label the result with the protocol the
+    // measurement actually went through.
+    val poolMtuVpnStatus by com.privycs.vpn.service.VpnServiceManager
+        .getInstance(androidx.compose.ui.platform.LocalContext.current)
+        .status.collectAsState()
     // Per-line validation tally so the UI can surface "3 lines, 1
     // invalid". Recomputed on every keystroke (cheap: parse is
     // microseconds + the list is short).
@@ -387,6 +398,26 @@ private fun EditPoolSheet(
             )
 
             Spacer(Modifier.height(20.dp))
+            Text(
+                stringResource(R.string.mtu_override_title),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.pool_mtu_override_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            com.privycs.vpn.ui.components.MtuOverrideFields(
+                value = mtuOverride,
+                onChange = { mtuOverride = it },
+                showProbe = true,
+                connected = poolMtuVpnStatus?.connected == true,
+                activeProtocol = poolMtuVpnStatus?.activeProtocol,
+            )
+
+            Spacer(Modifier.height(20.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
@@ -417,7 +448,8 @@ private fun EditPoolSheet(
                                 bypassCidrs = cidrLines,
                                 excludePrivateNetworks = excludePrivate
                             ),
-                            dnsOverride = dnsOverride.trim()
+                            dnsOverride = dnsOverride.trim(),
+                            mtuOverride = com.privycs.vpn.util.MtuOverride.normalize(mtuOverride)
                         )
                         scope.launch { onSave(updated) }
                     }

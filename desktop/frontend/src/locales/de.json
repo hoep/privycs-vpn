@@ -171,6 +171,10 @@
         "country_restrictive_use_awg": "{0} zensiert VPN-Verkehr — AmneziaWG (verschleiert) ist verfügbar; damit wird Erkennung vermieden.",
         "country_restrictive_no_awg": "{0} zensiert VPN-Verkehr — kein AmneziaWG-Profil hier, dieses Protokoll wird evtl. blockiert."
       }
+    },
+    "mtu-override": {
+      "title": "MTU überschreiben",
+      "desc": "Die Tunnel-MTU pro Protokoll festnageln. Sinnvoll, wenn große Pakete hängen bleiben — halb geladene Seiten, einfrierendes SSH, stockende Downloads. Leer lässt den Wert des Servers unangetastet. Eine Verbindung oder ein Pool kann das überschreiben."
     }
   },
   "common": {
@@ -426,7 +430,16 @@
       "delete-connection-failed": "Verbindung konnte nicht gelöscht werden",
       "remove-protocol-failed": "Protokoll konnte nicht entfernt werden",
       "save-dns-failed": "DNS-Override konnte nicht gespeichert werden",
-      "rename-connection-failed": "Verbindung konnte nicht umbenannt werden"
+      "rename-connection-failed": "Verbindung konnte nicht umbenannt werden",
+      "save-mtu-failed": "MTU-Override konnte nicht gespeichert werden"
+    },
+    "mtu": {
+      "title": "MTU überschreiben",
+      "subtitle": "MTU pro Protokoll für „{name}“. Leer erbt den globalen Wert.",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "icon-set": "MTU überschreiben",
+      "icon-current": "MTU-Override aktiv: {mtu}"
     }
   },
   "add-connection": {
@@ -643,6 +656,10 @@
     },
     "prompt": {
       "new-name": "Neuer Name:"
+    },
+    "mtu-override": {
+      "title": "MTU überschreiben",
+      "desc": "MTU pro Protokoll für jedes Mitglied dieses Pools. Hat Vorrang vor Verbindung und globalem Wert."
     }
   },
   "network-rules": {
@@ -887,6 +904,30 @@
         "init-failed": "QR-Detektor konnte nicht initialisiert werden: {error}",
         "camera-denied": "Kamerazugriff wurde verweigert. Kamera-Berechtigung für diese App erteilen oder QR-Inhalt unten einfügen.",
         "camera-failed": "Kamera konnte nicht geöffnet werden: {error}"
+      }
+    },
+    "mtu-override": {
+      "inherit": "erben",
+      "clear": "Leeren (erben)",
+      "hint": "Leer lassen heißt erben. Erlaubter Bereich {min}–{max}. Ein Wert gilt für jede Konfiguration dieses Protokolls.",
+      "out-of-range": "Der Wert muss zwischen {min} und {max} liegen. Werte außerhalb werden ignoriert.",
+      "detect": "MTU ermitteln",
+      "probing": "Wird gemessen…",
+      "probe-needs-connection": "Zuerst verbinden — gemessen wird durch den laufenden Tunnel.",
+      "probe-result": "Größtes Paket, das durchkommt: {mtu} Byte (gemessen über {protocol}).",
+      "probe-limited": "Das ist die aktuelle Tunnel-MTU, der Pfad trägt also möglicherweise mehr. Für die Obergrenze den Wert erhöhen und erneut messen.",
+      "probe-apply": "{mtu} für {protocol} übernehmen",
+      "reason": {
+        "mtu_probe_ok": "Messung abgeschlossen.",
+        "mtu_probe_limited_by_interface": "Messung abgeschlossen.",
+        "mtu_probe_not_connected": "Es läuft kein Tunnel. Zuerst verbinden — sonst würde die Messung die physische Leitung beschreiben, nicht das VPN.",
+        "mtu_probe_no_response": "Selbst bei der kleinsten Größe kam keine Antwort. Das Ziel ist vielleicht nicht erreichbar oder filtert ICMP.",
+        "mtu_probe_below_interface_mtu": "Die MTU des Tunnel-Interfaces liegt schon unter dem IPv6-Minimum von 1280, es gibt also nichts zu messen.",
+        "mtu_probe_target_not_ip": "Das Messziel muss eine IP-Adresse sein, kein Hostname.",
+        "mtu_probe_tool_missing": "Das Ping-Werkzeug des Systems wurde nicht gefunden.",
+        "mtu_probe_failed": "Die Messung konnte nicht gestartet werden.",
+        "mtu_unsupported_ipsec_macos": "unter macOS nicht verfügbar — IPSec läuft über den System-VPN-Stack, der keine MTU-Einstellung anbietet",
+        "mtu_unsupported_ipsec_linux": "unter Linux nicht verfügbar — IPSec arbeitet hier richtlinienbasiert, ohne Tunnel-Interface, das sich einstellen ließe"
       }
     }
   },

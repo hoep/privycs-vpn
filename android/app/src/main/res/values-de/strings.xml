@@ -701,4 +701,24 @@
     <string name="engine_reason_country_restrictive_no_awg">%1$s zensiert VPN-Verkehr — kein AmneziaWG-Profil hier, dieses Protokoll wird evtl. blockiert.</string>
     <string name="gateway_search_hint">Nach Name oder Interface suchen</string>
     <string name="gateway_search_no_matches">Keine Konfigurationen passen zur Suche.</string>
+
+    <!-- Per-protocol MTU override (v1.1.5.122) -->
+    <string name="mtu_override_title">MTU überschreiben</string>
+    <string name="mtu_override_inherit">erben</string>
+    <string name="mtu_override_hint">Leer lassen heißt erben. Erlaubter Bereich %1$d–%2$d. Ein Wert gilt für jede Konfiguration dieses Protokolls.</string>
+    <string name="mtu_override_out_of_range">Der Wert muss zwischen %1$d und %2$d liegen. Werte außerhalb werden ignoriert.</string>
+    <string name="mtu_override_detect">MTU ermitteln</string>
+    <string name="mtu_override_probing">Wird gemessen…</string>
+    <string name="mtu_override_probe_needs_connection">Zuerst verbinden — gemessen wird durch den laufenden Tunnel.</string>
+    <string name="mtu_override_probe_result">Größtes Paket, das durchkommt: %1$d Byte (gemessen über %2$s).</string>
+    <string name="mtu_override_probe_limited">Das ist die aktuelle Tunnel-MTU, der Pfad trägt also möglicherweise mehr. Für die Obergrenze den Wert erhöhen und erneut messen.</string>
+    <string name="mtu_override_probe_apply">%1$d für %2$s übernehmen</string>
+    <string name="mtu_probe_not_connected">Es läuft kein Tunnel. Zuerst verbinden — sonst würde die Messung die physische Leitung beschreiben, nicht das VPN.</string>
+    <string name="mtu_probe_no_response">Selbst bei der kleinsten Größe kam keine Antwort. Das Ziel ist vielleicht nicht erreichbar oder filtert ICMP.</string>
+    <string name="mtu_probe_below_interface_mtu">Die MTU des Tunnel-Interfaces liegt schon unter dem IPv6-Minimum von 1280, es gibt also nichts zu messen.</string>
+    <string name="mtu_probe_target_not_ip">Das Messziel muss eine IP-Adresse sein, kein Hostname.</string>
+    <string name="mtu_probe_failed">Die Messung konnte nicht gestartet werden.</string>
+    <string name="settings_mtu_override_title">MTU überschreiben</string>
+    <string name="settings_mtu_override_desc">Die Tunnel-MTU pro Protokoll festnageln. Sinnvoll, wenn große Pakete hängen bleiben — halb geladene Seiten, einfrierendes SSH, stockende Downloads. Leer lässt den Wert des Servers unangetastet. Eine Verbindung oder ein Pool kann das überschreiben.</string>
+    <string name="pool_mtu_override_desc">MTU pro Protokoll für jedes Mitglied dieses Pools. Hat Vorrang vor Verbindung und globalem Wert.</string>
 </resources>

@@ -487,6 +487,25 @@
                       {{ $t('pool-detail.dns-override.help') }}
                     </p>
                   </div>
+
+                  <!-- Per-pool MTU override, one value per protocol.
+                       Highest priority in the chain pool >
+                       connection > global, so a pool whose members
+                       all sit behind the same bad path can be fixed
+                       in one place instead of per member. -->
+                  <div>
+                    <label class="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1.5">
+                      {{ $t('pool-detail.mtu-override.title') }}
+                    </label>
+                    <p class="text-[10px] text-gray-500 mb-2">
+                      {{ $t('pool-detail.mtu-override.desc') }}
+                    </p>
+                    <MtuOverrideFields
+                      v-model="editMtuOverride"
+                      :show-probe="true"
+                      :connected="!!vpn.status?.connected"
+                    />
+                  </div>
                 </div>
 
                 <div class="flex justify-end gap-2 px-5 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/30">
@@ -517,6 +536,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { usePoolStore, type PoolPolicy } from '@/stores/pool'
+import { useVpnStore } from '@/stores/vpn'
 import {
   Dialog,
   DialogPanel,
@@ -529,6 +549,7 @@ import {
 } from '@headlessui/vue'
 import AppSelect from '@/components/AppSelect.vue'
 import DnsOverrideField from '@/components/DnsOverrideField.vue'
+import MtuOverrideFields from '@/components/MtuOverrideFields.vue'
 import {
   ArrowLeftIcon,
   Cog6ToothIcon,
@@ -578,6 +599,7 @@ function policyDescriptionFor(p: string): string {
 const route = useRoute()
 const router = useRouter()
 const poolStore = usePoolStore()
+const vpn = useVpnStore()
 
 const pool = ref<any>(null)
 const coverage = ref<any[]>([])
@@ -656,6 +678,10 @@ const editForceAfterMin = ref(30)
 const editExcludePrivateNetworks = ref(false)
 const editBypassCidrsText = ref('')
 const editDnsOverride = ref('')
+// Per-pool MTU override, keyed by protocol. Sent to the backend
+// as-is at saveSettings time; the editor only ever emits
+// in-range integers, and an empty map means inherit.
+const editMtuOverride = ref<Record<string, number>>({})
 // Per-line validation: counts valid + invalid entries so the UI
 // can surface "3 valid, 1 invalid" as a hint. Pure regex here -
 // the backend re-parses with the canonical CidrMath at inject
@@ -788,6 +814,7 @@ async function load() {
       editBypassCidrsText.value =
         (pool.value.split_tunnel?.bypass_cidrs ?? []).join('\n')
       editDnsOverride.value = pool.value.dns_override || ''
+      editMtuOverride.value = { ...(pool.value.mtu_override || {}) }
     }
   } catch (e) {
     console.error(e)
@@ -833,6 +860,7 @@ async function saveSettings() {
         exclude_private_networks: editExcludePrivateNetworks.value,
       },
       dns_override: editDnsOverride.value.trim(),
+      mtu_override: editMtuOverride.value,
     })
     showSettingsModal.value = false
     await load()

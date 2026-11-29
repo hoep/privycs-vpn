@@ -44,6 +44,13 @@ type AppSettings struct {
 	Theme              string                  `json:"theme"`                  // dark, light, system
 	AppLanguage        string                  `json:"app_language,omitempty"` // "" = system default; en/de/es/fr otherwise
 	DNSOverride        string                  `json:"dns_override,omitempty"`
+	// Global per-protocol MTU override, keyed by protocol
+	// ("wireguard" / "amneziawg" / "openvpn" / "ipsec"). Lowest-
+	// priority source in the chain pool > connection > global. Most
+	// users want exactly this level: one bad ISP path, one value,
+	// applied everywhere. Absent key or 0 = inherit (leave the
+	// config alone). See mtu_override.go.
+	MtuOverride        map[string]int          `json:"mtu_override,omitempty"`
 	LogLevel           string                  `json:"log_level"` // debug, info, warn, error
 	GatewayURL         string                  `json:"gateway_url,omitempty"`
 	APIKey             string                  `json:"api_key,omitempty"`

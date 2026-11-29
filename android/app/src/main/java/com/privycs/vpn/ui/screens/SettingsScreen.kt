@@ -111,6 +111,15 @@ fun SettingsScreen(
     var gatewayUrl by remember(settings.gatewayUrl) { mutableStateOf(settings.gatewayUrl) }
     var apiKey by remember(settings.apiKey) { mutableStateOf(settings.apiKey) }
     var dnsOverride by remember(settings.dnsOverride) { mutableStateOf(settings.dnsOverride) }
+    // Global per-protocol MTU override. Re-seeded whenever the
+    // persisted map changes (same remember-key pattern as
+    // dnsOverride above) so a backup restore shows up immediately.
+    var mtuOverride by remember(settings.mtuOverride) { mutableStateOf(settings.mtuOverride) }
+    // Live tunnel state, read only so the MTU editor can enable its
+    // "Detect MTU" button and label the result with the protocol the
+    // measurement actually went through.
+    val mtuVpnStatus by com.privycs.vpn.service.VpnServiceManager
+        .getInstance(context).status.collectAsState()
 
     // Backup state
     val backupManager = remember { CloudBackupManager(context) }
@@ -664,6 +673,36 @@ fun SettingsScreen(
                             settingsRepo.updateSettings(settings.copy(dnsOverride = joined))
                         }
                     },
+                )
+
+                // Global per-protocol MTU override. Lowest priority in
+                // the chain pool > connection > global, and the level
+                // most users actually want: one bad ISP path, one
+                // value, applied everywhere. Persisted immediately on
+                // every accepted edit, like the DNS field above.
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    stringResource(R.string.settings_mtu_override_title),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.settings_mtu_override_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                com.privycs.vpn.ui.components.MtuOverrideFields(
+                    value = mtuOverride,
+                    onChange = { map ->
+                        mtuOverride = map
+                        persistScope.launch {
+                            settingsRepo.updateSettings(settings.copy(mtuOverride = map))
+                        }
+                    },
+                    showProbe = true,
+                    connected = mtuVpnStatus?.connected == true,
+                    activeProtocol = mtuVpnStatus?.activeProtocol,
                 )
 
                 // Test-DNS button. Synchronously resolves a known

@@ -42,6 +42,13 @@ class SettingsRepository(private val context: Context) {
         val AUTO_CONNECT = booleanPreferencesKey("auto_connect_on_start")
         val THEME = stringPreferencesKey("theme")
         val DNS_OVERRIDE = stringPreferencesKey("dns_override")
+        // Per-protocol MTU override, stored as "proto=value"
+        // pairs joined by commas ("wireguard=1380,openvpn=1400").
+        // DataStore has no map-typed key, and a flat string keeps
+        // the preference readable in a bug report. The parse is
+        // tolerant: anything unrecognised is dropped by
+        // MtuOverride.normalize rather than failing the read.
+        val MTU_OVERRIDE = stringPreferencesKey("mtu_override")
         val GATEWAY_URL = stringPreferencesKey("gateway_url")
         val API_KEY = stringPreferencesKey("api_key")
         val COD_ENABLED = booleanPreferencesKey("cod_enabled")
@@ -86,6 +93,7 @@ class SettingsRepository(private val context: Context) {
             autoConnectOnStart = prefs[Keys.AUTO_CONNECT] ?: false,
             theme = prefs[Keys.THEME]?.let { parseTheme(it) } ?: AppTheme.SYSTEM,
             dnsOverride = prefs[Keys.DNS_OVERRIDE] ?: "",
+            mtuOverride = parseMtuOverride(prefs[Keys.MTU_OVERRIDE]),
             gatewayUrl = prefs[Keys.GATEWAY_URL] ?: "",
             apiKey = decryptApiKey(prefs[Keys.API_KEY]),
             connectOnDemand = ConnectOnDemandSettings(
@@ -185,6 +193,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.AUTO_CONNECT] = settings.autoConnectOnStart
             prefs[Keys.THEME] = settings.theme.name.lowercase()
             prefs[Keys.DNS_OVERRIDE] = settings.dnsOverride
+            prefs[Keys.MTU_OVERRIDE] = formatMtuOverride(settings.mtuOverride)
             prefs[Keys.GATEWAY_URL] = settings.gatewayUrl
             prefs[Keys.API_KEY] = encryptApiKey(settings.apiKey)
             prefs[Keys.COD_ENABLED] = settings.connectOnDemand.enabled
@@ -334,5 +343,31 @@ class SettingsRepository(private val context: Context) {
         "light" -> AppTheme.LIGHT
         else -> AppTheme.SYSTEM
     }
+
+    /**
+     * Reads the flat "proto=value,proto=value" preference back into a
+     * map. Deliberately forgiving — a malformed pair is skipped
+     * rather than throwing, because a settings read that crashes
+     * takes every collector with it. MtuOverride.normalize then drops
+     * unknown protocols and out-of-range values, so nothing unchecked
+     * reaches the connect path.
+     */
+    private fun parseMtuOverride(raw: String?): Map<String, Int> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        val parsed = LinkedHashMap<String, Int>()
+        for (pair in raw.split(',')) {
+            val idx = pair.indexOf('=')
+            if (idx <= 0) continue
+            val key = pair.substring(0, idx).trim()
+            val value = pair.substring(idx + 1).trim().toIntOrNull() ?: continue
+            parsed[key] = value
+        }
+        return com.privycs.vpn.util.MtuOverride.normalize(parsed)
+    }
+
+    /** Inverse of [parseMtuOverride]. Normalises before writing. */
+    private fun formatMtuOverride(map: Map<String, Int>): String =
+        com.privycs.vpn.util.MtuOverride.normalize(map)
+            .entries.joinToString(",") { "${it.key}=${it.value}" }
 
 }

@@ -24,6 +24,11 @@ public struct Pool: Codable, Identifiable, Equatable, Hashable {
     public var countryOverride: String
     /// Per-pool DNS override.
     public var dnsOverride: String
+    /// Per-pool MTU override, keyed by protocol raw value. Highest
+    /// priority in the chain pool > connection > global — a pool whose
+    /// members all sit behind the same bad path can be fixed in one
+    /// place instead of per member. See `MtuOverride`.
+    public var mtuOverride: [String: Int]
 
     public init(
         id: String,
@@ -36,6 +41,7 @@ public struct Pool: Codable, Identifiable, Equatable, Hashable {
         restrictRegions: [String] = [],
         countryOverride: String = "",
         dnsOverride: String = "",
+        mtuOverride: [String: Int] = [:],
         createdAt: String = ""
     ) {
         self.id = id
@@ -48,6 +54,7 @@ public struct Pool: Codable, Identifiable, Equatable, Hashable {
         self.restrictRegions = restrictRegions
         self.countryOverride = countryOverride
         self.dnsOverride = dnsOverride
+        self.mtuOverride = mtuOverride
         self.createdAt = createdAt
     }
 
@@ -59,6 +66,7 @@ public struct Pool: Codable, Identifiable, Equatable, Hashable {
         case restrictRegions = "restrict_regions"
         case countryOverride = "country_override"
         case dnsOverride = "dns_override"
+        case mtuOverride = "mtu_override"
     }
 
     public init(from decoder: Decoder) throws {
@@ -73,6 +81,9 @@ public struct Pool: Codable, Identifiable, Equatable, Hashable {
         restrictRegions = try c.decodeIfPresent([String].self, forKey: .restrictRegions) ?? []
         countryOverride = try c.decodeIfPresent(String.self, forKey: .countryOverride) ?? ""
         dnsOverride = try c.decodeIfPresent(String.self, forKey: .dnsOverride) ?? ""
+        mtuOverride = MtuOverride.normalize(
+            (try? c.decodeIfPresent([String: Int].self, forKey: .mtuOverride)) ?? [:]
+        )
         createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt) ?? ""
     }
 }

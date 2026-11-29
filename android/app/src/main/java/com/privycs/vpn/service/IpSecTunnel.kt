@@ -249,7 +249,18 @@ class IpSecTunnel(private val context: Context) {
         configContent: String,
         name: String = "privycs-ipsec",
         @Suppress("UNUSED_PARAMETER") vpnService: android.net.VpnService,
-        dnsOverrideServers: List<String> = emptyList()
+        dnsOverrideServers: List<String> = emptyList(),
+        /**
+         * Per-protocol MTU override, or 0 to keep whatever the
+         * .sswan profile carries (which itself defaults to 1400).
+         * Replaces SswanConfig.mtu, which is handed to strongSwan's
+         * VpnProfile.setMTU further down and ends up on the
+         * VpnService.Builder. Android is the only platform where an
+         * IPSec MTU can be set at all — Apple's NEVPNProtocolIKEv2
+         * exposes none, and the desktop Linux path is policy-based
+         * with no tunnel interface.
+         */
+        mtuOverride: Int = 0
     ) = withContext(Dispatchers.IO) {
         if (state == State.CONNECTED || state == State.CONNECTING) {
             Log.w(TAG, "Already connected/connecting; ignoring")
@@ -265,11 +276,15 @@ class IpSecTunnel(private val context: Context) {
         // call. Earlier versions ignored the user's Settings
         // dnsOverride entirely - the .sswan file's "dns-servers"
         // always won. v0.9.11.53 closes that gap.
-        val cfg = if (dnsOverrideServers.isNotEmpty()) {
+        var cfg = if (dnsOverrideServers.isNotEmpty()) {
             Log.i(TAG, "DNS override (IPSec): applied ${dnsOverrideServers.joinToString(",")}")
             parsedCfg.copy(dnsServers = dnsOverrideServers)
         } else {
             parsedCfg
+        }
+        if (com.privycs.vpn.util.MtuOverride.isValid(mtuOverride)) {
+            Log.i(TAG, "MTU override (IPSec): applied $mtuOverride")
+            cfg = cfg.copy(mtu = mtuOverride)
         }
         // Resolve the client identity. The embedded PKCS#12 is the only source:
         // an upgrader's stale alias row is deliberately not consulted, since

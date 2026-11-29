@@ -21,9 +21,10 @@ public enum TunnelProviderConfig {
         connectionId: String,
         configId: String,
         dnsOverride: String,
-        killSwitch: Bool
+        killSwitch: Bool,
+        mtuOverride: Int = 0
     ) -> [String: Any] {
-        [
+        var dict: [String: Any] = [
             "protocol": protocolRaw,
             "config_content": configContent,
             "connection_id": connectionId,
@@ -31,6 +32,15 @@ public enum TunnelProviderConfig {
             "dns_override": dnsOverride,
             "killSwitch": killSwitch,
         ]
+        // Only present when the user actually pinned a value. Absent
+        // means INHERIT: the bridge then leaves the config untouched,
+        // so the gateway's own MTU (or the OS default) still wins.
+        // Writing a 0 instead would be harmless but would also show up
+        // in every saved VPN profile for no reason.
+        if MtuOverride.isValid(mtuOverride) {
+            dict["mtu_override"] = mtuOverride
+        }
+        return dict
     }
 
     /// Protocols the widget can switch to in place. Since v1.1.5.8 the app

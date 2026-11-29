@@ -52,6 +52,7 @@ var allowedActions = map[string]bool{
 	"ipsec_split_routes_remove":            true,
 	"ipsec_install_macos_v6_default_route": true, // macOS post-bypass: ::/0 via utun for v6 tunnel
 	"ipsec_install_windows_routes":         true, // Windows post-up split-tunnel + bypass routes
+	"set_interface_mtu_windows":            true, // Windows post-up MTU pin on the RAS interface (IPSec)
 	"ipsec_install_windows_profile":        true, // Windows: execute gateway-supplied full-setup .cmd at import time
 	"macos_dns_override_set":               true, // primary-service DNS override (swanctl-darwin)
 	"macos_dns_override_restore":           true,
@@ -478,6 +479,8 @@ func (h *PrivilegedHelper) executeCommand(cmd HelperCommand) HelperResponse {
 		return h.cmdIPSecInstallMacOSV6DefaultRoute(cmd)
 	case "ipsec_install_windows_routes":
 		return h.cmdIPSecInstallWindowsRoutes(cmd)
+	case "set_interface_mtu_windows":
+		return h.cmdSetInterfaceMTUWindows(cmd)
 	case "ipsec_install_windows_profile":
 		return h.cmdIPSecInstallWindowsProfile(cmd)
 	case "macos_dns_override_set":

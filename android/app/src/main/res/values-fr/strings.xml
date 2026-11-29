@@ -701,4 +701,24 @@
     <string name="engine_reason_country_restrictive_no_awg">%1$s censure le trafic VPN — aucun profil AmneziaWG ici, ce protocole peut donc être bloqué.</string>
     <string name="gateway_search_hint">Rechercher par nom ou interface</string>
     <string name="gateway_search_no_matches">Aucune configuration ne correspond à la recherche.</string>
+
+    <!-- Per-protocol MTU override (v1.1.5.122) -->
+    <string name="mtu_override_title">Remplacer le MTU</string>
+    <string name="mtu_override_inherit">hériter</string>
+    <string name="mtu_override_hint">Laisser vide signifie hériter. Plage acceptée %1$d–%2$d. Une valeur s\'applique à toutes les configurations de ce protocole.</string>
+    <string name="mtu_override_out_of_range">La valeur doit être comprise entre %1$d et %2$d. Les entrées hors plage sont ignorées.</string>
+    <string name="mtu_override_detect">Détecter le MTU</string>
+    <string name="mtu_override_probing">Mesure en cours…</string>
+    <string name="mtu_override_probe_needs_connection">Connectez-vous d\'abord : la mesure passe par le tunnel actif.</string>
+    <string name="mtu_override_probe_result">Plus grand paquet qui passe : %1$d octets (mesuré via %2$s).</string>
+    <string name="mtu_override_probe_limited">C\'est le MTU actuel du tunnel, le chemin peut donc en supporter davantage. Pour trouver le plafond, augmentez la valeur et mesurez à nouveau.</string>
+    <string name="mtu_override_probe_apply">Utiliser %1$d pour %2$s</string>
+    <string name="mtu_probe_not_connected">Aucun tunnel actif. Connectez-vous d\'abord, sinon la mesure décrirait votre lien physique et non le VPN.</string>
+    <string name="mtu_probe_no_response">Aucune réponse, même à la plus petite taille. La cible est peut-être injoignable ou filtre l\'ICMP.</string>
+    <string name="mtu_probe_below_interface_mtu">Le MTU de l\'interface du tunnel est déjà sous le minimum IPv6 de 1280, il n\'y a donc rien à mesurer.</string>
+    <string name="mtu_probe_target_not_ip">La cible de la mesure doit être une adresse IP, pas un nom d\'hôte.</string>
+    <string name="mtu_probe_failed">La mesure n\'a pas pu démarrer.</string>
+    <string name="settings_mtu_override_title">Remplacer le MTU</string>
+    <string name="settings_mtu_override_desc">Fixez le MTU du tunnel par protocole. Utile quand les gros paquets bloquent : pages à moitié chargées, SSH figé, téléchargements suspendus. Vide laisse la valeur du serveur intacte. Une connexion ou un pool peut la remplacer.</string>
+    <string name="pool_mtu_override_desc">MTU par protocole pour chaque membre de ce pool. Prime sur la connexion et sur la valeur globale.</string>
 </resources>

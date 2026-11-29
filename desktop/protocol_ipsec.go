@@ -67,6 +67,16 @@ type IPSecProtocol struct {
 	// Windows IPSec uses rasdial which doesn't accept DNS override
 	// directly.
 	dnsOverride []string
+	// User-configured MTU override (0 = none), populated at
+	// Configure() time via SetMTUOverride and read by the app-side
+	// post-Up path. Windows-only in effect: RAS exposes no MTU
+	// property, so the privileged helper sets it on the dial-up
+	// interface with netsh once rasdial has returned. macOS runs
+	// IPSec through NEVPNManager, which has no MTU surface at all,
+	// and the Linux swanctl path is policy-based with no tunnel
+	// interface to configure — both log a notice and move on.
+	// See applyIPSecMTUOverride in mtu_override.go.
+	mtuOverride int
 	// v1.0.5.24: macOS swanctl byte-counter sticky-max. parseSwanctlBytes
 	// can transiently return 0 during the brief gap between the
 	// per-CHILD-SA --ike-filtered query and the all-SA fallback query
@@ -96,6 +106,20 @@ type IPSecProtocol struct {
 // Pure setter, no side effects.
 func (i *IPSecProtocol) SetDnsOverride(servers []string) {
 	i.dnsOverride = servers
+}
+
+// SetMTUOverride records the resolved per-protocol MTU (0 = none).
+// Called by App.applyIPSecMTUOverride right after Configure returns.
+// Pure setter, no side effects — the value is consumed by the
+// app-side Windows post-Up path, which is the only platform that can
+// act on it.
+func (i *IPSecProtocol) SetMTUOverride(mtu int) {
+	i.mtuOverride = mtu
+}
+
+// MTUOverride returns the MTU the user pinned for this tunnel, or 0.
+func (i *IPSecProtocol) MTUOverride() int {
+	return i.mtuOverride
 }
 
 // SetTunnelName implements the tunnelNamer interface (see setTunnelName

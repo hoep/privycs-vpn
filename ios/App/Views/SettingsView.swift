@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var crashReportsEnabled = false
     @State private var theme = "system"
     @State private var dnsOverride = ""
+    @State private var mtuOverride: [String: Int] = [:]
     @State private var killSwitch = true
     @State private var appLanguage = ""
     @State private var tunnelHealthMode = "auto"
@@ -44,6 +45,22 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("DNS Override").font(.subheadline)
                         DnsField(value: $dnsOverride, onCommit: { persistDNS(dnsOverride) })
+                    }
+                    // Global per-protocol MTU override. Lowest priority
+                    // in the chain pool > connection > global, and the
+                    // level most users actually want: one bad ISP path,
+                    // one value, applied everywhere.
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("MTU Override").font(.subheadline)
+                        Text("Pin the tunnel MTU per protocol. Use this when large packets stall — pages half-loading, SSH freezing, downloads hanging. Empty leaves the server's own value in place. A connection or pool can override this.")
+                            .font(.caption2).foregroundStyle(.secondary)
+                        MtuField(
+                            value: $mtuOverride,
+                            onCommit: { persistMTU(mtuOverride) },
+                            showProbe: true,
+                            connected: appState.status.connected,
+                            activeProtocol: appState.status.activeProtocol
+                        )
                     }
                     Toggle("Automatic protocol selection", isOn: $autoProtocolSelection)
                     if autoProtocolSelection {
@@ -161,6 +178,7 @@ struct SettingsView: View {
                 crashReportsEnabled = appState.settings.crashReportsEnabled
                 theme = appState.settings.theme
                 dnsOverride = appState.settings.dnsOverride
+                mtuOverride = appState.settings.mtuOverride
                 killSwitch = appState.settings.killSwitchEnabled
                 appLanguage = appState.settings.appLanguage
                 tunnelHealthMode = appState.settings.tunnelHealthMode
@@ -174,6 +192,13 @@ struct SettingsView: View {
     private func persistDNS(_ v: String) {
         var s = appState.settings
         s.dnsOverride = v
+        appState.settings = s
+        Task { try? await appState.settingsRepo.save(s) }
+    }
+
+    private func persistMTU(_ v: [String: Int]) {
+        var s = appState.settings
+        s.mtuOverride = MtuOverride.normalize(v)
         appState.settings = s
         Task { try? await appState.settingsRepo.save(s) }
     }

@@ -11,6 +11,9 @@ struct PoolDetailView: View {
     @State private var splitCidrText: String
     @State private var excludePrivate: Bool
     @State private var dnsOverride: String
+    /// Per-pool MTU override, keyed by protocol. Highest priority in
+    /// the chain pool > connection > global.
+    @State private var mtuOverride: [String: Int]
 
     init(pool: Pool) {
         self.pool = pool
@@ -20,6 +23,7 @@ struct PoolDetailView: View {
         self._splitCidrText = State(initialValue: (pool.splitTunnel?.bypassCidrs ?? []).joined(separator: ", "))
         self._excludePrivate = State(initialValue: pool.splitTunnel?.excludePrivateNetworks ?? false)
         self._dnsOverride = State(initialValue: pool.dnsOverride)
+        self._mtuOverride = State(initialValue: pool.mtuOverride)
     }
 
     var body: some View {
@@ -112,6 +116,20 @@ struct PoolDetailView: View {
                 Text("DNS servers for this pool. Takes precedence over the global setting. Empty = use the global setting.")
             }
 
+            Section {
+                MtuField(
+                    value: $mtuOverride,
+                    onCommit: { persist() },
+                    showProbe: true,
+                    connected: appState.status.connected,
+                    activeProtocol: appState.status.activeProtocol
+                )
+            } header: {
+                Text("MTU Override")
+            } footer: {
+                Text("Per-protocol MTU for every member of this pool. Takes priority over the connection and global values.")
+            }
+
             Section("Members (\(pool.members.count))") {
                 if let activeID = pool.activeMemberID.isEmpty ? nil : pool.activeMemberID,
                    let active = pool.members.first(where: { $0.id == activeID }) {
@@ -161,6 +179,7 @@ struct PoolDetailView: View {
             ? nil
             : PoolSplitTunnel(bypassCidrs: cidrs, excludePrivateNetworks: excludePrivate)
         p.dnsOverride = dnsOverride.trimmingCharacters(in: .whitespaces)
+        p.mtuOverride = MtuOverride.normalize(mtuOverride)
         Task {
             try? await appState.poolRepo.save(p)
             appState.pools = (try? await appState.poolRepo.loadAll()) ?? appState.pools

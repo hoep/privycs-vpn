@@ -48,16 +48,17 @@ type backupEnvelope struct {
 // Android does a similar export combining connections + settings.
 //
 // Schema versions:
-//   v1 - connections + settings only
-//   v2 - adds pools (Connection Pool feature, v0.9.11+). v1 backups
-//        still load on v2-aware clients; the Pools field is just nil.
-//   v3 - adds pool_state (runtime state separated from definitions in
-//        v0.9.11.39). v1/v2 backups still load; PoolState is just nil
-//        and runtime state on the destination starts fresh.
-//   v4 - adds network_rules (per-network auto-tunnel SSID/BSSID/type
-//        rules from v0.9.13.0). v1..v3 backups still load; NetworkRules
-//        field is just nil and the user's existing rules on the
-//        destination are left untouched.
+//
+//	v1 - connections + settings only
+//	v2 - adds pools (Connection Pool feature, v0.9.11+). v1 backups
+//	     still load on v2-aware clients; the Pools field is just nil.
+//	v3 - adds pool_state (runtime state separated from definitions in
+//	     v0.9.11.39). v1/v2 backups still load; PoolState is just nil
+//	     and runtime state on the destination starts fresh.
+//	v4 - adds network_rules (per-network auto-tunnel SSID/BSSID/type
+//	     rules from v0.9.13.0). v1..v3 backups still load; NetworkRules
+//	     field is just nil and the user's existing rules on the
+//	     destination are left untouched.
 type backupPlaintext struct {
 	Version      int                 `json:"version"`
 	AppVersion   string              `json:"app_version"`
@@ -191,10 +192,21 @@ func (a *App) ImportBackup(path string, passphrase string) error {
 		// Preserve the current registry's file path — it's not part of
 		// the backup (env-dependent).
 		plain.Connections.filePath = a.connections.filePath
+		// Range-check the per-protocol MTU overrides. A restore
+		// bypasses ConnectionRegistry.load() and therefore its
+		// Phase-0 heal, and this is the one path where the values
+		// genuinely come from somewhere else — an Android or iOS
+		// backup, or an older desktop build.
+		for _, conn := range plain.Connections.Connections {
+			if conn != nil {
+				conn.MtuOverride = normalizeMTUOverride(conn.MtuOverride)
+			}
+		}
 		a.connections = plain.Connections
 		a.connections.Save()
 	}
 	if plain.Settings != nil {
+		plain.Settings.MtuOverride = normalizeMTUOverride(plain.Settings.MtuOverride)
 		a.settings = plain.Settings
 		SaveSettings(a.settings)
 	}
@@ -219,6 +231,7 @@ func (a *App) ImportBackup(path string, passphrase string) error {
 		for _, p := range plain.Pools.Pools {
 			if p != nil {
 				p.rebuildMemberIndex()
+				p.MtuOverride = normalizeMTUOverride(p.MtuOverride)
 			}
 		}
 		a.pools = plain.Pools

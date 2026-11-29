@@ -3005,6 +3005,46 @@
         }
       }
     },
+    "Connect first — the measurement runs through the live tunnel.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuerst verbinden — gemessen wird durch den laufenden Tunnel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect first — the measurement runs through the live tunnel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecta primero: la medición pasa por el túnel activo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez-vous d’abord : la mesure passe par le tunnel actif."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collegati prima: la misura passa attraverso il tunnel attivo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecte primeiro — a medição passa pelo túnel ativo."
+          }
+        }
+      }
+    },
     "Connect to %@": {
       "localizations": {
         "de": {
@@ -4201,6 +4241,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Degradado"
+          }
+        }
+      }
+    },
+    "Detect MTU": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU ermitteln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detect MTU"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detectar MTU"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détecter le MTU"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rileva MTU"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detectar MTU"
           }
         }
       }
@@ -5559,6 +5639,46 @@
         }
       }
     },
+    "Largest packet that passes: %d bytes (measured through %@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größtes Paket, das durchkommt: %d Byte (gemessen über %@)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Largest packet that passes: %d bytes (measured through %@)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paquete más grande que pasa: %d bytes (medido a través de %@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus grand paquet qui passe : %d octets (mesuré via %@)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pacchetto più grande che passa: %d byte (misurato tramite %@)."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maior pacote que passa: %d bytes (medido via %@)."
+          }
+        }
+      }
+    },
     "Last handshake": {
       "localizations": {
         "de": {
@@ -5595,6 +5715,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Último handshake"
+          }
+        }
+      }
+    },
+    "Leave empty to inherit. Accepted range %d–%d. A value applies to every config of that protocol.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer lassen heißt erben. Erlaubter Bereich %d–%d. Ein Wert gilt für jede Konfiguration dieses Protokolls."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty to inherit. Accepted range %d–%d. A value applies to every config of that protocol."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejarlo vacío significa heredar. Rango admitido %d–%d. Un valor se aplica a todas las configuraciones de ese protocolo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laisser vide signifie hériter. Plage acceptée %d–%d. Une valeur s’applique à toutes les configurations de ce protocole."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lasciare vuoto significa ereditare. Intervallo ammesso %d–%d. Un valore vale per ogni configurazione di quel protocollo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixar vazio significa herdar. Intervalo aceito %d–%d. Um valor vale para todas as configurações desse protocolo."
           }
         }
       }
@@ -5915,6 +6075,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "MAC (AA:BB:CC:DD:EE:FF)"
+          }
+        }
+      }
+    },
+    "MTU Override": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU überschreiben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU Override"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anular MTU"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer le MTU"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sovrascrivi MTU"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substituir MTU"
           }
         }
       }
@@ -6719,6 +6919,46 @@
         }
       }
     },
+    "No reply even at the smallest size. The target may be unreachable or filtering ICMP.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selbst bei der kleinsten Größe kam keine Antwort. Das Ziel ist vielleicht nicht erreichbar oder filtert ICMP."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reply even at the smallest size. The target may be unreachable or filtering ICMP."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hubo respuesta ni con el tamaño más pequeño. El destino puede estar inalcanzable o filtrar ICMP."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune réponse, même à la plus petite taille. La cible est peut-être injoignable ou filtre l’ICMP."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna risposta nemmeno alla dimensione minima. La destinazione potrebbe essere irraggiungibile o filtrare l’ICMP."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem resposta nem no menor tamanho. O destino pode estar inacessível ou filtrar ICMP."
+          }
+        }
+      }
+    },
     "No rule matches — engine takes no action": {
       "localizations": {
         "de": {
@@ -6795,6 +7035,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ainda não há regras. Toque em + para adicionar."
+          }
+        }
+      }
+    },
+    "No tunnel is up. Connect first — otherwise the measurement would describe your physical link, not the VPN.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es läuft kein Tunnel. Zuerst verbinden — sonst würde die Messung die physische Leitung beschreiben, nicht das VPN."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tunnel is up. Connect first — otherwise the measurement would describe your physical link, not the VPN."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ningún túnel activo. Conecta primero: de lo contrario la medición describiría tu enlace físico, no la VPN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun tunnel actif. Connectez-vous d’abord, sinon la mesure décrirait votre lien physique et non le VPN."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun tunnel attivo. Collegati prima, altrimenti la misura descriverebbe il collegamento fisico e non la VPN."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum túnel ativo. Conecte primeiro — caso contrário a medição descreveria seu enlace físico, não a VPN."
           }
         }
       }
@@ -7673,6 +7953,86 @@
         }
       }
     },
+    "Per-protocol MTU for every member of this pool. Takes priority over the connection and global values.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU pro Protokoll für jedes Mitglied dieses Pools. Hat Vorrang vor Verbindung und globalem Wert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per-protocol MTU for every member of this pool. Takes priority over the connection and global values."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU por protocolo para cada miembro de este grupo. Tiene prioridad sobre la conexión y el valor global."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU par protocole pour chaque membre de ce pool. Prime sur la connexion et sur la valeur globale."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU per protocollo per ogni membro di questo pool. Ha priorità sulla connessione e sul valore globale."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU por protocolo para cada membro deste pool. Tem prioridade sobre a conexão e o valor global."
+          }
+        }
+      }
+    },
+    "Per-protocol MTU for this connection. Empty inherits the global value.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU pro Protokoll für diese Verbindung. Leer erbt den globalen Wert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per-protocol MTU for this connection. Empty inherits the global value."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU por protocolo para esta conexión. Vacío hereda el valor global."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU par protocole pour cette connexion. Vide hérite de la valeur globale."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU per protocollo per questa connessione. Vuoto eredita il valore globale."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MTU por protocolo para esta conexão. Vazio herda o valor global."
+          }
+        }
+      }
+    },
     "Pick a connection to send.": {
       "localizations": {
         "de": {
@@ -7743,6 +8103,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escolha ficheiros .conf/.ovpn/.sswan individuais, ou um único arquivo .zip do seu fornecedor — todas as configs dentro tornam-se membros do grupo. O país é obtido de cada nome de ficheiro quando possível."
+          }
+        }
+      }
+    },
+    "Pin the tunnel MTU per protocol. Use this when large packets stall — pages half-loading, SSH freezing, downloads hanging. Empty leaves the server's own value in place. A connection or pool can override this.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Tunnel-MTU pro Protokoll festnageln. Sinnvoll, wenn große Pakete hängen bleiben — halb geladene Seiten, einfrierendes SSH, stockende Downloads. Leer lässt den Wert des Servers unangetastet. Eine Verbindung oder ein Pool kann das überschreiben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin the tunnel MTU per protocol. Use this when large packets stall — pages half-loading, SSH freezing, downloads hanging. Empty leaves the server's own value in place. A connection or pool can override this."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fija la MTU del túnel por protocolo. Útil cuando los paquetes grandes se atascan: páginas a medio cargar, SSH congelado, descargas colgadas. Vacío deja intacto el valor del servidor. Una conexión o un grupo puede anularlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixez le MTU du tunnel par protocole. Utile quand les gros paquets bloquent : pages à moitié chargées, SSH figé, téléchargements suspendus. Vide laisse la valeur du serveur intacte. Une connexion ou un pool peut la remplacer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fissa l’MTU del tunnel per protocollo. Utile quando i pacchetti grandi si bloccano: pagine caricate a metà, SSH congelato, download sospesi. Vuoto lascia intatto il valore del server. Una connessione o un pool può sovrascriverlo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixe a MTU do túnel por protocolo. Útil quando pacotes grandes travam: páginas carregando pela metade, SSH congelado, downloads parados. Vazio deixa o valor do servidor intacto. Uma conexão ou um pool pode substituí-lo."
           }
         }
       }
@@ -10425,6 +10825,126 @@
         }
       }
     },
+    "The measurement could not be started.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Messung konnte nicht gestartet werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The measurement could not be started."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo iniciar la medición."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mesure n’a pas pu démarrer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile avviare la misurazione."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível iniciar a medição."
+          }
+        }
+      }
+    },
+    "The probe target must be an IP address, not a hostname.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Messziel muss eine IP-Adresse sein, kein Hostname."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The probe target must be an IP address, not a hostname."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El destino de la medición debe ser una dirección IP, no un nombre de host."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cible de la mesure doit être une adresse IP, pas un nom d’hôte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La destinazione della misura deve essere un indirizzo IP, non un nome host."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O destino da medição precisa ser um endereço IP, não um nome de host."
+          }
+        }
+      }
+    },
+    "The tunnel interface MTU is already below the IPv6 minimum of 1280, so there is nothing to measure.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die MTU des Tunnel-Interfaces liegt schon unter dem IPv6-Minimum von 1280, es gibt also nichts zu messen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tunnel interface MTU is already below the IPv6 minimum of 1280, so there is nothing to measure."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La MTU de la interfaz del túnel ya está por debajo del mínimo de IPv6 de 1280, así que no hay nada que medir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le MTU de l’interface du tunnel est déjà sous le minimum IPv6 de 1280, il n’y a donc rien à mesurer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’MTU dell’interfaccia del tunnel è già sotto il minimo IPv6 di 1280, quindi non c’è nulla da misurare."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A MTU da interface do túnel já está abaixo do mínimo de IPv6 de 1280, então não há o que medir."
+          }
+        }
+      }
+    },
     "Theme": {
       "localizations": {
         "de": {
@@ -10581,6 +11101,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este ficheiro não é uma cópia de segurança válida do Privycs."
+          }
+        }
+      }
+    },
+    "This is the current tunnel MTU, so the path may well carry more. Raise the value and measure again to find the ceiling.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist die aktuelle Tunnel-MTU, der Pfad trägt also möglicherweise mehr. Für die Obergrenze den Wert erhöhen und erneut messen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the current tunnel MTU, so the path may well carry more. Raise the value and measure again to find the ceiling."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta es la MTU actual del túnel, así que la ruta podría admitir más. Para hallar el techo, aumenta el valor y vuelve a medir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est le MTU actuel du tunnel, le chemin peut donc en supporter davantage. Pour trouver le plafond, augmentez la valeur et mesurez à nouveau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa è l’MTU attuale del tunnel, quindi il percorso potrebbe portarne di più. Per trovare il limite, aumenta il valore e misura di nuovo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta é a MTU atual do túnel, então o caminho talvez suporte mais. Para achar o teto, aumente o valor e meça de novo."
           }
         }
       }
@@ -10905,6 +11465,46 @@
         }
       }
     },
+    "Use %d for %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d für %@ übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use %d for %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar %d para %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser %d pour %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa %d per %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar %d para %@"
+          }
+        }
+      }
+    },
     "User Guide": {
       "localizations": {
         "de": {
@@ -11021,6 +11621,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grupo VPN"
+          }
+        }
+      }
+    },
+    "Value must be between %d and %d. Out-of-range entries are ignored.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Wert muss zwischen %d und %d liegen. Werte außerhalb werden ignoriert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value must be between %d and %d. Out-of-range entries are ignored."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El valor debe estar entre %d y %d. Las entradas fuera de rango se ignoran."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La valeur doit être comprise entre %d et %d. Les entrées hors plage sont ignorées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il valore deve essere compreso tra %d e %d. Le voci fuori intervallo vengono ignorate."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O valor deve ficar entre %d e %d. Entradas fora do intervalo são ignoradas."
           }
         }
       }
@@ -12059,6 +12699,46 @@
         }
       }
     },
+    "inherit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "erben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "inherit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "heredar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hériter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eredita"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "herdar"
+          }
+        }
+      }
+    },
     "just now": {
       "localizations": {
         "de": {
@@ -12135,6 +12815,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "próxima rotação"
+          }
+        }
+      }
+    },
+    "not available on this platform — IPSec runs through the system VPN stack, which exposes no MTU setting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf dieser Plattform nicht verfügbar — IPSec läuft über den System-VPN-Stack, der keine MTU-Einstellung anbietet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not available on this platform — IPSec runs through the system VPN stack, which exposes no MTU setting"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no disponible en esta plataforma: IPSec usa la pila VPN del sistema, que no expone ningún ajuste de MTU"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "indisponible sur cette plateforme : IPSec passe par la pile VPN du système, qui n’expose aucun réglage de MTU"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "non disponibile su questa piattaforma: IPSec usa lo stack VPN di sistema, che non espone alcuna impostazione MTU"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "indisponível nesta plataforma: o IPSec usa a pilha de VPN do sistema, que não expõe nenhum ajuste de MTU"
           }
         }
       }

@@ -38,6 +38,8 @@ export function Disconnect():Promise<void>;
 
 export function DownloadAndImportConfig(arg1:string,arg2:number,arg3:string,arg4:string):Promise<void>;
 
+export function EngineDecisions():Promise<Array<main.EngineDecisionDTO>>;
+
 export function EnsurePrivilegedHelper():Promise<void>;
 
 export function ExportBackup(arg1:string,arg2:string):Promise<void>;
@@ -54,15 +56,23 @@ export function GetAvailableProtocols():Promise<Array<main.ProtocolInfo>>;
 
 export function GetConnectOnDemandStatus():Promise<Record<string, any>>;
 
+export function GetConnectionMtuOverride(arg1:string):Promise<Record<string, number>>;
+
 export function GetCurrentNetworkRulesEval():Promise<main.NetworkRulesEvalSnapshot>;
 
 export function GetDnsProviders():Promise<Array<main.DnsProvider>>;
 
 export function GetEntitlement():Promise<main.EntitlementState>;
 
+export function GetGlobalMtuOverride():Promise<Record<string, number>>;
+
 export function GetHelperStatus():Promise<main.HelperStatus>;
 
 export function GetLogs():Promise<Array<string>>;
+
+export function GetMtuBounds():Promise<main.MtuBounds>;
+
+export function GetMtuOverrideSupport():Promise<Array<main.MtuProtocolSupport>>;
 
 export function GetPlatformFeatures():Promise<main.PlatformFeatures>;
 
@@ -104,6 +114,8 @@ export function PoolRotatorStatus():Promise<main.RotatorStatus>;
 
 export function ProGatingEnabledJS():Promise<boolean>;
 
+export function ProbeMTU():Promise<main.MTUProbeResult>;
+
 export function RemoveProtocolFromConnection(arg1:string,arg2:string):Promise<void>;
 
 export function RenameConnection(arg1:string,arg2:string):Promise<void>;
@@ -121,6 +133,10 @@ export function SelectProtocol(arg1:string):Promise<void>;
 export function SelfIPCountry():Promise<string>;
 
 export function SetConnectionDnsOverride(arg1:string,arg2:string):Promise<void>;
+
+export function SetConnectionMtuOverride(arg1:string,arg2:Record<string, number>):Promise<void>;
+
+export function SetGlobalMtuOverride(arg1:Record<string, number>):Promise<void>;
 
 export function SetKillSwitch(arg1:boolean):Promise<void>;
 

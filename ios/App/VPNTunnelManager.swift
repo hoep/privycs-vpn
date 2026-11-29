@@ -33,6 +33,15 @@ final class VPNTunnelManager: ObservableObject {
     private var isPTPTunnel = false
     private var onDemandEnabled = false
     private var dnsOverride = ""
+    /// Per-protocol MTU override for the current connect, already
+    /// resolved by the caller down the chain pool > connection >
+    /// global (same convention as `dnsOverride` above). Empty means
+    /// inherit; an absent protocol key means inherit for that
+    /// protocol. The per-protocol lookup happens at the point we
+    /// build the provider configuration, because a failover can move
+    /// us to a different protocol mid-connect and each one carries a
+    /// different encapsulation overhead.
+    private var mtuOverride: [String: Int] = [:]
     private var killSwitch = true
     /// The user's network rules, translated into system NEOnDemandRule
     /// objects at connect time so iOS enforces them while the app is
@@ -116,7 +125,8 @@ final class VPNTunnelManager: ObservableObject {
     /// the app's auto-tunnel master (networkRulesEnabled).
     func connect(_ connection: SavedConnection, onDemand: Bool = false, dnsOverride: String = "",
                  failoverOrder: [VpnProtocol] = [], killSwitch: Bool = true,
-                 rules: [NetworkRule] = [], engineOrder: [VpnProtocol]? = nil) async throws {
+                 rules: [NetworkRule] = [], engineOrder: [VpnProtocol]? = nil,
+                 mtuOverride: [String: Int] = [:]) async throws {
         // Build the ordered candidate configs for runtime auto-failover.
         //   • engineOrder set (Automatic protocol selection ON) → the engine's
         //     country/roaming/adaptive order, IGNORING the manual activeConfigID.
@@ -149,6 +159,7 @@ final class VPNTunnelManager: ObservableObject {
         activeConnectionID = connection.id
         self.onDemandEnabled = onDemand
         self.dnsOverride = dnsOverride
+        self.mtuOverride = MtuOverride.normalize(mtuOverride)
         self.killSwitch = killSwitch
         self.pendingRules = rules
 
@@ -518,7 +529,8 @@ final class VPNTunnelManager: ObservableObject {
             connectionId: connection.id,
             configId: config.id,
             dnsOverride: dnsOverride,
-            killSwitch: killSwitch
+            killSwitch: killSwitch,
+            mtuOverride: resolvedMTU(for: config.protocol)
         )
         applyKillSwitch(proto)
         mgr.protocolConfiguration = proto
@@ -561,12 +573,14 @@ final class VPNTunnelManager: ObservableObject {
     /// block-until-connect kill switch is armed where a connect rule applies.
     /// PTP only (WG/AWG/OVPN); IPSec/pools are not pre-armed.
     func armOnDemand(_ connection: SavedConnection, dnsOverride: String,
-                     killSwitch: Bool, rules: [NetworkRule]) async throws {
+                     killSwitch: Bool, rules: [NetworkRule],
+                     mtuOverride: [String: Int] = [:]) async throws {
         guard let config = connection.resolvedActiveConfig(), config.protocol != .ipsec else { return }
         // Identity drives onDemandRuleSet's per-connection mapping.
         activeConnectionID = connection.id
         activeConnectionName = connection.name
         self.dnsOverride = dnsOverride
+        self.mtuOverride = MtuOverride.normalize(mtuOverride)
         self.killSwitch = killSwitch
         self.pendingRules = rules
         let mgrName = TunnelProviderConfig.ptpManagerName(
@@ -582,7 +596,8 @@ final class VPNTunnelManager: ObservableObject {
             connectionId: connection.id,
             configId: config.id,
             dnsOverride: dnsOverride,
-            killSwitch: killSwitch
+            killSwitch: killSwitch,
+            mtuOverride: resolvedMTU(for: config.protocol)
         )
         applyKillSwitch(proto)
         mgr.protocolConfiguration = proto
@@ -730,7 +745,8 @@ final class VPNTunnelManager: ObservableObject {
                 p.providerConfiguration = TunnelProviderConfig.make(
                     protocolRaw: cfg.protocol.rawValue, configContent: cfg.configContent,
                     connectionId: connection.id, configId: cfg.id,
-                    dnsOverride: dnsOverride, killSwitch: killSwitch)
+                    dnsOverride: dnsOverride, killSwitch: killSwitch,
+                    mtuOverride: resolvedMTU(for: cfg.protocol))
                 applyKillSwitch(p)
                 m.protocolConfiguration = p
                 m.localizedDescription = name
@@ -739,6 +755,19 @@ final class VPNTunnelManager: ObservableObject {
                 try? await m.saveToPreferences()
             }
         }
+    }
+
+    /// The MTU to pin for one protocol on this connect, or 0 for
+    /// "leave the config alone".
+    ///
+    /// IPSec is excluded on purpose, and not because we have not got
+    /// round to it: IKEv2 runs through `NEVPNProtocolIKEv2`, a
+    /// system-managed tunnel with no packet-tunnel provider, so there
+    /// is no MTU surface to write to. The UI disables the field to
+    /// match — see `MtuOverride.isSupported`.
+    private func resolvedMTU(for proto: VpnProtocol) -> Int {
+        guard MtuOverride.isSupported(proto.rawValue) else { return 0 }
+        return MtuOverride.resolve(protocolKey: proto.rawValue, global: mtuOverride)
     }
 
     private func refreshStatus() {

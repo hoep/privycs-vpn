@@ -30,13 +30,13 @@ import (
 // active-member display. PoolDetailView fetches the full member list
 // via GetPoolDetail.
 type PoolListItem struct {
-	ID                string `json:"id"`
-	Name              string `json:"name"`
-	Policy            string `json:"policy"`
-	MemberCount       int    `json:"member_count"`
-	ActiveMemberID    string `json:"active_member_id,omitempty"`
-	ActiveMemberName  string `json:"active_member_name,omitempty"`
-	ActiveMemberCC    string `json:"active_member_cc,omitempty"`
+	ID               string `json:"id"`
+	Name             string `json:"name"`
+	Policy           string `json:"policy"`
+	MemberCount      int    `json:"member_count"`
+	ActiveMemberID   string `json:"active_member_id,omitempty"`
+	ActiveMemberName string `json:"active_member_name,omitempty"`
+	ActiveMemberCC   string `json:"active_member_cc,omitempty"`
 	// Pre-warmed next member (set by the rotator's pre-warm step
 	// 60 s before rotation, cleared after the rotation actually
 	// fires). UI shows "Next: <name>" when these are set.
@@ -105,6 +105,7 @@ type PoolWire struct {
 	CountryOverride string           `json:"country_override,omitempty"`
 	SplitTunnel     PoolSplitTunnel  `json:"split_tunnel,omitempty"`
 	DnsOverride     string           `json:"dns_override,omitempty"`
+	MtuOverride     map[string]int   `json:"mtu_override,omitempty"`
 }
 
 // PoolMemberWire flattens PoolMember definition fields + runtime
@@ -156,6 +157,7 @@ func (a *App) GetPoolDetail(id string) (*PoolDetail, error) {
 		CountryOverride: p.CountryOverride,
 		SplitTunnel:     p.SplitTunnel,
 		DnsOverride:     p.DnsOverride,
+		MtuOverride:     p.MtuOverride,
 	}
 
 	return &PoolDetail{
@@ -293,6 +295,9 @@ func (a *App) UpdatePool(id string, patch UpdatePoolRequest) (*Pool, error) {
 	if patch.DnsOverride != nil {
 		p.DnsOverride = *patch.DnsOverride
 	}
+	if patch.MtuOverride != nil {
+		p.MtuOverride = normalizeMTUOverride(*patch.MtuOverride)
+	}
 
 	if err := a.pools.Update(p); err != nil {
 		return nil, err
@@ -322,7 +327,10 @@ type UpdatePoolRequest struct {
 	SplitTunnel     *PoolSplitTunnel `json:"split_tunnel,omitempty"`
 	// Per-pool DNS override. Pointer disambiguates "not patched"
 	// from "explicitly cleared back to global default".
-	DnsOverride     *string          `json:"dns_override,omitempty"`
+	DnsOverride *string `json:"dns_override,omitempty"`
+	// Per-pool MTU override keyed by protocol. Pointer disambiguates
+	// "not patched" from "explicitly cleared back to inherit".
+	MtuOverride *map[string]int `json:"mtu_override,omitempty"`
 }
 
 // DeletePool removes a pool and clears any active-pool reference. If
@@ -409,10 +417,10 @@ func (a *App) emitLoading(stage string, current, total int, extra string) {
 // the same in-memory state that ListPools would return - just shaped
 // for the single pool we actually need at boot.
 type BootstrapStateInfo struct {
-	ActivePoolID     string `json:"active_pool_id"`
+	ActivePoolID     string        `json:"active_pool_id"`
 	ActivePool       *PoolListItem `json:"active_pool,omitempty"`
-	HasActiveSingle  bool   `json:"has_active_single"`
-	ActiveSingleName string `json:"active_single_name,omitempty"`
+	HasActiveSingle  bool          `json:"has_active_single"`
+	ActiveSingleName string        `json:"active_single_name,omitempty"`
 }
 
 // BootstrapState returns the minimum data the connection screen needs
@@ -627,6 +635,7 @@ func (a *App) SwitchPoolMember(memberID string) error {
 //   - Snapshot phase (lookups, pool state) takes a.mu briefly
 //   - Configure phase (file IO, may be slow on Windows) runs WITHOUT a.mu
 //   - State-update phase takes a.mu again briefly
+//
 // Holding a.mu through Configure was what made every UI IPC handler
 // (ActivateConnection, UpdateSettings, Status, …) block in v0.9.11.8 ..
 // v0.9.13.5 — symptom: "click on connection list does nothing".
@@ -676,7 +685,7 @@ func (a *App) connectToPoolMember(m *PoolMember) error {
 	// config. Empty/disabled config short-circuits to identity.
 	applyAllPatches := func(raw []byte) []byte {
 		patched, _, _ := SplitTunnelInject(string(raw), proto.Name(), poolSplitTunnel)
-		return a.applyDnsOverride([]byte(patched), proto.Name())
+		return a.applyOverrides([]byte(patched), proto.Name())
 	}
 
 	// CONFIGURE phase — NO LOCK. File IO can take seconds on
