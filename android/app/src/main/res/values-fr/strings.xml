@@ -705,7 +705,8 @@
     <!-- Per-protocol MTU override (v1.1.5.122) -->
     <string name="mtu_override_title">Remplacer le MTU</string>
     <string name="mtu_override_inherit">hériter</string>
-    <string name="mtu_override_hint">Laisser vide signifie hériter. Plage acceptée %1$d–%2$d. Une valeur s\'applique à toutes les configurations de ce protocole.</string>
+    <string name="mtu_override_clear">Vider (hériter)</string>
+    <string name="mtu_override_hint">%1$d–%2$d · vide hérite de la valeur du serveur</string>
     <string name="mtu_override_out_of_range">La valeur doit être comprise entre %1$d et %2$d. Les entrées hors plage sont ignorées.</string>
     <string name="mtu_override_detect">Détecter le MTU</string>
     <string name="mtu_override_probing">Mesure en cours…</string>

@@ -909,7 +909,7 @@
     "mtu-override": {
       "inherit": "inherit",
       "clear": "Clear (inherit)",
-      "hint": "Leave empty to inherit. Accepted range {min}–{max}. A value applies to every config of that protocol.",
+      "hint": "{min}–{max} · empty inherits the server's value",
       "out-of-range": "Value must be between {min} and {max}. Out-of-range entries are ignored.",
       "detect": "Detect MTU",
       "probing": "Measuring…",

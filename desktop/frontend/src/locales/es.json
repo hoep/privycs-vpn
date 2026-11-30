@@ -847,7 +847,7 @@
     "mtu-override": {
       "inherit": "heredar",
       "clear": "Vaciar (heredar)",
-      "hint": "Dejarlo vacío significa heredar. Rango admitido {min}–{max}. Un valor se aplica a todas las configuraciones de ese protocolo.",
+      "hint": "{min}–{max} · vacío hereda el valor del servidor",
       "out-of-range": "El valor debe estar entre {min} y {max}. Las entradas fuera de rango se ignoran.",
       "detect": "Detectar MTU",
       "probing": "Midiendo…",

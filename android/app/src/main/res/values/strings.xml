@@ -727,7 +727,8 @@
     <!-- Per-protocol MTU override (v1.1.5.122) -->
     <string name="mtu_override_title">MTU override</string>
     <string name="mtu_override_inherit">inherit</string>
-    <string name="mtu_override_hint">Leave empty to inherit. Accepted range %1$d–%2$d. A value applies to every config of that protocol.</string>
+    <string name="mtu_override_clear">Clear (inherit)</string>
+    <string name="mtu_override_hint">%1$d–%2$d · empty inherits the server\'s value</string>
     <string name="mtu_override_out_of_range">Value must be between %1$d and %2$d. Out-of-range entries are ignored.</string>
     <string name="mtu_override_detect">Detect MTU</string>
     <string name="mtu_override_probing">Measuring…</string>
