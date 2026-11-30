@@ -3,7 +3,7 @@ package com.privycs.vpn.util
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
-import android.system.StructTimeval
+import android.system.StructPollfd
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.FileDescriptor
@@ -122,10 +122,14 @@ object MtuProbe {
                 // fragmentation so an oversized packet is refused
                 // instead of silently chopped up.
                 Os.setsockoptInt(fd, IPPROTO_IP, IP_MTU_DISCOVER, IP_PMTUDISC_DO)
-                Os.setsockoptTimeval(
-                    fd, OsConstants.SOL_SOCKET, OsConstants.SO_RCVTIMEO,
-                    StructTimeval.fromMillis(PACKET_TIMEOUT_MS)
-                )
+                // No SO_RCVTIMEO here: Os.setsockoptTimeval and
+                // StructTimeval.fromMillis both arrived in API 29,
+                // and minSdk is 26. On Android 8.0 to 9 those calls
+                // do not exist, so the probe threw NoSuchMethodError
+                // — an Error, not an Exception, so it sailed past the
+                // catch blocks below and took the app with it. The
+                // per-packet wait is done with Os.poll (API 21)
+                // instead, in awaitReply.
 
                 val deadline = System.currentTimeMillis() + TOTAL_BUDGET_MS
                 val loPayload = MtuOverride.MIN - ICMP_V4_OVERHEAD
@@ -223,7 +227,8 @@ object MtuProbe {
     ): PingOutcome {
         var tooBig = false
         for (attempt in 0 until PACKETS_PER_STEP) {
-            val packet = buildEchoRequest(payload, (seqBase * PACKETS_PER_STEP + attempt) and 0xFFFF)
+            val seq = (seqBase * PACKETS_PER_STEP + attempt) and 0xFFFF
+            val packet = buildEchoRequest(payload, seq)
             try {
                 Os.sendto(fd, packet, 0, packet.size, 0, addr, 0)
             } catch (e: ErrnoException) {
@@ -239,22 +244,76 @@ object MtuProbe {
                 continue
             }
 
-            val buf = ByteArray(2048)
-            try {
-                val n = Os.read(fd, buf, 0, buf.size)
-                // On a SOCK_DGRAM ICMP socket the kernel strips the IP
-                // header, so byte 0 is the ICMP type.
-                if (n >= 8 && buf[0] == ICMP_ECHO_REPLY) {
-                    return PingOutcome(delivered = true, tooBigLocally = false)
-                }
-            } catch (e: ErrnoException) {
-                // EAGAIN = the receive timeout expired, i.e. no reply.
-                if (e.errno == OsConstants.EMSGSIZE) tooBig = true
-            } catch (e: Exception) {
-                // fall through to the next attempt
+            when (awaitReply(fd, seq, PACKET_TIMEOUT_MS)) {
+                Reply.MATCHED -> return PingOutcome(delivered = true, tooBigLocally = false)
+                Reply.TOO_BIG -> tooBig = true
+                Reply.TIMEOUT -> { /* try the next attempt */ }
             }
         }
         return PingOutcome(delivered = false, tooBigLocally = tooBig)
+    }
+
+    private enum class Reply { MATCHED, TIMEOUT, TOO_BIG }
+
+    /**
+     * Waits up to [timeoutMs] for the echo reply that belongs to
+     * [expectSeq].
+     *
+     * Two reasons this is a loop around Os.poll rather than a single
+     * blocking read:
+     *
+     *  * Os.poll exists since API 21. The SO_RCVTIMEO route needs
+     *    API 29, which is above this app's minSdk of 26.
+     *
+     *  * The sequence number is checked, and a reply that does not
+     *    match is dropped rather than counted. A reply to an earlier,
+     *    SMALLER probe that arrives a little late would otherwise
+     *    vouch for the current, larger size and push the measured
+     *    MTU above what the path actually carries. The kernel
+     *    rewrites the identifier on a SOCK_DGRAM ICMP socket but
+     *    echoes our sequence number back untouched, so it is the
+     *    field to match on.
+     */
+    private fun awaitReply(fd: FileDescriptor, expectSeq: Int, timeoutMs: Long): Reply {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        val buf = ByteArray(2048)
+        while (true) {
+            val remaining = deadline - System.currentTimeMillis()
+            if (remaining <= 0) return Reply.TIMEOUT
+            val pfd = StructPollfd()
+            pfd.fd = fd
+            pfd.events = OsConstants.POLLIN.toShort()
+            val ready = try {
+                Os.poll(arrayOf(pfd), remaining.toInt())
+            } catch (e: ErrnoException) {
+                // A signal interrupted the wait; the deadline above
+                // still bounds the loop.
+                if (e.errno == OsConstants.EINTR) continue else return Reply.TIMEOUT
+            } catch (e: Exception) {
+                return Reply.TIMEOUT
+            }
+            if (ready <= 0) return Reply.TIMEOUT
+
+            val n = try {
+                Os.read(fd, buf, 0, buf.size)
+            } catch (e: ErrnoException) {
+                // EMSGSIZE surfaces here when the local stack refused
+                // the datagram we tried to send: the payload exceeded
+                // the outgoing interface MTU, so we are measuring the
+                // tunnel device rather than the path beyond it.
+                return if (e.errno == OsConstants.EMSGSIZE) Reply.TOO_BIG else Reply.TIMEOUT
+            } catch (e: Exception) {
+                return Reply.TIMEOUT
+            }
+            // On a SOCK_DGRAM ICMP socket Linux strips the IPv4
+            // header, so byte 0 is the ICMP type. (Darwin does NOT —
+            // that difference is what broke the Apple probe in
+            // v1.1.5.124. Android is Linux; this is correct here.)
+            if (n >= 8 && buf[0] == ICMP_ECHO_REPLY) {
+                val seq = ((buf[6].toInt() and 0xFF) shl 8) or (buf[7].toInt() and 0xFF)
+                if (seq == expectSeq) return Reply.MATCHED
+            }
+        }
     }
 
     /**
