@@ -909,7 +909,7 @@
     "mtu-override": {
       "inherit": "erben",
       "clear": "Leeren (erben)",
-      "hint": "Leer lassen heißt erben. Erlaubter Bereich {min}–{max}. Ein Wert gilt für jede Konfiguration dieses Protokolls.",
+      "hint": "{min}–{max} · leer übernimmt den Wert des Servers",
       "out-of-range": "Der Wert muss zwischen {min} und {max} liegen. Werte außerhalb werden ignoriert.",
       "detect": "MTU ermitteln",
       "probing": "Wird gemessen…",

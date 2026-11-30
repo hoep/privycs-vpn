@@ -909,7 +909,7 @@
     "mtu-override": {
       "inherit": "eredita",
       "clear": "Svuota (eredita)",
-      "hint": "Lasciare vuoto significa ereditare. Intervallo ammesso {min}–{max}. Un valore vale per ogni configurazione di quel protocollo.",
+      "hint": "{min}–{max} · vuoto eredita il valore del server",
       "out-of-range": "Il valore deve essere compreso tra {min} e {max}. Le voci fuori intervallo vengono ignorate.",
       "detect": "Rileva MTU",
       "probing": "Misurazione…",

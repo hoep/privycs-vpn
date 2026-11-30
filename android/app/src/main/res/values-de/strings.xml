@@ -705,7 +705,8 @@
     <!-- Per-protocol MTU override (v1.1.5.122) -->
     <string name="mtu_override_title">MTU überschreiben</string>
     <string name="mtu_override_inherit">erben</string>
-    <string name="mtu_override_hint">Leer lassen heißt erben. Erlaubter Bereich %1$d–%2$d. Ein Wert gilt für jede Konfiguration dieses Protokolls.</string>
+    <string name="mtu_override_clear">Leeren (erben)</string>
+    <string name="mtu_override_hint">%1$d–%2$d · leer übernimmt den Wert des Servers</string>
     <string name="mtu_override_out_of_range">Der Wert muss zwischen %1$d und %2$d liegen. Werte außerhalb werden ignoriert.</string>
     <string name="mtu_override_detect">MTU ermitteln</string>
     <string name="mtu_override_probing">Wird gemessen…</string>

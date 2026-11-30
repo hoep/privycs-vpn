@@ -705,7 +705,8 @@
     <!-- Per-protocol MTU override (v1.1.5.122) -->
     <string name="mtu_override_title">Anular MTU</string>
     <string name="mtu_override_inherit">heredar</string>
-    <string name="mtu_override_hint">Dejarlo vacío significa heredar. Rango admitido %1$d–%2$d. Un valor se aplica a todas las configuraciones de ese protocolo.</string>
+    <string name="mtu_override_clear">Vaciar (heredar)</string>
+    <string name="mtu_override_hint">%1$d–%2$d · vacío hereda el valor del servidor</string>
     <string name="mtu_override_out_of_range">El valor debe estar entre %1$d y %2$d. Las entradas fuera de rango se ignoran.</string>
     <string name="mtu_override_detect">Detectar MTU</string>
     <string name="mtu_override_probing">Midiendo…</string>

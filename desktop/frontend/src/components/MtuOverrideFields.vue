@@ -5,7 +5,7 @@
   (a protocol -> MTU map) and feed the same resolution chain in the Go
   backend: pool > connection > global.
 
-  Two details that are deliberate rather than incidental:
+  Three details that are deliberate rather than incidental:
 
   * An empty input means "inherit", not 1420. The backend leaves the
     config untouched for an absent value, so the gateway's own MTU (or
@@ -15,74 +15,115 @@
   * IPSec cannot honour an MTU on every platform — macOS routes it
     through NEVPNManager, which exposes no MTU at all, and the Linux
     swanctl path is policy-based with no tunnel interface. The backend
-    reports that per protocol via GetMtuOverrideSupport and the row is
-    disabled with the reason spelled out. An input that silently does
-    nothing would be worse than no input.
+    reports that per protocol via GetMtuOverrideSupport. The row then
+    carries the reason itself and drops the input entirely: something
+    that cannot accept a value should not look like it is waiting for
+    one.
+
+  * The four protocols read as ONE control — a single bordered panel
+    with hairline separators — rather than four loose full-width text
+    fields stacked in a column. Same redesign as the Apple editor in
+    v1.1.5.124, and for the same reason: the old layout had no edges
+    and no hierarchy, so it read as a debug form rather than a
+    setting. The out-of-range marker moved onto the offending field,
+    because with four of them a message at the bottom leaves the user
+    to work out which number it meant.
 -->
 <template>
   <div>
-    <div class="space-y-2">
+    <!-- The protocol panel. -->
+    <div
+      class="rounded-xl overflow-hidden border border-gray-200 dark:border-white/[0.08]
+             bg-gray-50 dark:bg-gray-800/60"
+    >
       <div
-        v-for="p in protocols"
+        v-for="(p, i) in protocols"
         :key="p.key"
-        class="flex items-center gap-2"
+        class="flex items-center gap-3 px-3 py-2.5"
+        :class="i > 0 ? 'border-t border-gray-200 dark:border-white/[0.08]' : ''"
       >
-        <div class="flex items-center gap-1.5 w-32 flex-shrink-0">
-          <ProtocolIcon :protocol="p.key" size="sm" />
-          <span class="text-xs text-gray-700 dark:text-gray-300">{{ p.label }}</span>
-        </div>
-        <input
-          :value="displayValue(p.key)"
-          @input="onInput(p.key, ($event.target as HTMLInputElement).value)"
-          type="number"
-          inputmode="numeric"
-          :min="bounds.min"
-          :max="bounds.max"
-          :disabled="!isSupported(p.key)"
-          :placeholder="$t('components.mtu-override.inherit')"
-          class="input flex-1 min-w-0 disabled:opacity-40 disabled:cursor-not-allowed"
-          :title="isSupported(p.key) ? '' : reasonFor(p.key)"
+        <ProtocolIcon
+          :protocol="p.key"
+          size="sm"
+          class="flex-shrink-0"
+          :class="isSupported(p.key) ? '' : 'opacity-40 grayscale'"
         />
-        <button
-          v-if="displayValue(p.key) !== ''"
-          @click="clear(p.key)"
-          class="p-1 text-gray-500 hover:text-red-400 transition-colors flex-shrink-0"
-          :title="$t('components.mtu-override.clear')"
-        >
-          <XMarkIcon class="w-4 h-4" />
-        </button>
-        <span v-else class="w-6 flex-shrink-0" />
+        <div class="min-w-0 flex-1">
+          <p
+            class="text-sm font-medium leading-tight"
+            :class="isSupported(p.key)
+              ? 'text-gray-900 dark:text-gray-100'
+              : 'text-gray-500 dark:text-gray-400'"
+          >
+            {{ p.label }}
+          </p>
+          <!-- The reason sits in the row that raises the question, not
+               in a footnote at the bottom that has to name the protocol
+               again to be understood. -->
+          <p
+            v-if="!isSupported(p.key)"
+            class="mt-0.5 text-[10px] leading-snug text-gray-500 dark:text-gray-400"
+          >
+            {{ reasonFor(p.key) }}
+          </p>
+        </div>
+
+        <template v-if="isSupported(p.key)">
+          <input
+            :value="displayValue(p.key)"
+            @input="onInput(p.key, ($event.target as HTMLInputElement).value)"
+            type="text"
+            inputmode="numeric"
+            :placeholder="$t('components.mtu-override.inherit')"
+            class="w-20 flex-shrink-0 rounded-md px-2 py-1 text-right font-mono text-sm
+                   bg-white dark:bg-gray-900 text-gray-900 dark:text-white
+                   placeholder-gray-400 dark:placeholder-gray-500
+                   border focus:outline-none focus:ring-1"
+            :class="isBad(p.key)
+              ? 'border-danger-500 focus:border-danger-500 focus:ring-danger-500'
+              : 'border-gray-300 dark:border-gray-600 focus:border-primary-500 focus:ring-primary-500'"
+          />
+          <!-- Held in the layout when empty so the numbers do not jump
+               sideways as a field is cleared. -->
+          <button
+            @click="clear(p.key)"
+            class="flex-shrink-0 p-0.5 text-gray-500 hover:text-danger-500 transition-colors"
+            :class="displayValue(p.key) === '' ? 'invisible' : ''"
+            :disabled="displayValue(p.key) === ''"
+            :title="$t('components.mtu-override.clear')"
+          >
+            <XMarkIcon class="w-4 h-4" />
+          </button>
+        </template>
+        <MinusCircleIcon v-else class="w-4 h-4 flex-shrink-0 text-gray-400 dark:text-gray-600" />
       </div>
     </div>
 
-    <!-- Per-protocol "not available here" notes, listed once below the
-         rows rather than repeated per row. -->
+    <!-- One line, not a stack of three. The range is the actionable
+         part, so it is what the footer carries. -->
     <p
-      v-for="p in unsupported"
-      :key="'note-' + p.key"
-      class="mt-2 text-[10px] text-amber-600 dark:text-amber-500"
+      class="mt-2 text-[10px]"
+      :class="invalidKeys.length ? 'text-danger-500' : 'text-gray-500'"
     >
-      {{ p.label }}: {{ reasonFor(p.key) }}
-    </p>
-
-    <p v-if="invalidKeys.length" class="mt-2 text-[10px] text-red-400">
-      {{ $t('components.mtu-override.out-of-range', { min: bounds.min, max: bounds.max }) }}
-    </p>
-    <p v-else class="mt-2 text-[10px] text-gray-500">
-      {{ $t('components.mtu-override.hint', { min: bounds.min, max: bounds.max }) }}
+      {{ invalidKeys.length
+        ? $t('components.mtu-override.out-of-range', { min: bounds.min, max: bounds.max })
+        : $t('components.mtu-override.hint', { min: bounds.min, max: bounds.max }) }}
     </p>
 
     <!-- Detect: measures the live tunnel with DF-set pings. Only
          offered where it can mean something, i.e. while connected. -->
-    <div v-if="showProbe" class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
-      <div class="flex items-center gap-2">
+    <div v-if="showProbe" class="mt-3 pt-3 border-t border-gray-200 dark:border-white/[0.08]">
+      <div class="flex items-center gap-2 flex-wrap">
         <button
           @click="runProbe"
           :disabled="probing || !connected"
-          class="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-gray-600
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md
+                 border border-gray-300 dark:border-gray-600
                  text-gray-700 dark:text-gray-200 hover:border-primary-500 hover:text-primary-500
                  disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
+          <ArrowPathIcon v-if="probing" class="w-3.5 h-3.5 animate-spin" />
+          <ScaleIcon v-else class="w-3.5 h-3.5" />
           {{ probing ? $t('components.mtu-override.probing') : $t('components.mtu-override.detect') }}
         </button>
         <span v-if="!connected" class="text-[10px] text-gray-500">
@@ -90,34 +131,51 @@
         </span>
       </div>
 
-      <div v-if="probeResult" class="mt-2">
-        <template v-if="probeResult.success">
-          <p class="text-xs text-gray-700 dark:text-gray-300">
-            {{ $t('components.mtu-override.probe-result', {
-              mtu: probeResult.mtu,
-              protocol: labelFor(probeResult.protocol),
-            }) }}
-          </p>
-          <p
-            v-if="probeResult.limited_by_interface"
-            class="mt-1 text-[10px] text-amber-600 dark:text-amber-500"
-          >
-            {{ $t('components.mtu-override.probe-limited') }}
-          </p>
-          <button
-            v-if="isSupported(probeResult.protocol)"
-            @click="applyProbe"
-            class="mt-2 px-3 py-1.5 text-xs font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-md"
-          >
-            {{ $t('components.mtu-override.probe-apply', {
-              mtu: probeResult.mtu,
-              protocol: labelFor(probeResult.protocol),
-            }) }}
-          </button>
-        </template>
-        <p v-else class="text-xs text-red-400">
-          {{ probeReasonText }}
-        </p>
+      <!-- The outcome as one tinted card, so a measurement reads as an
+           answer rather than as more grey caption text under the
+           fields. -->
+      <div
+        v-if="probeResult"
+        class="mt-2 rounded-lg p-2.5"
+        :class="probeResult.success
+          ? 'bg-primary-500/10 dark:bg-primary-500/[0.12]'
+          : 'bg-danger-500/10'"
+      >
+        <div class="flex items-start gap-2">
+          <CheckCircleIcon v-if="probeResult.success" class="w-4 h-4 flex-shrink-0 text-primary-600 dark:text-primary-400" />
+          <ExclamationTriangleIcon v-else class="w-4 h-4 flex-shrink-0 text-danger-500" />
+          <div class="min-w-0">
+            <template v-if="probeResult.success">
+              <p class="text-xs leading-snug text-gray-700 dark:text-gray-200">
+                {{ $t('components.mtu-override.probe-result', {
+                  mtu: probeResult.mtu,
+                  protocol: labelFor(probeResult.protocol),
+                }) }}
+              </p>
+              <p
+                v-if="probeResult.limited_by_interface"
+                class="mt-1 text-[10px] leading-snug text-warning-600 dark:text-warning-500"
+              >
+                {{ $t('components.mtu-override.probe-limited') }}
+              </p>
+              <button
+                v-if="isSupported(probeResult.protocol)"
+                @click="applyProbe"
+                class="mt-2 px-2.5 py-1 text-xs font-medium rounded-md border border-primary-500
+                       text-primary-600 dark:text-primary-400 hover:bg-primary-500 hover:text-white
+                       transition-colors"
+              >
+                {{ $t('components.mtu-override.probe-apply', {
+                  mtu: probeResult.mtu,
+                  protocol: labelFor(probeResult.protocol),
+                }) }}
+              </button>
+            </template>
+            <p v-else class="text-xs leading-snug text-gray-700 dark:text-gray-200">
+              {{ probeReasonText }}
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -126,7 +184,14 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { XMarkIcon } from '@heroicons/vue/24/outline'
+import {
+  XMarkIcon,
+  MinusCircleIcon,
+  CheckCircleIcon,
+  ExclamationTriangleIcon,
+  ArrowPathIcon,
+  ScaleIcon,
+} from '@heroicons/vue/24/outline'
 import ProtocolIcon from './ProtocolIcon.vue'
 import { GetMtuBounds, GetMtuOverrideSupport, ProbeMTU } from '../../wailsjs/go/main/App'
 
@@ -199,30 +264,33 @@ function reasonFor(key: string): string {
   return t('components.mtu-override.reason.' + row.reason)
 }
 
-const unsupported = computed(() => protocols.filter(p => !isSupported(p.key)))
-
 function displayValue(key: string): string {
   if (key in drafts.value) return drafts.value[key]
   const v = props.modelValue?.[key]
   return v && v > 0 ? String(v) : ''
 }
 
-// Values that are present but outside the accepted range. Shown as a
-// single hint rather than per-field, and never silently clamped —
-// clamping hides typos.
-const invalidKeys = computed(() => {
-  return Object.entries(drafts.value)
-    .filter(([, raw]) => {
-      const s = raw.trim()
-      if (s === '') return false
-      const n = Number(s)
-      return !Number.isInteger(n) || n < bounds.value.min || n > bounds.value.max
-    })
-    .map(([k]) => k)
-})
+function isOutOfRange(raw: string): boolean {
+  const s = raw.trim()
+  if (s === '') return false
+  const n = Number(s)
+  return !Number.isInteger(n) || n < bounds.value.min || n > bounds.value.max
+}
+
+// Values that are present but outside the accepted range — never
+// silently clamped, because clamping hides typos.
+const invalidKeys = computed(() =>
+  protocols.map(p => p.key).filter(k => isOutOfRange(displayValue(k)))
+)
+
+function isBad(key: string): boolean {
+  return isOutOfRange(displayValue(key))
+}
 
 function onInput(key: string, raw: string) {
-  drafts.value = { ...drafts.value, [key]: raw }
+  // Digits only — the field is inputmode-numeric, but a paste can
+  // still deliver anything.
+  drafts.value = { ...drafts.value, [key]: raw.replace(/\D/g, '').slice(0, 5) }
   emitMap()
 }
 
@@ -232,17 +300,15 @@ function clear(key: string) {
 }
 
 // Build the map the backend expects: only in-range integers survive.
-// Out-of-range entries are omitted, which reads as "inherit" — the
-// red hint above tells the user their number was not accepted, so
-// nothing is lost silently.
+// Out-of-range entries are omitted, which reads as "inherit" — the red
+// field border and footer tell the user their number was not accepted,
+// so nothing is lost silently.
 function emitMap() {
   const out: Record<string, number> = {}
   for (const p of protocols) {
     const raw = displayValue(p.key).trim()
-    if (raw === '') continue
-    const n = Number(raw)
-    if (!Number.isInteger(n) || n < bounds.value.min || n > bounds.value.max) continue
-    out[p.key] = n
+    if (raw === '' || isOutOfRange(raw)) continue
+    out[p.key] = Number(raw)
   }
   emit('update:modelValue', out)
 }

@@ -909,7 +909,7 @@
     "mtu-override": {
       "inherit": "herdar",
       "clear": "Limpar (herdar)",
-      "hint": "Deixar vazio significa herdar. Intervalo aceito {min}–{max}. Um valor vale para todas as configurações desse protocolo.",
+      "hint": "{min}–{max} · vazio herda o valor do servidor",
       "out-of-range": "O valor deve ficar entre {min} e {max}. Entradas fora do intervalo são ignoradas.",
       "detect": "Detectar MTU",
       "probing": "Medindo…",

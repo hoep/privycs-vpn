@@ -909,7 +909,7 @@
     "mtu-override": {
       "inherit": "hériter",
       "clear": "Vider (hériter)",
-      "hint": "Laisser vide signifie hériter. Plage acceptée {min}–{max}. Une valeur s’applique à toutes les configurations de ce protocole.",
+      "hint": "{min}–{max} · vide hérite de la valeur du serveur",
       "out-of-range": "La valeur doit être comprise entre {min} et {max}. Les entrées hors plage sont ignorées.",
       "detect": "Détecter le MTU",
       "probing": "Mesure en cours…",
