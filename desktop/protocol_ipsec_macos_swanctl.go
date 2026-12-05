@@ -28,7 +28,6 @@ package main
 import (
 	"context"
 	"crypto/x509"
-	"encoding/hex"
 	"encoding/pem"
 	"fmt"
 	"log"
@@ -135,9 +134,9 @@ func (i *IPSecProtocol) configureMacOSFromSSwanViaSwanctl(profile *sswanProfile)
 	if err != nil {
 		return err
 	}
-	ppkID, ppkHex := "", ""
+	ppkID, ppkSecret := "", []byte(nil)
 	if ppk != nil {
-		ppkID, ppkHex = ppk.Identifier, hex.EncodeToString(ppk.Secret)
+		ppkID, ppkSecret = ppk.Identifier, ppk.Secret
 	}
 
 	swanctlConf := buildSwanctlConf(swanctlConfParams{
@@ -146,7 +145,6 @@ func (i *IPSecProtocol) configureMacOSFromSSwanViaSwanctl(profile *sswanProfile)
 		LocalID:       profile.Local.ID,
 		RemoteID:      profile.Remote.ID,
 		PPKID:         ppkID,
-		PPKHex:        ppkHex,
 	})
 
 	client := NewHelperClient()
@@ -154,11 +152,12 @@ func (i *IPSecProtocol) configureMacOSFromSSwanViaSwanctl(profile *sswanProfile)
 		return fmt.Errorf("privileged helper not running — install it in Settings → Privileged Helper")
 	}
 	resp, err := client.SendCommand("ipsec_configure", map[string]string{
-		"conn_name":    i.connName,
-		"ca_cert":      caPEM,
-		"client_cert":  certPEM,
-		"client_key":   keyPEM,
-		"swanctl_conf": swanctlConf,
+		"conn_name":       i.connName,
+		"ca_cert":         caPEM,
+		"client_cert":     certPEM,
+		"client_key":      keyPEM,
+		"swanctl_conf":    swanctlConf,
+		"swanctl_secrets": buildPPKSecretsConf(i.connName, ppkID, ppkSecret),
 	})
 	if err != nil {
 		return fmt.Errorf("helper ipsec_configure failed: %w", err)
@@ -305,35 +304,23 @@ type swanctlConfParams struct {
 	RemoteAddress string
 	LocalID       string
 	RemoteID      string
-	PPKID         string
-	PPKHex        string
+	// PPKID is the RFC 8784 PPK identifier, or "" for cert-only auth.
+	// The secret itself is NOT a field here: it goes to the helper as
+	// its own 0600 file (buildPPKSecretsConf), because this conf is
+	// written 0644.
+	PPKID string
 }
 
 // buildSwanctlConf assembles a strongswan swanctl.conf that negotiates
-// IKEv2 with certificate auth, optionally adding an RFC 8784 PPK
-// block when ppk_id + ppk_psk are supplied. The PPK secret is
-// hex-encoded inline; libcharon parses 0x-prefixed hex into raw bytes
-// when loading the secrets section.
+// IKEv2 with certificate auth, announcing an RFC 8784 PPK when the
+// profile carries one. Only the announcement lives here — the key
+// itself travels in a separate 0600 file, see buildPPKSecretsConf.
 //
 // Cert/key file references resolve relative to the swanctl conf
 // directory's `x509`/`private` subdirs that the helper populates via
 // cmdIPSecConfigure.
 func buildSwanctlConf(p swanctlConfParams) string {
-	hasPPK := p.PPKID != "" && p.PPKHex != ""
-
-	var ppkLines string
-	if hasPPK {
-		ppkLines = fmt.Sprintf(
-			"        ppk_id = %s\n        ppk_required = yes\n",
-			p.PPKID)
-	}
-
-	var ppkSecretBlock string
-	if hasPPK {
-		ppkSecretBlock = fmt.Sprintf(
-			"    ppk-%s {\n        id = %s\n        secret = 0x%s\n    }\n",
-			p.ConnName, p.PPKID, p.PPKHex)
-	}
+	ppkLines := ppkConnectionLines(p.PPKID, "        ")
 
 	var sb strings.Builder
 	// dpd_delay 30s + dpd_timeout 90s + close_action=restart together
@@ -388,8 +375,8 @@ secrets {
     private-privycs-client {
         file = privycs-client.pem
     }
-%s}
+}
 `,
-		p.ConnName, p.RemoteAddress, ppkLines, p.LocalID, p.RemoteID, p.ConnName, ppkSecretBlock)
+		p.ConnName, p.RemoteAddress, ppkLines, p.LocalID, p.RemoteID, p.ConnName)
 	return sb.String()
 }

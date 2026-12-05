@@ -259,3 +259,124 @@ func TestNoPPKEitherWayAllowsReuse(t *testing.T) {
 		t.Error("a connection that never had a PPK must keep the no-save fast path")
 	}
 }
+
+// --- strongSwan rendering (Linux, and the dormant macOS path) ------
+//
+// These are the parts that decide whether charon ever sends a
+// PPK_IDENTITY notify. The point of testing them from Linux is that
+// the Linux path is the one that actually runs them.
+
+func TestLinuxConfAnnouncesPPKWhenPresent(t *testing.T) {
+	conf := buildLinuxSwanctlConf(&IPSecConfig{
+		ConnectionName: "gw-ipsec-7",
+		RemoteAddress:  "vpn.example.test",
+		LocalID:        "client@example.test",
+		RemoteID:       "vpn.example.test",
+		PPKID:          "ppk-iface-7",
+		PPKSecret:      bytes.Repeat([]byte{0xab}, 32),
+	}, "aes256-sha256-modp2048", "aes256-sha256-modp2048")
+
+	if !strings.Contains(conf, "ppk_id = ppk-iface-7") {
+		t.Errorf("connection block does not announce the ppk_id:\n%s", conf)
+	}
+	// Without this charon would offer NO_PPK_AUTH and could establish
+	// a tunnel with no post-quantum protection at all.
+	if !strings.Contains(conf, "ppk_required = yes") {
+		t.Errorf("connection block does not require the PPK:\n%s", conf)
+	}
+	// The key belongs in the 0600 secrets file, never in this one.
+	if strings.Contains(conf, "secret") || strings.Contains(conf, "abab") {
+		t.Errorf("connection conf must not carry key material:\n%s", conf)
+	}
+}
+
+func TestLinuxConfUnchangedWithoutPPK(t *testing.T) {
+	base := &IPSecConfig{
+		ConnectionName: "gw-ipsec-7",
+		RemoteAddress:  "vpn.example.test",
+		LocalID:        "client@example.test",
+		RemoteID:       "vpn.example.test",
+	}
+	conf := buildLinuxSwanctlConf(base, "aes256-sha256-modp2048", "aes256-sha256-modp2048")
+	if strings.Contains(conf, "ppk") {
+		t.Errorf("a profile without PPK must produce no ppk lines:\n%s", conf)
+	}
+	// Regression guard for the interpolation itself: a stray "%!s" or a
+	// blank line from the empty insert would mean a malformed conf that
+	// swanctl --load-all rejects wholesale, taking cert auth down with
+	// it.
+	if strings.Contains(conf, "%!") {
+		t.Errorf("template interpolation broke:\n%s", conf)
+	}
+	if strings.Contains(conf, "\n\n") {
+		t.Errorf("empty PPK insert left a blank line:\n%s", conf)
+	}
+}
+
+func TestPPKSecretsFileCarriesTheDecodedKeyAsHex(t *testing.T) {
+	secret := []byte{0x00, 0x11, 0xff, 0xa0}
+	out := buildPPKSecretsConf("gw-ipsec-7", "ppk-iface-7", secret)
+
+	if !strings.Contains(out, "secret = 0x0011ffa0") {
+		t.Errorf("secret not rendered as 0x-prefixed hex:\n%s", out)
+	}
+	// Double-prefixing is the bug the dead macOS path shipped with:
+	// the profile's value may already start with 0x, so the secret must
+	// be re-encoded from the decoded bytes, not pasted through.
+	if strings.Contains(out, "0x0x") {
+		t.Errorf("secret is double-prefixed:\n%s", out)
+	}
+	if !strings.Contains(out, "id = ppk-iface-7") {
+		t.Errorf("secret block is missing the identifier:\n%s", out)
+	}
+	// swanctl only recognises the secret type from the section name's
+	// prefix; "ppk" must survive any future renaming of the section.
+	if !strings.Contains(out, "ppk-gw-ipsec-7 {") {
+		t.Errorf("section name must start with ppk:\n%s", out)
+	}
+}
+
+func TestPPKSecretsFileIsEmptyWithoutPPK(t *testing.T) {
+	// The empty string is the helper's instruction to DELETE the file.
+	// Returning a valid-but-empty `secrets {}` block instead would
+	// leave a previous profile's key loaded.
+	for _, tc := range []struct {
+		name   string
+		id     string
+		secret []byte
+	}{
+		{"no ppk at all", "", nil},
+		{"identifier without a key", "ppk-iface-7", nil},
+		{"key without an identifier", "", []byte{0x01, 0x02}},
+	} {
+		if got := buildPPKSecretsConf("gw-ipsec-7", tc.id, tc.secret); got != "" {
+			t.Errorf("%s: expected empty output, got:\n%s", tc.name, got)
+		}
+	}
+}
+
+func TestPPKConnectionLinesRespectIndent(t *testing.T) {
+	// swanctl.conf is whitespace-insensitive, but a wrong indent in a
+	// generated file is the kind of thing that makes a human reading a
+	// bug report distrust the whole conf.
+	got := ppkConnectionLines("ppk-iface-7", "        ")
+	want := "        ppk_id = ppk-iface-7\n        ppk_required = yes\n"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if ppkConnectionLines("", "        ") != "" {
+		t.Error("no identifier must render nothing")
+	}
+}
+
+func TestHelperCapabilityMarkerIsDistinctive(t *testing.T) {
+	// The app decides "this helper is too old" by looking for this
+	// marker in the helper's output, which also carries `swanctl
+	// --load-all` output. A marker that could occur naturally in that
+	// output would mask a genuinely outdated helper.
+	if strings.ToUpper(ppkSecretsWrittenMarker) != ppkSecretsWrittenMarker ||
+		!strings.HasPrefix(ppkSecretsWrittenMarker, "PRIVYCS_") {
+		t.Errorf("marker %q is not distinctive enough to match against swanctl output",
+			ppkSecretsWrittenMarker)
+	}
+}

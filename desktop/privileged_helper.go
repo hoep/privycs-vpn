@@ -1955,6 +1955,34 @@ func (h *PrivilegedHelper) cmdIPSecConfigure(cmd HelperCommand) HelperResponse {
 		{certDir + "/x509/privycs-client.pem", cmd.Args["client_cert"], 0644},
 		{certDir + "/private/privycs-client.pem", cmd.Args["client_key"], 0600},
 		{certDir + "/conf.d/privycs-vpn.conf", cmd.Args["swanctl_conf"], 0644},
+		// RFC 8784 PPK, in its own file at 0600. The connection conf
+		// above is 0644 and carries no key material (the client's
+		// private key is referenced by filename); the PPK is a shared
+		// secret and must not be world-readable. charon reads
+		// conf.d/*.conf as root, so the tighter mode costs nothing.
+		{certDir + "/conf.d/privycs-vpn-secrets.conf", cmd.Args["swanctl_secrets"], 0600},
+	}
+	// An empty swanctl_secrets means "no PPK" — delete any file a
+	// previously-configured pq_safe profile left behind, or --load-all
+	// would keep loading a secret for a connection that no longer
+	// announces a ppk_id. Only for the secrets file: the other entries
+	// are skipped-when-empty because callers legitimately omit them
+	// (e.g. a reconfigure that reuses the already-installed certs).
+	if strings.TrimSpace(cmd.Args["swanctl_secrets"]) == "" {
+		_ = os.Remove(certDir + "/conf.d/privycs-vpn-secrets.conf")
+	}
+	// Capability marker, appended to a successful Output below. The
+	// helper is a long-running service and nothing restarts it on a
+	// package upgrade (the .deb/.rpm postinstall replaces the binary
+	// but leaves the running process alone), so a NEW app regularly
+	// talks to an OLD helper. An old helper silently ignores
+	// swanctl_secrets — the conf would then demand a PPK that no
+	// secrets file supplies, and the connect would fail during
+	// IKE_AUTH with nothing pointing at the real cause. The app checks
+	// for this marker and says "restart the helper" instead.
+	ppkMarker := ""
+	if strings.TrimSpace(cmd.Args["swanctl_secrets"]) != "" {
+		ppkMarker = "\n" + ppkSecretsWrittenMarker
 	}
 	for _, f := range files {
 		if f.content == "" {
@@ -2023,7 +2051,7 @@ func (h *PrivilegedHelper) cmdIPSecConfigure(cmd HelperCommand) HelperResponse {
 				if retryErr == nil {
 					log.Printf("ipsec_configure: auto-restart-and-retry — SUCCESS on retry (output=%q)",
 						strings.TrimSpace(string(retryOut)))
-					return HelperResponse{Success: true, Output: string(retryOut)}
+					return HelperResponse{Success: true, Output: string(retryOut) + ppkMarker}
 				}
 				log.Printf("ipsec_configure: auto-restart-and-retry — retry STILL failed: %v (output=%q); returning retry error",
 					retryErr, strings.TrimSpace(string(retryOut)))
@@ -2043,7 +2071,7 @@ func (h *PrivilegedHelper) cmdIPSecConfigure(cmd HelperCommand) HelperResponse {
 		}
 		return HelperResponse{Success: false, Error: errMsg, Output: string(out)}
 	}
-	return HelperResponse{Success: true, Output: string(out)}
+	return HelperResponse{Success: true, Output: string(out) + ppkMarker}
 }
 
 // cmdMacOSRestartCharon performs a hard restart of the macOS charon
@@ -2562,6 +2590,7 @@ func (h *PrivilegedHelper) cmdIPSecCleanup(cmd HelperCommand) HelperResponse {
 func (h *PrivilegedHelper) ipsecCleanupSwanctl(certDir, swanctlBin string) HelperResponse {
 	files := []string{
 		certDir + "/conf.d/privycs-vpn.conf",
+		certDir + "/conf.d/privycs-vpn-secrets.conf",
 		certDir + "/x509ca/privycs-ca.pem",
 		certDir + "/x509/privycs-client.pem",
 		certDir + "/private/privycs-client.pem",

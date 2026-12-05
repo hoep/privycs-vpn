@@ -325,22 +325,6 @@ import (
 	"unsafe"
 )
 
-// errPPKUnsupportedOS is returned when the profile requires an RFC 8784
-// PPK but this macOS has no NEVPNProtocolIKEv2.ppkConfiguration (it
-// arrived in macOS 15). The connect is refused rather than downgraded:
-// the gateway sets `ppk_required = yes`, so an older macOS cannot reach
-// a pq_safe interface no matter what the client does, and saying so is
-// the only useful outcome. The string is a stable key the frontend
-// translates — see errors.ppk_requires_macos in the locale files.
-var errPPKUnsupportedOS = errors.New("ppk_requires_macos")
-
-// errPPKProfileInvalid is returned when the profile carries PPK
-// material that cannot be used (half-filled pair, secret that is not
-// hex). Also a stable key for the frontend — the precise reason goes to
-// the log, where a support ticket can find it, instead of into a UI
-// string that would have to exist in six languages for every variant.
-var errPPKProfileInvalid = errors.New("ppk_profile_invalid")
-
 // nevpnConfigure builds + saves a Personal-VPN IKEv2 cert-auth config,
 // with an RFC 8784 PPK when the profile carries one.
 //

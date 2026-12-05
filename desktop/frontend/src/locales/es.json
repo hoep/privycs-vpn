@@ -885,8 +885,10 @@
     "ipv6_leak_legacy": "{detail}"
   },
   "errors": {
+    "ppk_helper_outdated": "La protección post-cuántica (PPK) necesita un servicio auxiliar más reciente que el que está en ejecución. Reinícialo con: sudo systemctl restart privycs-vpn-helper",
     "ppk_profile_invalid": "La clave post-cuántica (PPK) de este perfil está incompleta o es inválida: vuelve a importar el perfil desde tu gateway.",
-    "ppk_requires_macos": "Esta interfaz exige protección post-cuántica (PPK), que requiere macOS 15 o posterior."
+    "ppk_requires_macos": "Esta interfaz exige protección post-cuántica (PPK), que requiere macOS 15 o posterior.",
+    "ppk_unsupported_windows": "Esta interfaz exige protección post-cuántica (PPK), que Windows no puede negociar: conéctate desde un Mac, un iPhone, un iPad, Android o Linux."
   },
   "pro": {
     "title": "Privycs Pro",
