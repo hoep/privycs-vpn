@@ -417,6 +417,15 @@ type sswanProfile struct {
 		ID          string `json:"id"`
 		P12         string `json:"p12"`
 		P12Password string `json:"p12-password"`
+		// RFC 8784 PPK material — THE canonical location. The gateway
+		// writes it here (server repo: SswanLocal in
+		// cmd/gateway/sswan_parser.go), and the Android client reads it
+		// here too (IpSecTunnel.SswanConfig.local). The duplicate
+		// top-level PPKID/PPKPSK fields below were the only ones this
+		// client looked at until v1.1.5.127 and therefore never
+		// populated — see the comment on them.
+		PPKID  string `json:"ppk_id,omitempty"`
+		PPKPSK string `json:"ppk_psk,omitempty"`
 	} `json:"local"`
 	// Optional in the .sswan JSON. Mirrors the Android client's
 	// SswanConfig.mtu field. Server emits omitempty so a value of 0
@@ -427,12 +436,15 @@ type sswanProfile struct {
 	MTU            int      `json:"mtu,omitempty"`
 	SplitTunneling []string `json:"split-tunneling"`
 	DNSServers     []string `json:"dns-servers"`
-	// RFC 8784 Postquantum Preshared Key. Both fields populated only
-	// when the source server interface is pq_safe. Carried verbatim
-	// to libcharon (Android via vendored strongswan patch, macOS-Pro
-	// via Homebrew swanctl when installed). Apple's built-in IKE
-	// stack ignores them — pq_safe-secured connections downgrade to
-	// cert-only auth on macOS unless Homebrew strongswan is present.
+	// RFC 8784 Postquantum Preshared Key, TOP-LEVEL spelling. The
+	// Privycs gateway does NOT emit the fields here — it puts them in
+	// `local` (see Local.PPKID above). These two existed at the top
+	// level only, from v1.1.5.x until v1.1.5.127, which meant they were
+	// never populated by a real profile: the macOS "carries PPK
+	// material" log line could not fire, and the (now dead) swanctl
+	// path would have written a conf with no PPK block. Kept as a
+	// tolerated fallback for hand-written profiles; always read PPK
+	// through resolvePPK() rather than touching either pair directly.
 	PPKID  string `json:"ppk_id,omitempty"`
 	PPKPSK string `json:"ppk_psk,omitempty"`
 	// MacOSSignedProfile is a base64-encoded, S/MIME-signed Apple

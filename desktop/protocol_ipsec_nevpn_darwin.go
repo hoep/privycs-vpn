@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -28,13 +29,46 @@ func macosConfigureNEVPN(i *IPSecProtocol, profile *sswanProfile) error {
 	if remoteID == "" {
 		remoteID = profile.Remote.Addr
 	}
-	if err := nevpnConfigure(i.connName, profile.Remote.Addr, remoteID, profile.Local.ID, p12, profile.Local.P12Password); err != nil {
+
+	// RFC 8784 PPK, when the source interface is pq_safe. A fault in
+	// the material is fatal here rather than dropped: the gateway sets
+	// `ppk_required = yes`, so continuing without the key only trades
+	// a precise message for a refused IKE_AUTH.
+	ppk, err := resolvePPK(profile)
+	if err != nil {
+		log.Printf("IPSec: %s carries unusable PPK material: %v", i.connName, err)
+		return errPPKProfileInvalid
+	}
+	ppkID, ppkSecret := "", []byte(nil)
+	if ppk != nil {
+		ppkID, ppkSecret = ppk.Identifier, ppk.Secret
+	}
+
+	// The bridge skips saveToPreferences when the saved config looks
+	// like the one it would write, to avoid a keychain re-import and
+	// the authorization prompt that comes with it. That check compares
+	// server address and name only, so it cannot see a PPK that was
+	// added, removed or rotated — force the save in that case.
+	forceSave := ppkNeedsReconfigure(lastConfiguredPPKID(i.connName), ppkID)
+
+	if err := nevpnConfigure(i.connName, profile.Remote.Addr, remoteID, profile.Local.ID,
+		p12, profile.Local.P12Password, ppkID, ppkSecret, forceSave); err != nil {
+		if errors.Is(err, errPPKUnsupportedOS) {
+			log.Printf("IPSec: %s requires an RFC 8784 PPK (id=%s) but this macOS has no "+
+				"NEVPNProtocolIKEv2.ppkConfiguration (needs macOS 15)", i.connName, ppkID)
+			// Stable key, translated in the frontend. Not wrapped: the
+			// wrapper text would leak into the UI ahead of the message.
+			return err
+		}
 		return fmt.Errorf("NEVPNManager configure: %w", err)
 	}
-	if profile.PPKID != "" {
-		// Apple's IKEv2 stack has no public PPK (RFC 8784) API — a
-		// pq_safe profile downgrades to cert-only auth on macOS.
-		log.Printf("IPSec: .sswan carries PPK material; Apple IKEv2 ignores PPK — using cert-only auth for %s", i.connName)
+	recordConfiguredPPKID(i.connName, ppkID)
+
+	if ppkID != "" {
+		// The identifier travels in the clear in the PPK_IDENTITY
+		// notify, so logging it is fine. The key itself never is.
+		log.Printf("IPSec: RFC 8784 PPK applied for %s (id=%s, reconfigured=%v)",
+			i.connName, ppkID, forceSave)
 	}
 	log.Printf("IPSec NEVPNManager config installed for %s -> %s", i.connName, profile.Remote.Addr)
 	return nil

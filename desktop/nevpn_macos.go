@@ -20,9 +20,10 @@ package main
 
 /*
 #cgo CFLAGS: -x objective-c -fobjc-arc
-#cgo LDFLAGS: -framework Foundation -framework NetworkExtension
+#cgo LDFLAGS: -framework Foundation -framework NetworkExtension -framework Security
 #import <Foundation/Foundation.h>
 #import <NetworkExtension/NetworkExtension.h>
+#import <Security/Security.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -50,10 +51,85 @@ static NSError* privycs_load_sync(NEVPNManager *mgr) {
     return outErr;
 }
 
-// Build + save an IKEv2 cert-auth config. NULL = success.
+// Keychain service for RFC 8784 PPK secrets. Separate from anything
+// else this app stores: the reader is Apple's IKEv2 daemon, not us.
+static NSString * const kPrivycsPPKService = @"com.privycs.vpn.ppk";
+
+// Put the PPK secret in the keychain and return a PERSISTENT reference
+// to it, which is the only form NEVPNIKEv2PPKConfiguration accepts:
+//
+//   - (instancetype)initWithIdentifier:(NSString *)identifier
+//                     keychainReference:(NSData *)keychainReference;
+//
+// Both properties are readonly and there is no `secret` — the key
+// cannot be handed over inline the way identityData takes a PKCS#12.
+//
+// Returns nil and sets *status on failure. An item that already holds
+// exactly these bytes keeps its existing reference, so re-running
+// configure() does not invalidate a reference an already-saved VPN
+// configuration points at.
+static NSData* privycs_ppk_keychain_ref(NSString *identifier, NSData *secret, OSStatus *status) {
+    // Every Security.framework constant is a CFStringRef and this file
+    // is compiled with -fobjc-arc, so each one needs an explicit
+    // __bridge cast — a plain (id) cast is an ARC error, not a warning.
+    NSDictionary *base = @{
+        (__bridge id)kSecClass:       (__bridge id)kSecClassGenericPassword,
+        (__bridge id)kSecAttrService: kPrivycsPPKService,
+        (__bridge id)kSecAttrAccount: identifier,
+    };
+
+    NSMutableDictionary *lookup = [base mutableCopy];
+    lookup[(__bridge id)kSecReturnData] = @YES;
+    lookup[(__bridge id)kSecReturnPersistentRef] = @YES;
+    lookup[(__bridge id)kSecMatchLimit] = (__bridge id)kSecMatchLimitOne;
+
+    CFTypeRef found = NULL;
+    OSStatus st = SecItemCopyMatching((__bridge CFDictionaryRef)lookup, &found);
+    if (st == errSecSuccess) {
+        // Asking for two return types yields a dictionary.
+        NSDictionary *item = (__bridge_transfer NSDictionary *)found;
+        NSData *have = item[(__bridge id)kSecValueData];
+        // Read-back key is kSecValuePersistentRef; kSecReturnPersistentRef
+        // is the request flag only, and there is no kSecPersistentRef.
+        NSData *ref = item[(__bridge id)kSecValuePersistentRef];
+        if (have && ref && [have isEqualToData:secret]) {
+            return ref;
+        }
+        // Same identifier, different key: the gateway rotated it.
+        SecItemDelete((__bridge CFDictionaryRef)base);
+    } else if (st != errSecItemNotFound) {
+        *status = st;
+        return nil;
+    }
+
+    NSMutableDictionary *add = [base mutableCopy];
+    add[(__bridge id)kSecValueData] = secret;
+    add[(__bridge id)kSecReturnPersistentRef] = @YES;
+    // No kSecAttrAccessible: this is the non-sandboxed Developer-ID
+    // app, so the item lands in the classic file-based keychain, where
+    // that attribute does not apply (it governs the data-protection
+    // keychain). The iOS/MAS side sets it — see PPKKeychainStore.
+
+    CFTypeRef out = NULL;
+    st = SecItemAdd((__bridge CFDictionaryRef)add, &out);
+    if (st != errSecSuccess) {
+        *status = st;
+        return nil;
+    }
+    return (__bridge_transfer NSData *)out;
+}
+
+// Build + save an IKEv2 cert-auth config, optionally with an RFC 8784
+// PPK. NULL = success.
+//
+// forceSave bypasses the idempotency shortcut below. The caller sets it
+// when the PPK changed, because that shortcut cannot see a PPK change
+// (see ipsec_ppk.go for why we do not read the identifier back off the
+// saved configuration).
 static char* privycs_nevpn_configure(const char* name, const char* server,
         const char* remoteID, const char* localID,
-        const void* p12, int p12len, const char* p12pass) {
+        const void* p12, int p12len, const char* p12pass,
+        const char* ppkID, const void* ppk, int ppklen, int forceSave) {
     @autoreleasepool {
         NEVPNManager *mgr = [NEVPNManager sharedManager];
         NSError *loadErr = privycs_load_sync(mgr);
@@ -61,6 +137,24 @@ static char* privycs_nevpn_configure(const char* name, const char* server,
 
         NSString *wantServer = [NSString stringWithUTF8String:server];
         NSString *wantName = [NSString stringWithUTF8String:name];
+
+        BOOL wantPPK = (ppkID && strlen(ppkID) > 0 && ppk && ppklen > 0);
+
+        // Gate on the OS version BEFORE the idempotency shortcut below.
+        // Doing it after would let an already-saved config short-circuit
+        // to SKIPPED on a pre-15 macOS and connect with no PPK at all —
+        // which the gateway then refuses at IKE_AUTH with a message that
+        // says nothing about the cause.
+        //
+        // ppkConfiguration is macos(15.0) / ios(18.0) / tvos(18.0),
+        // added in the Xcode 16 SDK.
+        if (wantPPK) {
+            if (@available(macOS 15.0, *)) {
+                // supported — the configuration is built further down.
+            } else {
+                return strdup("PRIVYCS_PPK_UNSUPPORTED");
+            }
+        }
 
         // IDEMPOTENCY — avoid the per-connect auth prompt.
         // configure() runs on EVERY connect. saveToPreferences re-writes the
@@ -73,7 +167,7 @@ static char* privycs_nevpn_configure(const char* name, const char* server,
         // macOS gates VPN-config changes for Developer-ID apps). Mirrors the
         // iOS pattern of configuring a slot once and reusing it.
         NEVPNProtocol *cur = mgr.protocolConfiguration;
-        if (mgr.isEnabled && [cur isKindOfClass:[NEVPNProtocolIKEv2 class]]) {
+        if (!forceSave && mgr.isEnabled && [cur isKindOfClass:[NEVPNProtocolIKEv2 class]]) {
             NEVPNProtocolIKEv2 *ck = (NEVPNProtocolIKEv2 *)cur;
             // Compare ONLY the fields that reliably round-trip through
             // loadFromPreferences: serverAddress + the manager's
@@ -126,6 +220,31 @@ static char* privycs_nevpn_configure(const char* name, const char* server,
         p.childSecurityAssociationParameters.encryptionAlgorithm = NEVPNIKEv2EncryptionAlgorithmAES256;
         p.childSecurityAssociationParameters.integrityAlgorithm = NEVPNIKEv2IntegrityAlgorithmSHA256;
         p.childSecurityAssociationParameters.diffieHellmanGroup = NEVPNIKEv2DiffieHellmanGroup14;
+
+        // RFC 8784 PPK for a pq_safe interface. isMandatory defaults to
+        // YES; set explicitly because it is the whole point — it mirrors
+        // the `ppk_required = yes` the agent writes on the server, and
+        // the alternative to getting this right is a refused IKE_AUTH,
+        // not a weaker tunnel.
+        if (wantPPK) {
+            if (@available(macOS 15.0, *)) {
+                NSData *secret = [NSData dataWithBytes:ppk length:(NSUInteger)ppklen];
+                NSString *ident = [NSString stringWithUTF8String:ppkID];
+                OSStatus kcStatus = errSecSuccess;
+                NSData *ref = privycs_ppk_keychain_ref(ident, secret, &kcStatus);
+                if (!ref) {
+                    NSString *msg = [NSString stringWithFormat:
+                        @"could not store the post-quantum key (PPK) in the keychain (OSStatus %d)",
+                        (int)kcStatus];
+                    return strdup([msg UTF8String]);
+                }
+                NEVPNIKEv2PPKConfiguration *ppkCfg =
+                    [[NEVPNIKEv2PPKConfiguration alloc] initWithIdentifier:ident
+                                                         keychainReference:ref];
+                ppkCfg.isMandatory = YES;
+                p.ppkConfiguration = ppkCfg;
+            }
+        }
 
         mgr.protocolConfiguration = p;
         mgr.localizedDescription = [NSString stringWithUTF8String:name];
@@ -206,8 +325,31 @@ import (
 	"unsafe"
 )
 
-// nevpnConfigure builds + saves a Personal-VPN IKEv2 cert-auth config.
-func nevpnConfigure(name, server, remoteID, localID string, p12 []byte, p12pass string) error {
+// errPPKUnsupportedOS is returned when the profile requires an RFC 8784
+// PPK but this macOS has no NEVPNProtocolIKEv2.ppkConfiguration (it
+// arrived in macOS 15). The connect is refused rather than downgraded:
+// the gateway sets `ppk_required = yes`, so an older macOS cannot reach
+// a pq_safe interface no matter what the client does, and saying so is
+// the only useful outcome. The string is a stable key the frontend
+// translates — see errors.ppk_requires_macos in the locale files.
+var errPPKUnsupportedOS = errors.New("ppk_requires_macos")
+
+// errPPKProfileInvalid is returned when the profile carries PPK
+// material that cannot be used (half-filled pair, secret that is not
+// hex). Also a stable key for the frontend — the precise reason goes to
+// the log, where a support ticket can find it, instead of into a UI
+// string that would have to exist in six languages for every variant.
+var errPPKProfileInvalid = errors.New("ppk_profile_invalid")
+
+// nevpnConfigure builds + saves a Personal-VPN IKEv2 cert-auth config,
+// with an RFC 8784 PPK when the profile carries one.
+//
+// ppkID is the (non-secret) PPK identifier and ppkSecret the decoded
+// key; both empty means no PPK. forceSave suppresses the
+// already-configured shortcut inside the bridge, and the caller sets it
+// when the PPK was added, removed or rotated.
+func nevpnConfigure(name, server, remoteID, localID string, p12 []byte, p12pass string,
+	ppkID string, ppkSecret []byte, forceSave bool) error {
 	cName := C.CString(name)
 	defer C.free(unsafe.Pointer(cName))
 	cServer := C.CString(server)
@@ -219,15 +361,30 @@ func nevpnConfigure(name, server, remoteID, localID string, p12 []byte, p12pass 
 	cPass := C.CString(p12pass)
 	defer C.free(unsafe.Pointer(cPass))
 
+	cPPKID := C.CString(ppkID)
+	defer C.free(unsafe.Pointer(cPPKID))
+
 	var p12ptr unsafe.Pointer
 	if len(p12) > 0 {
 		p12ptr = unsafe.Pointer(&p12[0])
 	}
+	var ppkPtr unsafe.Pointer
+	if len(ppkSecret) > 0 {
+		ppkPtr = unsafe.Pointer(&ppkSecret[0])
+	}
+	var cForce C.int
+	if forceSave {
+		cForce = 1
+	}
 	cerr := C.privycs_nevpn_configure(cName, cServer, cRemote, cLocal,
-		p12ptr, C.int(len(p12)), cPass)
+		p12ptr, C.int(len(p12)), cPass,
+		cPPKID, ppkPtr, C.int(len(ppkSecret)), cForce)
 	if cerr != nil {
 		defer C.free(unsafe.Pointer(cerr))
 		msg := C.GoString(cerr)
+		if msg == "PRIVYCS_PPK_UNSUPPORTED" {
+			return errPPKUnsupportedOS
+		}
 		if msg == "PRIVYCS_SKIPPED" {
 			// Saved config already matches (same server + name) — we did NOT
 			// call saveToPreferences, so no PKCS#12 keychain re-import and no

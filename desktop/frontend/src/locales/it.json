@@ -192,6 +192,10 @@
     "ipv6_leak_helper_error": "Protezione anti-fuga IPv6 non riuscita: {detail}. Il traffico IPv6 potrebbe bypassare la VPN.",
     "ipv6_leak_legacy": "{detail}"
   },
+  "errors": {
+    "ppk_profile_invalid": "La chiave post-quantistica (PPK) di questo profilo è incompleta o non valida: reimporta il profilo dal tuo gateway.",
+    "ppk_requires_macos": "Questa interfaccia richiede la protezione post-quantistica (PPK), che necessita di macOS 15 o successivo."
+  },
   "pro": {
     "title": "Privycs Pro",
     "badge": "PRO",

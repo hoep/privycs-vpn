@@ -28,6 +28,7 @@ package main
 import (
 	"context"
 	"crypto/x509"
+	"encoding/hex"
 	"encoding/pem"
 	"fmt"
 	"log"
@@ -126,13 +127,26 @@ func (i *IPSecProtocol) configureMacOSFromSSwanViaSwanctl(profile *sswanProfile)
 		return fmt.Errorf("extract PKCS#12: %w", err)
 	}
 
+	// PPK via resolvePPK rather than the raw fields: the gateway writes
+	// them inside `local`, and buildSwanctlConf prepends its own "0x" —
+	// so handing it a value that already carries the prefix produced
+	// `secret = 0x0x...`. Re-encoding the decoded bytes normalises both.
+	ppk, err := resolvePPK(profile)
+	if err != nil {
+		return err
+	}
+	ppkID, ppkHex := "", ""
+	if ppk != nil {
+		ppkID, ppkHex = ppk.Identifier, hex.EncodeToString(ppk.Secret)
+	}
+
 	swanctlConf := buildSwanctlConf(swanctlConfParams{
 		ConnName:      i.connName,
 		RemoteAddress: profile.Remote.Addr,
 		LocalID:       profile.Local.ID,
 		RemoteID:      profile.Remote.ID,
-		PPKID:         profile.PPKID,
-		PPKHex:        profile.PPKPSK,
+		PPKID:         ppkID,
+		PPKHex:        ppkHex,
 	})
 
 	client := NewHelperClient()
@@ -155,7 +169,7 @@ func (i *IPSecProtocol) configureMacOSFromSSwanViaSwanctl(profile *sswanProfile)
 	i.serverAddr = profile.Remote.Addr
 	i.configured = true
 	authMode := "cert-only"
-	if profile.PPKID != "" && profile.PPKPSK != "" {
+	if ppkID != "" {
 		authMode = "cert + RFC 8784 PPK"
 	}
 	log.Printf("IPSec swanctl config installed for %s -> %s (%s)", i.connName, profile.Remote.Addr, authMode)

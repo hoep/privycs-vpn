@@ -2,6 +2,14 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { Status, Connect, Disconnect, SetProtocol, GetAvailableProtocols, GetVersion } from '../../wailsjs/go/main/App'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
+import { i18n } from '../i18n'
+
+// Stable error keys the Go backend emits instead of a prose message, so
+// the UI can translate them (CLAUDE.md: the backend emits keys, the
+// frontend translates). Matched BEFORE the keyword heuristics below —
+// those are last-resort pattern matching and would otherwise swallow a
+// precise message into a generic one.
+const BACKEND_ERROR_KEYS = ['ppk_requires_macos', 'ppk_profile_invalid'] as const
 
 // Map raw backend errors to user-friendly messages.
 // Backend errors often contain Go stack details that confuse end users.
@@ -9,6 +17,11 @@ import { EventsOn } from '../../wailsjs/runtime/runtime'
 // in VpnServiceManager) so cross-device users see consistent wording.
 function friendlyError(e: any, fallback: string): string {
   const msg = (e?.toString() || '').toLowerCase()
+
+  // Stable backend keys first — see BACKEND_ERROR_KEYS.
+  for (const key of BACKEND_ERROR_KEYS) {
+    if (msg.includes(key)) return i18n.global.t(`errors.${key}`)
+  }
 
   // Auth / certificate failures — most common real-world failure mode.
   // OpenVPN emits "AUTH_FAILED" or "TLS Error", WireGuard "unknown peer",
