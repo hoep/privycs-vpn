@@ -192,6 +192,10 @@
     "ipv6_leak_helper_error": "La protection contre les fuites IPv6 a échoué : {detail}. Le trafic IPv6 peut contourner le VPN.",
     "ipv6_leak_legacy": "{detail}"
   },
+  "errors": {
+    "ppk_profile_invalid": "La clé post-quantique (PPK) de ce profil est incomplète ou invalide — réimportez le profil depuis votre passerelle.",
+    "ppk_requires_macos": "Cette interface exige une protection post-quantique (PPK), qui nécessite macOS 15 ou plus récent."
+  },
   "pro": {
     "title": "Privycs Pro",
     "badge": "PRO",

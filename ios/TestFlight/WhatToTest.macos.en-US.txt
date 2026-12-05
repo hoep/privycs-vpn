@@ -2,6 +2,36 @@ Native macOS app built from the iOS codebase (same screens as iPhone, in a Mac
 window). WireGuard / AmneziaWG / OpenVPN / IPSec, pools + rotation, on-demand
 network rules, backup/restore, gateway import.
 
+v1.1.5.127 — NEW: post-quantum protection (PPK) for IPSec now actually works.
+
+If your gateway has an IPSec interface marked quantum-safe (pq_safe), it issues
+a pre-shared key (RFC 8784) that is mixed into the key exchange. The server
+REQUIRES it, so until now such an interface could not connect from the Mac app.
+Two separate faults: the key was read from the wrong place in the profile and
+therefore never arrived, and the code assumed Apple had no PPK API — it has had
+one since macOS 15.
+
+NOTHING HERE HAS BEEN TESTED ON A DEVICE YET. Whether Apple's own IKEv2 daemon
+can read the key out of the Keychain where we put it is undocumented, so this
+build is exactly that experiment.
+
+WHAT TO TEST
+1) On a gateway interface with pq_safe = true: import the profile, connect.
+   It must come up. On the SERVER, check IKE_AUTH completes with no
+   "PPK required" error — that line is the real verdict, please paste it.
+2) ROTATE the key on the gateway, then connect again. Must come up with the new
+   key. Expect ONE macOS authorization prompt here (the VPN configuration has
+   to be rewritten). Connecting again with an UNCHANGED key must NOT prompt —
+   if it prompts every time, that is a regression, say so.
+3) OLD OS: on macOS 14 the same profile must show "This interface requires
+   post-quantum protection (PPK), which needs macOS 15 or newer".
+4) CONTROL: a normal IPSec interface WITHOUT pq_safe connects as before, no new
+   prompt, no new message.
+5) A Keychain error instead of a PPK error is the one failure we half expect —
+   report the exact wording.
+
+The other three protocols are untouched.
+
 v1.1.5.124 — FIXED: "Detect MTU" never worked on Apple devices.
 
 It reported "no reply even at the smallest size" no matter what, because the

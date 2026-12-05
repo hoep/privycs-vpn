@@ -1,3 +1,34 @@
+v1.1.5.127 — NEW: post-quantum protection (PPK) for IPSec now actually works.
+
+If your gateway has an IPSec interface marked quantum-safe (pq_safe), it issues
+a pre-shared key (RFC 8784) that is mixed into the key exchange. The server
+REQUIRES it, so until now such an interface simply could not connect from an
+iPhone, iPad or Mac. Two separate faults: the key was read from the wrong place
+in the profile and therefore never arrived at all, and the code assumed Apple
+had no PPK API — it has had one since iOS 18 / macOS 15.
+
+NOTHING HERE HAS BEEN TESTED ON A DEVICE YET. The part no documentation could
+settle is whether Apple's own IKEv2 daemon can read the key out of the Keychain
+where we put it, so this build is exactly the experiment.
+
+WHAT TO TEST
+1) On a gateway interface with pq_safe = true: import the profile, connect.
+   It must come up. On the SERVER, check that IKE_AUTH completes with no
+   "PPK required" / "no PPK found" error. That server-side line is the real
+   verdict — please paste it either way.
+2) ROTATE the key on the gateway, then connect again in the app. Must still
+   come up with the new key.
+3) OLD OS: on iOS 17 (or macOS 14) the same profile must show
+   "This interface requires post-quantum protection (PPK), which needs iOS 18
+   or newer" — a clear message, not an authentication failure.
+4) CONTROL: a normal IPSec interface WITHOUT pq_safe must connect exactly as
+   before, with no new prompt and no new message.
+5) If a connect fails with a Keychain error instead of a PPK error, that is the
+   one outcome we expect might happen — report the exact wording, it tells us
+   the key is stored but unreachable to the system daemon.
+
+Apple TV is unaffected (no IPSec). The other three protocols are untouched.
+
 v1.1.5.124 — FIXED: "Detect MTU" never worked on Apple devices.
 
 It reported "no reply even at the smallest size" no matter what, because the

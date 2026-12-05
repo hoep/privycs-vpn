@@ -54,6 +54,11 @@ final class VPNTunnelManager: ObservableObject {
     /// from the ACTUAL connection (incl. tunnels iOS brought up via on-demand
     /// that the app never started itself).
     private var managers: [NETunnelProviderManager] = []
+    /// Keychain home for RFC 8784 PPK secrets. Apple's PPK API takes a
+    /// persistent keychain reference, never the key itself, so the
+    /// secret has to be an actual keychain item before the IKEv2
+    /// configuration can point at it.
+    private let ppkKeychain = PPKKeychainStore()
 
     // IPSec (IKEv2) traffic: NEVPNConnection has no byte API, so we sum the
     // 64-bit kernel counters of the tunnel's ipsec* interface(s). We do NOT try
@@ -690,8 +695,47 @@ final class VPNTunnelManager: ObservableObject {
         esp.encryptionAlgorithm = .algorithmAES256
         esp.integrityAlgorithm = .SHA256
         esp.diffieHellmanGroup = .group14
+        try applyPPK(proto, profile: profile)
         applyKillSwitch(proto)
         return proto
+    }
+
+    /// Apply the profile's RFC 8784 Postquantum Preshared Key, if it has one.
+    ///
+    /// The gateway emits `ppk_id` + `ppk_psk` for a `pq_safe` interface AND
+    /// writes `ppk_required = yes` into both auth blocks of its own config.
+    /// That makes this mandatory on the server side: a client that cannot
+    /// present the key is rejected during IKE_AUTH. So there is no quiet
+    /// fallback here — either the PPK goes in, or the connect fails with a
+    /// message that says why.
+    ///
+    /// Apple's API takes a persistent keychain reference rather than the key
+    /// itself (see `PPKKeychainStore`), and it exists only from iOS 18 /
+    /// macOS 15 / tvOS 18. On anything older a `pq_safe` profile simply
+    /// cannot connect, whatever we do, so we say so instead of letting the
+    /// server produce an opaque refusal.
+    ///
+    /// Note on rotation: every path that reaches here (`connectViaIKEv2` and
+    /// `prepareSwitchManagers`) rebuilds the protocol object from the profile
+    /// and then saves it, so a rotated PPK is picked up by construction —
+    /// unlike the macOS desktop bridge, which caches a saved configuration
+    /// and needs an explicit change check.
+    private func applyPPK(_ proto: NEVPNProtocolIKEv2, profile: SswanProfile) throws {
+        guard let ppk = try profile.ppkMaterial() else { return }
+        if #available(iOS 18.0, macOS 15.0, tvOS 18.0, *) {
+            let reference = try ppkKeychain.persistentReference(for: ppk)
+            let cfg = NEVPNIKEv2PPKConfiguration(
+                identifier: ppk.identifier, keychainReference: reference)
+            // Default is already YES; explicit because it is the whole point
+            // — it mirrors the server's `ppk_required = yes`.
+            cfg.isMandatory = true
+            proto.ppkConfiguration = cfg
+            // The identifier is sent in the clear in the PPK_IDENTITY notify,
+            // so logging it is harmless. The key itself is never logged.
+            PrivycsLog.log("IPSec/IKEv2: post-quantum PPK applied (id=\(ppk.identifier))")
+        } else {
+            throw VPNError.ppkRequiresNewerOS
+        }
     }
 
     /// Apply the REAL OS-level kill switch to a VPN protocol configuration.
@@ -1038,11 +1082,20 @@ final class VPNTunnelManager: ObservableObject {
 enum VPNError: LocalizedError {
     case noConfig
     case tunnelDidNotEstablish(VpnProtocol)
+    /// The profile requires an RFC 8784 PPK but this OS has no
+    /// `NEVPNProtocolIKEv2.ppkConfiguration` (pre iOS 18 / macOS 15).
+    case ppkRequiresNewerOS
     var errorDescription: String? {
         switch self {
         case .noConfig: return loc("No protocol config selected")
         case .tunnelDidNotEstablish(let p):
             return loc("\(p.displayName) tunnel did not establish")
+        case .ppkRequiresNewerOS:
+            #if os(macOS)
+            return loc("This interface requires post-quantum protection (PPK), which needs macOS 15 or newer.")
+            #else
+            return loc("This interface requires post-quantum protection (PPK), which needs iOS 18 or newer.")
+            #endif
         }
     }
 }

@@ -11225,6 +11225,86 @@
         }
       }
     },
+    "This interface requires post-quantum protection (PPK), which needs iOS 18 or newer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Interface verlangt Post-Quanten-Schutz (PPK). Dafür ist iOS 18 oder neuer nötig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This interface requires post-quantum protection (PPK), which needs iOS 18 or newer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta interfaz exige protección post-cuántica (PPK), que requiere iOS 18 o posterior."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette interface exige une protection post-quantique (PPK), qui nécessite iOS 18 ou plus récent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa interfaccia richiede la protezione post-quantistica (PPK), che necessita di iOS 18 o successivo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta interface exige proteção pós-quântica (PPK), que requer o iOS 18 ou posterior."
+          }
+        }
+      }
+    },
+    "This interface requires post-quantum protection (PPK), which needs macOS 15 or newer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Interface verlangt Post-Quanten-Schutz (PPK). Dafür ist macOS 15 oder neuer nötig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This interface requires post-quantum protection (PPK), which needs macOS 15 or newer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta interfaz exige protección post-cuántica (PPK), que requiere macOS 15 o posterior."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette interface exige une protection post-quantique (PPK), qui nécessite macOS 15 ou plus récent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa interfaccia richiede la protezione post-quantistica (PPK), che necessita di macOS 15 o successivo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta interface exige proteção pós-quântica (PPK), que requer o macOS 15 ou posterior."
+          }
+        }
+      }
+    },
     "This is the current tunnel MTU, so the path may well carry more. Raise the value and measure again to find the ceiling.": {
       "localizations": {
         "de": {

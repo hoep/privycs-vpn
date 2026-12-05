@@ -192,6 +192,10 @@
     "ipv6_leak_helper_error": "Falha na proteção contra vazamento de IPv6: {detail}. O tráfego IPv6 pode contornar a VPN.",
     "ipv6_leak_legacy": "{detail}"
   },
+  "errors": {
+    "ppk_profile_invalid": "A chave pós-quântica (PPK) deste perfil está incompleta ou inválida — importe o perfil novamente do teu gateway.",
+    "ppk_requires_macos": "Esta interface exige proteção pós-quântica (PPK), que requer o macOS 15 ou posterior."
+  },
   "pro": {
     "title": "Privycs Pro",
     "badge": "PRO",

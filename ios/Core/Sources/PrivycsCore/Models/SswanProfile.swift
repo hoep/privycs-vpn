@@ -17,8 +17,13 @@ public struct SswanProfile: Codable, Equatable, Sendable {
     public let mtu: Int?
     public let splitTunneling: [String]?
     public let dnsServers: [String]?
-    /// RFC 8784 post-quantum PPK material (optional). NEVPNProtocolIKEv2
-    /// has no public PPK API, so these are parsed-but-ignored on iOS.
+    /// RFC 8784 post-quantum PPK material, TOP-LEVEL spelling — a
+    /// tolerated fallback, NOT where the gateway puts it. The gateway
+    /// emits `ppk_id` / `ppk_psk` inside `local`; these two keys were
+    /// the only ones this model declared up to v1.1.5.127, so they
+    /// never matched a real profile and the "parsed-but-ignored on
+    /// iOS" comment that used to sit here was wrong twice: the values
+    /// were not even parsed. Read PPK through `ppkMaterial()`.
     public let ppkID: String?
     public let ppkPSK: String?
     /// Optional pre-signed .mobileconfig (gateway-signed) — when present
@@ -36,11 +41,21 @@ public struct SswanProfile: Codable, Equatable, Sendable {
         /// Base64-encoded PKCS#12 (client cert + key + CA chain).
         public let p12: String?
         public let p12Password: String?
+        /// RFC 8784 PPK material — THE canonical location. The gateway
+        /// writes `ppk_id` / `ppk_psk` inside this `local` block
+        /// (server repo: `SswanLocal` in `cmd/gateway/sswan_parser.go`),
+        /// and the Android client has always read them here. The
+        /// top-level `SswanProfile.ppkID` / `.ppkPSK` are a fallback
+        /// only; read PPK through `ppkMaterial()`.
+        public let ppkID: String?
+        public let ppkPSK: String?
 
         private enum CodingKeys: String, CodingKey {
             case id
             case p12
             case p12Password = "p12-password"
+            case ppkID = "ppk_id"
+            case ppkPSK = "ppk_psk"
         }
     }
 
@@ -73,6 +88,31 @@ public struct SswanProfile: Codable, Equatable, Sendable {
         // Tolerate whitespace/newlines in the base64 blob.
         let cleaned = p12.filter { !$0.isWhitespace }
         return Data(base64Encoded: cleaned)
+    }
+
+    /// Validated RFC 8784 PPK material, or `nil` when this profile
+    /// carries none (the ordinary non-`pq_safe` case).
+    ///
+    /// Reads `local.ppk_id` / `local.ppk_psk` — where the gateway
+    /// actually writes them — and falls back to the top-level keys for
+    /// hand-written profiles.
+    ///
+    /// Throws `PPKError` when the profile carries PPK material that
+    /// cannot be used — a half-filled `ppk_id`/`ppk_psk` pair, or a
+    /// secret that is not valid hex. Deliberately not silent: dropping
+    /// a broken PPK turns a readable message into an IKE_AUTH
+    /// rejection with no explanation.
+    public func ppkMaterial() throws -> PPKMaterial? {
+        try PPKMaterial.parse(
+            identifier: Self.firstNonEmpty(local.ppkID, ppkID),
+            hexSecret: Self.firstNonEmpty(local.ppkPSK, ppkPSK))
+    }
+
+    private static func firstNonEmpty(_ candidates: String?...) -> String? {
+        for c in candidates {
+            if let c, !c.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return c }
+        }
+        return nil
     }
 
     /// Server identity for `remoteIdentifier` — explicit id, else the
