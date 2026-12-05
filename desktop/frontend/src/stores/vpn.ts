@@ -9,7 +9,7 @@ import { i18n } from '../i18n'
 // frontend translates). Matched BEFORE the keyword heuristics below —
 // those are last-resort pattern matching and would otherwise swallow a
 // precise message into a generic one.
-const BACKEND_ERROR_KEYS = ['ppk_requires_macos', 'ppk_profile_invalid'] as const
+const BACKEND_ERROR_KEYS = ['ppk_requires_macos', 'ppk_unsupported_windows', 'ppk_helper_outdated', 'ppk_profile_invalid'] as const
 
 // Map raw backend errors to user-friendly messages.
 // Backend errors often contain Go stack details that confuse end users.

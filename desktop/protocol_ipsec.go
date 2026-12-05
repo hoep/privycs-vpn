@@ -185,6 +185,15 @@ type IPSecConfig struct {
 	// through the tunnel (e.g. site-to-site 10.x). On Linux they are carved
 	// out of remote_ts so strongSwan's trap policy never captures them.
 	BypassNetworks []string `json:"bypass_networks"`
+	// RFC 8784 post-quantum preshared key, when the source gateway
+	// interface is marked pq_safe. PPKID is the (non-secret)
+	// identifier that goes on the wire in PPK_IDENTITY; PPKSecret is
+	// the DECODED key, never the hex text from the profile. Both empty
+	// = no PPK, the ordinary case. Always populated via resolvePPK so
+	// the `local`-block-vs-top-level question is answered in exactly
+	// one place (see ipsec_ppk.go).
+	PPKID     string `json:"-"`
+	PPKSecret []byte `json:"-"`
 }
 
 // NewIPSecProtocol creates a new IPSec protocol handler
@@ -575,6 +584,25 @@ func (i *IPSecProtocol) configureWindowsFromSSwan(profile *sswanProfile, oldConn
 			escapePowerShellString(i.connName)))
 	removeUserScope.Run() // best-effort, ignore errors
 
+	// RFC 8784 PPK: refuse before touching the cert store or the
+	// phonebook. Windows' built-in RAS IKEv2 stack has no PPK surface
+	// (see errPPKUnsupportedWindows for what was checked), and the
+	// gateway sets `ppk_required = yes`, so configuring the connection
+	// anyway would produce a phonebook entry that can only ever fail
+	// IKE_AUTH — and fail with a generic 13801 that says nothing about
+	// the real reason. Stopping here names it.
+	ppk, err := resolvePPK(profile)
+	if err != nil {
+		log.Printf("IPSec: %s carries unusable PPK material: %v", i.connName, err)
+		return errPPKProfileInvalid
+	}
+	if ppk != nil {
+		log.Printf("IPSec: %s requires an RFC 8784 PPK (id=%s); the Windows IKEv2 stack "+
+			"cannot negotiate one, so this interface is unreachable from Windows",
+			i.connName, ppk.Identifier)
+		return errPPKUnsupportedWindows
+	}
+
 	p12Password := profile.Local.P12Password
 	if p12Password == "" {
 		// Empty p12-password field means the server used the default export password.
@@ -718,6 +746,25 @@ func (i *IPSecProtocol) configureLinuxFromSSwan(profile *sswanProfile) error {
 		RemoteID:       profile.Remote.ID,
 		LocalID:        profile.Local.ID,
 		BypassNetworks: profile.SplitTunneling,
+	}
+
+	// RFC 8784 PPK, when the source interface is pq_safe. charon takes
+	// the key itself (unlike Apple's API, which takes a keychain
+	// reference), so Linux is the one desktop platform where this is a
+	// config question rather than a platform-capability question.
+	//
+	// A profile that carries unusable PPK material is refused instead
+	// of connected without it: the gateway writes `ppk_required = yes`,
+	// so an attempt without the key is rejected at IKE_AUTH anyway —
+	// failing here just names the actual cause.
+	ppk, err := resolvePPK(profile)
+	if err != nil {
+		log.Printf("IPSec: %s carries unusable PPK material: %v", i.connName, err)
+		return errPPKProfileInvalid
+	}
+	if ppk != nil {
+		ipsecCfg.PPKID = ppk.Identifier
+		ipsecCfg.PPKSecret = ppk.Secret
 	}
 
 	// Extract the client credential from the .sswan PKCS#12 so the helper
@@ -975,7 +1022,7 @@ func buildLinuxSwanctlConf(cfg *IPSecConfig, ikeProposals, espProposals string) 
         encap = yes
         mobike = yes
         dpd_delay = 60s
-        local {
+%s        local {
             auth = pubkey
             id = %s
             certs = privycs-client.pem
@@ -994,7 +1041,9 @@ func buildLinuxSwanctlConf(cfg *IPSecConfig, ikeProposals, espProposals string) 
         }
         proposals = %s
     }
-`, cfg.ConnectionName, cfg.RemoteAddress, cfg.LocalID, cfg.RemoteID,
+`, cfg.ConnectionName, cfg.RemoteAddress,
+		ppkConnectionLines(cfg.PPKID, "        "),
+		cfg.LocalID, cfg.RemoteID,
 		cfg.ConnectionName, linuxFullTS, espProposals, ikeProposals)
 
 	// remote_addrs = 127.0.0.1 keeps charon from ever initiating IKE for this
@@ -1038,18 +1087,42 @@ func (i *IPSecProtocol) configureLinux(cfg *IPSecConfig) error {
 	if !client.IsHelperReachable() {
 		return fmt.Errorf("privileged helper not running — install it in Settings → Privileged Helper")
 	}
+	// swanctl_secrets is a SEPARATE file the helper writes 0600,
+	// because the main conf has to be 0644 and this one holds the PPK
+	// itself. Sent even when empty: that is how the helper learns to
+	// delete a secret left behind by a previously-configured pq_safe
+	// profile, which would otherwise keep being loaded by --load-all.
 	resp, err := client.SendCommand("ipsec_configure", map[string]string{
-		"conn_name":    cfg.ConnectionName,
-		"ca_cert":      cfg.CACertPEM,
-		"client_cert":  cfg.ClientCertPEM,
-		"client_key":   cfg.ClientKeyPEM,
-		"swanctl_conf": swanctlConf,
+		"conn_name":       cfg.ConnectionName,
+		"ca_cert":         cfg.CACertPEM,
+		"client_cert":     cfg.ClientCertPEM,
+		"client_key":      cfg.ClientKeyPEM,
+		"swanctl_conf":    swanctlConf,
+		"swanctl_secrets": buildPPKSecretsConf(cfg.ConnectionName, cfg.PPKID, cfg.PPKSecret),
 	})
 	if err != nil {
 		return fmt.Errorf("helper ipsec_configure failed: %w", err)
 	}
 	if !resp.Success {
 		return fmt.Errorf("ipsec configure failed: %s", resp.Error)
+	}
+	if cfg.PPKID != "" {
+		// Did the helper actually install the key? See
+		// ppkSecretsWrittenMarker: a helper from before this build
+		// ignores swanctl_secrets without complaining, and the conf we
+		// just wrote demands a PPK — so continuing would mean a
+		// connect that fails at IKE_AUTH for no visible reason.
+		if !strings.Contains(resp.Output, ppkSecretsWrittenMarker) {
+			log.Printf("IPSec Linux: %s needs an RFC 8784 PPK (id=%s) but the running "+
+				"privileged helper did not install it — it predates PPK support. "+
+				"Restart it: sudo systemctl restart privycs-vpn-helper",
+				cfg.ConnectionName, cfg.PPKID)
+			return errPPKHelperOutdated
+		}
+		// The identifier is not secret (PPK_IDENTITY sends it in the
+		// clear). The key is never logged, not even truncated.
+		log.Printf("IPSec Linux: RFC 8784 PPK enabled for %s (id=%s, ppk_required=yes)",
+			cfg.ConnectionName, cfg.PPKID)
 	}
 	log.Printf("IPSec config installed and loaded via helper")
 	return nil
