@@ -42,7 +42,7 @@ If you prefer to place the binary yourself, download it for your platform, make 
 **Linux (amd64)**
 
 ```bash
-curl -sL https://www.privycs.com/downloads/privycs-connect-linux-amd64 \
+curl -sL https://github.com/hoep/privycs/releases/latest/download/privycs-connect-linux-amd64 \
   -o /usr/local/bin/privycs-connect
 chmod +x /usr/local/bin/privycs-connect
 ```
@@ -50,7 +50,7 @@ chmod +x /usr/local/bin/privycs-connect
 **Linux (arm64 — 64-bit Raspberry Pi OS, Pi 3/4/5/Zero 2 W)**
 
 ```bash
-curl -sL https://www.privycs.com/downloads/privycs-connect-linux-arm64 \
+curl -sL https://github.com/hoep/privycs/releases/latest/download/privycs-connect-linux-arm64 \
   -o /usr/local/bin/privycs-connect
 chmod +x /usr/local/bin/privycs-connect
 ```
@@ -58,7 +58,7 @@ chmod +x /usr/local/bin/privycs-connect
 **Linux (arm — 32-bit Raspberry Pi OS, incl. Pi 1 / Zero / Zero W)**
 
 ```bash
-curl -sL https://www.privycs.com/downloads/privycs-connect-linux-arm \
+curl -sL https://github.com/hoep/privycs/releases/latest/download/privycs-connect-linux-arm \
   -o /usr/local/bin/privycs-connect
 chmod +x /usr/local/bin/privycs-connect
 ```
@@ -68,7 +68,7 @@ chmod +x /usr/local/bin/privycs-connect
 **macOS (Intel)**
 
 ```bash
-curl -sL https://www.privycs.com/downloads/privycs-connect-darwin-amd64 \
+curl -sL https://github.com/hoep/privycs/releases/latest/download/privycs-connect-darwin-amd64 \
   -o /usr/local/bin/privycs-connect
 chmod +x /usr/local/bin/privycs-connect
 ```
@@ -76,14 +76,14 @@ chmod +x /usr/local/bin/privycs-connect
 **macOS (Apple Silicon)**
 
 ```bash
-curl -sL https://www.privycs.com/downloads/privycs-connect-darwin-arm64 \
+curl -sL https://github.com/hoep/privycs/releases/latest/download/privycs-connect-darwin-arm64 \
   -o /usr/local/bin/privycs-connect
 chmod +x /usr/local/bin/privycs-connect
 ```
 
 **Windows**
 
-Download `privycs-connect-windows-amd64.exe` from `https://www.privycs.com/downloads/` and place it in a directory on your PATH. All commands below that use `privycs-connect` should use `privycs-connect.exe` on Windows. Administrator privileges are required for enrollment and tunnel management (run Command Prompt or PowerShell as Administrator).
+Download `privycs-connect-windows-amd64.exe` from the [latest GitHub release](https://github.com/hoep/privycs/releases/latest) and place it in a directory on your PATH. All commands below that use `privycs-connect` should use `privycs-connect.exe` on Windows. Administrator privileges are required for enrollment and tunnel management (run Command Prompt or PowerShell as Administrator).
 
 ---
 
@@ -665,7 +665,7 @@ The downloaded binary does not match the expected checksum. This could indicate 
 sudo privycs-connect update
 ```
 
-If the problem persists, download the binary manually from `https://www.privycs.com/downloads/` and replace the installed binary.
+If the problem persists, download the binary manually from the [latest GitHub release](https://github.com/hoep/privycs/releases/latest) and replace the installed binary.
 
 ### DNS not resolving through VPN
 
