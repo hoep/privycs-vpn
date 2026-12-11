@@ -83,7 +83,7 @@ chmod +x /usr/local/bin/privycs-connect
 
 **Windows**
 
-Download `privycs-connect-windows-amd64.exe` from the [latest GitHub release](https://github.com/hoep/privycs/releases/latest) and place it in a directory on your PATH. All commands below that use `privycs-connect` should use `privycs-connect.exe` on Windows. Administrator privileges are required for enrollment and tunnel management (run Command Prompt or PowerShell as Administrator).
+Download `privycs-connect-windows-amd64.exe` (or `privycs-connect-windows-arm64.exe` on ARM devices) from the [latest GitHub release](https://github.com/hoep/privycs/releases/latest) and place it in a directory on your PATH. All commands below that use `privycs-connect` should use `privycs-connect.exe` on Windows. Administrator privileges are required for enrollment and tunnel management (run Command Prompt or PowerShell as Administrator).
 
 ---
 
