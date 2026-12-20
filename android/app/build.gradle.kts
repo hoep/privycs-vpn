@@ -307,10 +307,33 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     // Google Play Billing — the one-time "Privycs Pro" in-app purchase
-    // (managed product privycs_pro_lifetime). billing-ktx is the base
-    // billing library plus Kotlin coroutine extensions. v7.x is the
-    // minimum the Play Store accepts for new uploads.
-    implementation("com.android.billingclient:billing-ktx:7.1.1")
+    // (managed product privycs_pro_lifetime).
+    //
+    // NOTE the artefact: plain `billing`, NOT `billing-ktx`. Both exist at
+    // 9.2.1, but billing-ktx pulls kotlin-stdlib 2.3.0, and this project
+    // compiles with Kotlin 1.9.22, which reads metadata only up to 2.0.0.
+    // With billing-ktx the build dies on unrelated-looking errors far from
+    // the billing code ("Class 'kotlin.Unit' was compiled with an
+    // incompatible version of Kotlin", then cascading "Unresolved
+    // reference: takeIf" in WidgetSparklineRenderer.kt). The plain
+    // artefact leaves kotlin-stdlib at 1.9.22 and BillingManager uses no
+    // coroutine extension, so the ktx module buys us nothing. Going back
+    // to billing-ktx therefore means a Kotlin 2.x upgrade first.
+    //
+    // Was 7.1.1 until v1.1.5.131, with a comment claiming v7.x was the
+    // minimum Play accepts. That expired: Google's deprecation FAQ puts
+    // the v7 upload deadline at 2026-08-31 and the extension at
+    // 2026-11-01. Play now refuses the bundle outright --
+    //   "Artifact with version code 10318 uses Play Billing Library
+    //    version 7.1.1 and must update to at least version 8.0.0"
+    // -- which is what blocked the v1.1.5.130 upload. Note it rejects at
+    // COMMIT time, after the AAB has already uploaded successfully, so
+    // the log looks like a late, unrelated failure.
+    //
+    // 9.2.1 rather than the demanded 8.0.0 minimum: v8's own upload
+    // deadline is 2027-08-31, so 8.x would buy eight months and then
+    // need this same migration again.
+    implementation("com.android.billingclient:billing:9.2.1")
 
     // MMDB reader for Pool feature's country-of-origin lookup. We
     // use the lightweight maxmind-db library (NOT geoip2) - it just

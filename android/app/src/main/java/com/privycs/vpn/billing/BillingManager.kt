@@ -95,10 +95,25 @@ class BillingManager(
                 ),
             )
             .build()
-        client.queryProductDetailsAsync(params) { result, details ->
+        // PBL 8.0.0 changed ProductDetailsResponseListener.onProductDetailsResponse
+        // from (BillingResult, List<ProductDetails>) to
+        // (BillingResult, QueryProductDetailsResult). This is the ONE
+        // compile-breaking change on the 7.1.1 -> 9.2.1 move; everything
+        // else this class uses is unchanged. The new result type splits
+        // the answer in two: getProductDetailsList() for what was fetched,
+        // getUnfetchedProductList() for what was not. Before 8.0.0 an
+        // unfetchable product was simply absent from the list, so the
+        // unfetched half is genuinely new information -- we log it,
+        // because a silently missing product is exactly the failure that
+        // leaves the upgrade screen showing no price with no explanation.
+        client.queryProductDetailsAsync(params) { result, productDetailsResult ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                productDetails = details.firstOrNull()
+                productDetails = productDetailsResult.productDetailsList.firstOrNull()
                 _price.value = productDetails?.oneTimePurchaseOfferDetails?.formattedPrice
+                val unfetched = productDetailsResult.unfetchedProductList
+                if (unfetched.isNotEmpty()) {
+                    PrivycsLogger.w(TAG, "queryProductDetails: ${unfetched.size} product(s) unfetched")
+                }
             } else {
                 PrivycsLogger.w(TAG, "queryProductDetails failed: code=${result.responseCode}")
             }
@@ -119,9 +134,16 @@ class BillingManager(
             if (result.responseCode != BillingClient.BillingResponseCode.OK) {
                 return@queryPurchasesAsync
             }
-            val owned = purchases.any {
-                it.products.contains(PRO_PRODUCT_ID) &&
-                    it.purchaseState == Purchase.PurchaseState.PURCHASED
+            // getProducts() is deprecated as of PBL 9.2.1 in favour of
+            // getProductsList(). NOT a plain rename: getProducts()
+            // returns List<String>, getProductsList() returns
+            // List<Purchase.Product>, so the id has to be read off each
+            // element. Verified against the 9.2.1 AAR with javap, not
+            // guessed -- the first attempt assumed a rename and failed to
+            // compile.
+            val owned = purchases.any { purchase ->
+                purchase.productsList.any { it.productId == PRO_PRODUCT_ID } &&
+                    purchase.purchaseState == Purchase.PurchaseState.PURCHASED
             }
             if (owned) {
                 purchases.forEach { handlePurchase(it) }
@@ -157,7 +179,7 @@ class BillingManager(
 
     private fun handlePurchase(purchase: Purchase) {
         if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return
-        if (!purchase.products.contains(PRO_PRODUCT_ID)) return
+        if (purchase.productsList.none { it.productId == PRO_PRODUCT_ID }) return
         // Grant immediately so the UI unlocks without waiting on the ack.
         entitlements.grantFromPlay()
         // A purchase must be acknowledged within 3 days or Google
