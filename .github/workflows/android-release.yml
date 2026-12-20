@@ -356,15 +356,28 @@ jobs:
       #     carries the long-form changelog and is far over that limit, so
       #     release notes stay a Console-side edit for now.
       #
-      # SETUP (one-off, in the Play Console + Google Cloud):
-      #   1. Create a service account, grant it "Release manager" (or at
-      #      minimum release-to-production) on THIS app only.
-      #   2. Put its JSON key in the repo secret PLAY_SERVICE_ACCOUNT_JSON.
-      #   Nothing else changes: the app already exists on Play and is
-      #   enrolled in Play App Signing, and CI already signs the bundle
-      #   with the upload key from ANDROID_KEYSTORE_B64. The very first
-      #   upload of an app cannot be done over the API, but that happened
-      #   long ago.
+      # SETUP (one-off, done 2026-12-20): a service account with "Release
+      # manager" on THIS app only, its JSON key in the repo secret
+      # PLAY_SERVICE_ACCOUNT_JSON. CI already signs the bundle with the
+      # upload key from ANDROID_KEYSTORE_B64, which IS the key enrolled in
+      # Play App Signing -- proven by v1.1.5.129, where Play accepted the
+      # bundle (a wrong upload key is rejected at exactly that point).
+      #
+      # WHY `internal` AND NOT `production`: v1.1.5.129 authenticated,
+      # uploaded the AAB successfully, and then died on the track
+      # assignment with the bare message "Precondition check failed".
+      # Google gives no detail, but the cause is known: this app has only
+      # ever been on internal tests, and the Developer API cannot create
+      # an app's FIRST production release -- it must have gone through an
+      # earlier track first. A personal developer account may additionally
+      # owe a closed test with 12 testers over 14 days before production
+      # opens at all; no workflow change can satisfy that, it is a
+      # calendar requirement.
+      #
+      # So the automation targets the track that actually works today.
+      # Promotion internal -> production stays a deliberate Console-side
+      # act, which for a VPN client is arguably where it belongs. Switch
+      # this one word back to `production` once Play has opened that track.
       #
       # KNOWN WRINKLE: Play rejects a versionCode it has already seen. So
       # RE-RUNNING a tag's workflow after a successful publish turns this
@@ -387,7 +400,7 @@ jobs:
             echo "path=" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Publish AAB to Google Play (production)
+      - name: Publish AAB to Google Play (internal testing)
         if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-') && env.PLAY_SA != ''
         # Pinned to the v1.1.5 commit. This action receives the Play
         # publishing credential, so it is the one third-party step here
@@ -403,7 +416,7 @@ jobs:
           # v1.1.5.100.
           releaseFile: android/app/build/outputs/bundle/release/privycs-vpn-${{ steps.version.outputs.version }}.aab
           mappingFile: ${{ steps.mapping.outputs.path }}
-          track: production
+          track: internal
           status: completed
 
       - name: Note when Play publishing is dormant
