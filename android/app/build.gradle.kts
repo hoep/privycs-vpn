@@ -36,17 +36,31 @@ val privycsVersion = run {
 android {
     testOptions { unitTests { isIncludeAndroidResources = true } }
     namespace = "com.privycs.vpn"
-    // Bumped from 34 → 35 in v0.9.14.86: Play Console requires
-    // targetSdk ≥ 35 for new submissions since 2025-08-31. We were
-    // previously at 34 because the GitHub-Releases distribution
-    // path didn't enforce this. Bumping to 35 unblocks Play Store
-    // upload. Android 15 (API 35) is API-stable since 2024-10-15.
-    compileSdk = 35
+    // 36 since v1.1.5.132. Play's target-API page: "Starting August 31
+    // 2026 ... New apps and app updates must target Android 16 (API level
+    // 36) or higher to be submitted to Google Play". The extension ran to
+    // 2026-11-01 and is gone. Until then this read 35, with a comment
+    // citing the 2025-08-31 deadline that 35 satisfied -- correct when
+    // written, stale by the time it mattered. Play rejects a lower target
+    // at edit-COMMIT time, after the bundle has uploaded, with the bare
+    // message "Target SDK of artifact is too low: <versionCode>"; that is
+    // what killed the v1.1.5.131 upload.
+    //
+    // What targeting 36 changes for THIS app, checked rather than assumed:
+    //   - Edge-to-edge is enforced and R.attr#windowOptOutEdgeToEdgeEnforcement
+    //     is disabled. Already a non-issue: MainActivity calls
+    //     enableEdgeToEdge() and has since the Compose rewrite.
+    //   - Predictive back is on by default, onBackPressed() is no longer
+    //     called. Also a non-issue: the codebase contains no
+    //     onBackPressed override at all.
+    //   - Orientation/resizability restrictions stop applying at
+    //     sw600dp. We never declared any.
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.privycs.vpn"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = privycsVersion.first
         versionName = privycsVersion.second
 

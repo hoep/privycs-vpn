@@ -30,7 +30,17 @@ import org.strongswan.android.data.DatabaseHelper
 // The manifest's application is PrivycsApp, which inherits StrongSwanApplication's
 // static System.loadLibrary("androidbridge") — the native side is not built on a
 // plain JVM and this test does not need it: DatabaseHelper is Java plus SQLite.
-@Config(application = android.app.Application::class)
+//
+// sdk = 35 is pinned deliberately. From v1.1.5.132 the app targets 36,
+// and Robolectric 4.14.1 refuses outright: "Package targetSdkVersion=36 >
+// maxSdkVersion=35". API 36 first arrives in Robolectric 4.16, which
+// requires JDK 21 to run tests at that level, while CI builds on JDK 17 --
+// so taking 36 here means dragging a toolchain upgrade along. There is
+// nothing to gain from it: this test exercises a strongSwan SQLite
+// migration, which is plain Java plus SQLite and has no API-level
+// behaviour in it. Lift the pin when the project moves to JDK 21 and
+// Robolectric >= 4.16.
+@Config(application = android.app.Application::class, sdk = [35])
 class StrongswanDbMigrationTest {
 
     private lateinit var context: Context
