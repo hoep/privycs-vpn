@@ -172,6 +172,28 @@ object CrashReporter {
     private val reSSIDKv = Regex("(SSID[\\s=:]+)[^\\s,\\\"]+", RegexOption.IGNORE_CASE)
 
     /**
+     * Tag keys whose value is a BUILD CONSTANT we set ourselves in the
+     * enable path — never user data, never device state, so there is
+     * nothing in them to redact.
+     *
+     * Why this exists: [reIPv4] matches any four dot-separated 1-3 digit
+     * groups, and a Privycs version name is exactly that shape. So
+     * `app.version` = "1.1.5.112" was rewritten to "<redacted-ipv4>" on
+     * EVERY event, which broke searching, grouping and alerting by
+     * version in Bugsink — the one dimension you most want when triaging.
+     * Found while reading a real report: the version that crashed was the
+     * fact our own redaction destroyed. (`release` and
+     * `contexts.app.app_version` were unaffected, so no event ever lost
+     * the version outright; only the tag was unusable.)
+     *
+     * Deliberately narrow: only the keys WE set, because only for those
+     * can we vouch for the provenance of the value. Tags the Sentry SDK
+     * adds (installerStore, isSideLoaded, ...) keep going through
+     * [redactString] — they cost nothing to scrub and we do not own them.
+     */
+    private val appControlledTagKeys = setOf("surface", "os.family", "app.version")
+
+    /**
      * Mutates an outgoing [SentryEvent] in place, scrubbing every
      * PII surface we know about. Returns the same reference for
      * chaining; never returns null (we never drop events here —
@@ -197,6 +219,7 @@ object CrashReporter {
         event.request = null
         // Scrub tags + extras.
         event.tags?.keys?.toList()?.forEach { k ->
+            if (k in appControlledTagKeys) return@forEach
             event.tags?.get(k)?.let { v -> event.setTag(k, redactString(v)) }
         }
         event.extras?.keys?.toList()?.forEach { k ->
@@ -213,12 +236,32 @@ object CrashReporter {
         // but doesn't carry user data.
     }
 
+    /**
+     * Visible to unit tests. The redaction pipeline is the only thing
+     * between a crash report and the network, and it had NO test at all
+     * until the app.version defect above — see CrashReporterRedactionTest.
+     */
+    internal fun redactStringForTest(s: String): String = redactString(s)
+
+    /** Visible to unit tests — see [redactStringForTest]. */
+    internal fun isAppControlledTagForTest(key: String): Boolean = key in appControlledTagKeys
+
     private fun redactString(s: String): String {
         if (s.length < 7) return s
         var out = s
         out = reAPIKey.replace(out, "<redacted-token>")
         out = reIPv6Global.replace(out, "<redacted-ipv6>")
-        out = reIPv4.replace(out) { mr -> if (isPrivateIPv4(mr.value)) mr.value else "<redacted-ipv4>" }
+        // BuildConfig.VERSION_NAME has the shape of a dotted quad and is
+        // not an address. It also turns up in free text (log lines, a
+        // "could not migrate from X" message), not only in the app.version
+        // tag, so the exemption belongs here and not just at the tag loop.
+        out = reIPv4.replace(out) { mr ->
+            if (isPrivateIPv4(mr.value) || mr.value == BuildConfig.VERSION_NAME) {
+                mr.value
+            } else {
+                "<redacted-ipv4>"
+            }
+        }
         out = reSSIDKv.replace(out) { mr -> "${mr.groupValues[1]}<redacted-ssid>" }
         out = redactPath(out)
         return out

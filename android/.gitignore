@@ -8,6 +8,12 @@ local.properties
 # Kotlin
 captures/
 
+# AGP native build scratch dir. Created per module by any local
+# Gradle run that configures a CMake/ndk-build target (lint pulls
+# openvpn-lib's native build in, so even `lintDebug` makes one).
+# Hundreds of MB of generated ninja/compile_commands output.
+.cxx/
+
 # NDK / strongSwan prerequisite build outputs
 .build-cache/
 
