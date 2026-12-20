@@ -99,6 +99,39 @@ android {
                 cppFlags += "-std=c++23"
                 arguments += "-DANDROID_STL=c++_static"
 
+                // 16 KB page alignment. Play requires it from 2027-02-01
+                // for apps targeting API 35+; measured on the v1.1.5.131
+                // AAB, every library from this module shipped at 4 KB
+                // (0x1000) while the strongSwan ones were already at
+                // 0x4000 -- upstream strongSwan sets the ndk-build
+                // spelling of this switch, APP_SUPPORT_FLEXIBLE_PAGE_SIZES,
+                // in its own Application.mk.
+                //
+                // This is the NDK's own knob rather than hand-written
+                // linker flags. Verified in the installed NDK's
+                // build/cmake/android-legacy.toolchain.cmake -- which is
+                // the DEFAULT toolchain file on r27, android.toolchain.cmake
+                // falls through to it unless ANDROID_USE_LEGACY_TOOLCHAIN_FILE
+                // says otherwise:
+                //
+                //   if(ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES)
+                //     list(APPEND ANDROID_COMPILER_FLAGS -D__BIONIC_NO_PAGE_SIZE_MACRO)
+                //     if(ANDROID_ABI STREQUAL arm64-v8a OR ANDROID_ABI STREQUAL x86_64)
+                //       list(APPEND ANDROID_LINKER_FLAGS -Wl,-z,max-page-size=16384)
+                //     endif()
+                //   endif()
+                //
+                // 32-bit is deliberately untouched: the NDK gates the
+                // linker flag on the 64-bit ABIs only, which matches
+                // Google's requirement.
+                //
+                // The switch also undefines the PAGE_SIZE macro. The only
+                // user of it in this tree is OpenSSL's mem_sec.c, which
+                // guards it (`#ifndef PAGE_SIZE` / `#define PAGE_SIZE 4096`)
+                // and separately reads the real value via
+                // sysconf(_SC_PAGE_SIZE) at runtime, so nothing breaks.
+                arguments += "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+
                 // NDK 27's bionic libc declares basename/dirname/daemon/
                 // gettimeofday/strsep in its sysroot headers; openvpn's own
                 // src/compat/compat.h redeclares them with incompatible

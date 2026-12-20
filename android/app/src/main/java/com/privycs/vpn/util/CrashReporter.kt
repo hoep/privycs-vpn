@@ -3,7 +3,6 @@ package com.privycs.vpn.util
 import android.content.Context
 import android.content.SharedPreferences
 import com.privycs.vpn.BuildConfig
-import io.sentry.Hub
 import io.sentry.NoOpHub
 import io.sentry.Sentry
 import io.sentry.SentryEvent
@@ -77,7 +76,17 @@ object CrashReporter {
                 // User just toggled off — explicitly clear the global
                 // hub so any queued events are dropped before
                 // any next CaptureException attempts re-resolve.
-                Sentry.setCurrentHub(NoOpHub.getInstance() as Hub)
+                // No cast here. NoOpHub implements IHub, NOT the Hub
+                // class, and setCurrentHub takes IHub -- verified with
+                // javap against the sentry jar. `as Hub` was a cast that
+                // could never succeed, so this line threw
+                // ClassCastException every time someone switched
+                // diagnostics back OFF after having them on. Pre-existing
+                // since the feature shipped, not introduced by the 7.22.6
+                // bump: NoOpHub implemented only IHub at 7.14.0 too
+                // (checked against that jar as well). Kotlin had been
+                // warning "This cast can never succeed" the whole time.
+                Sentry.setCurrentHub(NoOpHub.getInstance())
                 initialised.set(false)
             }
             return
