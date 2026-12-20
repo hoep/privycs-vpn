@@ -196,7 +196,17 @@ dependencies {
     // outgoing events go through the beforeSend hook in
     // util/CrashReporter.kt that strips SSIDs, API keys, public IPs
     // and user-path segments.
-    implementation("io.sentry:sentry-android:7.14.0")
+    //
+    // 7.22.6 since v1.1.5.133, up from 7.14.0. Not a feature bump: Sentry
+    // ships prebuilt native libraries we do not compile, and at 7.14.0 both
+    // of them were 4 KB-aligned, which Play stops accepting on 2027-02-01
+    // for apps targeting API 35+. Verified by downloading the artefacts and
+    // reading the ELF headers rather than trusting the changelog --
+    // sentry-android-ndk 7.14.0 gives 0x1000 for libsentry.so and
+    // libsentry-android.so, 7.22.6 gives 0x4000 for both. Staying inside
+    // 7.x keeps it a patch-level move; 8.x is a major with its own
+    // migration and buys nothing here.
+    implementation("io.sentry:sentry-android:7.22.6")
 
     // Compose BOM
     // 2024.02.00 (Compose UI 1.6.0) had a Samsung-specific crash in

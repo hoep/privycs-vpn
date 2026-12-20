@@ -15,7 +15,10 @@
 # coexists in the same jniLibs/<abi>/ folder.
 #
 # Files patched (all under android/vendor/amneziawg-android/tunnel):
-#   - build.gradle.kts                                     (CMake targets list)
+#   - build.gradle.kts                                     (CMake targets list,
+#                                                           SDK levels, AGP
+#                                                           plugin id, 16 KB
+#                                                           page alignment)
 #   - tools/CMakeLists.txt                                 (add_executable / add_custom_target names)
 #   - tools/libwg-go/Makefile                              (output filename + -soname)
 #   - src/main/java/org/amnezia/awg/backend/GoBackend.java (loadSharedLibrary arg)
@@ -143,6 +146,46 @@ patch_sdk_levels() {
     echo "  tunnel/build.gradle.kts: patched (compileSdk/minSdk/ndkVersion/buildToolsVersion)"
 }
 
+# Google Play requires 16 KB-aligned native libraries from 2027-02-01 for
+# apps targeting API 35+. Measured on the v1.1.5.131 AAB, all three AWG
+# libraries shipped at 4 KB (0x1000): libwg-awg.so, libwg-quick-awg.so and
+# libwg-go-awg.so.
+#
+# The knob is the NDK's own, not hand-rolled linker flags. With NDK r27 the
+# default CMake toolchain file is android-legacy.toolchain.cmake, which does
+# this (verified in the installed NDK, build/cmake/android-legacy.toolchain.cmake):
+#
+#     if(ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES)
+#       list(APPEND ANDROID_COMPILER_FLAGS -D__BIONIC_NO_PAGE_SIZE_MACRO)
+#       if(ANDROID_ABI STREQUAL arm64-v8a OR ANDROID_ABI STREQUAL x86_64)
+#         list(APPEND ANDROID_LINKER_FLAGS -Wl,-z,max-page-size=16384)
+#       endif()
+#     endif()
+#
+# and later folds ANDROID_LINKER_FLAGS into CMAKE_SHARED_LINKER_FLAGS. That
+# matters twice here: it aligns the two C targets directly, AND it reaches
+# the Go library, because tools/CMakeLists.txt hands the Go build
+# "LDFLAGS=${CMAKE_SHARED_LINKER_FLAGS}", which libwg-go/Makefile forwards
+# into CGO_LDFLAGS. One argument covers all three.
+#
+# 32-bit is untouched by design: the NDK gates the linker flag on arm64-v8a
+# and x86_64 only, matching Google's requirement, which concerns 64-bit
+# devices.
+#
+# This is also exactly how strongSwan is already compliant -- upstream sets
+# APP_SUPPORT_FLEXIBLE_PAGE_SIZES := true in its Application.mk, which is
+# the ndk-build spelling of the same switch.
+patch_page_sizes() {
+    local f="${AWG_DIR}/build.gradle.kts"
+    if grep -q 'ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES' "$f"; then
+        echo "  tunnel/build.gradle.kts 16 KB pages: already patched"
+        return
+    fi
+    sed -i '/-DGRADLE_USER_HOME=/a\
+                    arguments("-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")' "$f"
+    echo "  tunnel/build.gradle.kts: patched (16 KB page alignment)"
+}
+
 # Apply ---------------------------------------------------------------------
 
 echo "Patching amneziawg-android tunnel module for coexistence with"
@@ -154,5 +197,6 @@ patch_libwg_go_makefile
 patch_gobackend_loader
 patch_plugins_block
 patch_sdk_levels
+patch_page_sizes
 
 echo "Done. Vanilla WG and AmneziaWG can now coexist in the merged APK."
