@@ -19,6 +19,12 @@ permissions:
 env:
   NDK_VERSION: "27.3.13750724"
   OPENSSL_VERSION: "3.5.6"
+  # Play publishing credential. Deliberately mapped at WORKFLOW level, not
+  # on the step that uses it: a step's own `env:` is not dependably visible
+  # to that same step's `if:`, and the whole point here is to branch on
+  # whether the secret exists. Empty when the secret is unset, which is the
+  # dormant state the publish step checks for.
+  PLAY_SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
 
 jobs:
   check-changes:
@@ -316,6 +322,94 @@ jobs:
             echo "No AAB/APK artifacts found to upload"; exit 1
           fi
           gh release upload "$TAG" "${files[@]}" --repo "$REPO" --clobber
+
+      # ---------------------------------------------------------------
+      # Google Play production upload.
+      #
+      # Why this exists: until this step, publishing to Play was manual,
+      # and it silently stopped happening. A Bugsink report on 2026-12-19
+      # showed a Pixel running 1.1.5.112 — six versionCodes behind — hitting
+      # a crash that was fixed in 1.1.5.118 back in August. The build was on
+      # the GitHub Release the whole time; nobody carried it to Play. A
+      # manual step that is the ONLY route to users is a step that
+      # eventually gets skipped.
+      #
+      # Gates, in order:
+      #   - only on a real tag push (not workflow_dispatch, not a branch),
+      #   - only when the service-account secret exists, so the repo stays
+      #     buildable for anyone without Play credentials (same dormant
+      #     pattern as the macOS APPLE_* codesigning secrets),
+      #   - only for a final tag — a prerelease tag (v1.2.3-rc1) is built
+      #     and attached to the GitHub Release but never published.
+      # The unit tests ran earlier in THIS job, so a failing test fails the
+      # job before this step is reached. That is the quality gate; there is
+      # deliberately no second manual one, because a manual gate is the
+      # thing that broke.
+      #
+      # Not passed, on purpose:
+      #   - debugSymbols: app/build.gradle.kts sets ndk.debugSymbolLevel =
+      #     "FULL", which bundles native symbols INTO the AAB. Play reads
+      #     them from there; handing it a separate archive would be
+      #     redundant at best.
+      #   - whatsNewDirectory: Play caps release notes at 500 characters
+      #     per locale and we have no such files. docs/android-client.md
+      #     carries the long-form changelog and is far over that limit, so
+      #     release notes stay a Console-side edit for now.
+      #
+      # SETUP (one-off, in the Play Console + Google Cloud):
+      #   1. Create a service account, grant it "Release manager" (or at
+      #      minimum release-to-production) on THIS app only.
+      #   2. Put its JSON key in the repo secret PLAY_SERVICE_ACCOUNT_JSON.
+      #   Nothing else changes: the app already exists on Play and is
+      #   enrolled in Play App Signing, and CI already signs the bundle
+      #   with the upload key from ANDROID_KEYSTORE_B64. The very first
+      #   upload of an app cannot be done over the API, but that happened
+      #   long ago.
+      #
+      # KNOWN WRINKLE: Play rejects a versionCode it has already seen. So
+      # RE-RUNNING a tag's workflow after a successful publish turns this
+      # step (and the job) red, even though nothing is wrong. Read a red
+      # Android Release on a re-run here before assuming a real failure.
+      - name: Locate R8 mapping file
+        id: mapping
+        if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-') && env.PLAY_SA != ''
+        run: |
+          set -euo pipefail
+          # isMinifyEnabled = true for release, so this should exist. Pass
+          # an empty string rather than a bogus path if it does not — the
+          # action treats an empty input as absent, and a missing mapping
+          # must not fail a release that is otherwise fine.
+          MAP="app/build/outputs/mapping/release/mapping.txt"
+          if [ -f "$MAP" ]; then
+            echo "path=android/$MAP" >> "$GITHUB_OUTPUT"
+          else
+            echo "No R8 mapping at $MAP — publishing without it (crash reports from Play will stay obfuscated)."
+            echo "path=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish AAB to Google Play (production)
+        if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-') && env.PLAY_SA != ''
+        # Pinned to the v1.1.5 commit. This action receives the Play
+        # publishing credential, so it is the one third-party step here
+        # where a moving tag would be a real supply-chain hole.
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.privycs.vpn
+          # NOTE: paths for `uses:` steps are relative to the REPO ROOT,
+          # not to this job's working-directory (android/). The `run:`
+          # steps above deliberately omit the prefix; this one needs it.
+          # Getting that backwards made the release globs match nothing in
+          # v1.1.5.100.
+          releaseFile: android/app/build/outputs/bundle/release/privycs-vpn-${{ steps.version.outputs.version }}.aab
+          mappingFile: ${{ steps.mapping.outputs.path }}
+          track: production
+          status: completed
+
+      - name: Note when Play publishing is dormant
+        if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-') && env.PLAY_SA == ''
+        run: |
+          echo "::warning title=Play upload skipped::PLAY_SERVICE_ACCOUNT_JSON is not set, so this build was NOT published to Google Play. The AAB is on the GitHub Release and has to be uploaded to the Play Console by hand."
 
   # Debug APK build — parallel to build-aab when build_apks=true.
   # Conditional: only runs when the user opted into APK builds (via
