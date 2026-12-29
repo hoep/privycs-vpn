@@ -884,7 +884,16 @@
     "ipv6_leak_helper_error": "Falló la protección contra fugas de IPv6: {detail}. El tráfico IPv6 podría omitir la VPN.",
     "ipv6_leak_legacy": "{detail}"
   },
+  "certificates": {
+    "expiring": "El certificado caduca el {date}. Importa un perfil nuevo antes de esa fecha.",
+    "expired": "El certificado caducó el {date}. Importa un perfil nuevo para volver a conectarte.",
+    "auth_failed": "No se pudo renovar el certificado (caducidad: {date}): el gateway rechazó la clave API. Revísala en Ajustes.",
+    "access_denied": "No se pudo renovar el certificado (caducidad: {date}): el gateway denegó el acceso. Consulta a tu administrador.",
+    "not_found": "No se pudo renovar el certificado (caducidad: {date}): este dispositivo ya no existe en el gateway. Consulta a tu administrador.",
+    "dismiss": "Ocultar"
+  },
   "errors": {
+    "certificate_expired": "El certificado caducó el {date}. Se necesita un perfil nuevo.",
     "ppk_helper_outdated": "La protección post-cuántica (PPK) necesita un servicio auxiliar más reciente que el que está en ejecución. Reinícialo con: sudo systemctl restart privycs-vpn-helper",
     "ppk_profile_invalid": "La clave post-cuántica (PPK) de este perfil está incompleta o es inválida: vuelve a importar el perfil desde tu gateway.",
     "ppk_requires_macos": "Esta interfaz exige protección post-cuántica (PPK), que requiere macOS 15 o posterior.",

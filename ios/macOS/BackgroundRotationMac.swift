@@ -15,5 +15,6 @@ enum BackgroundRotation {
     static func register() {}
     static func schedule(at date: Date) {}
     static func cancel() {}
+    static func scheduleCertRenewal() {}
 }
 #endif

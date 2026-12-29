@@ -43,6 +43,11 @@ class TvActivity : ComponentActivity() {
         super.attachBaseContext(AppLocale.wrap(newBase))
     }
 
+    override fun onStart() {
+        super.onStart()
+        com.privycs.vpn.PrivycsApp.instance.checkCertificates()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 

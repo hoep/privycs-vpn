@@ -30,6 +30,8 @@ import kotlinx.coroutines.launch
 class PrivycsVpnService : VpnService() {
 
     companion object {
+        /** The user waits for the connect meanwhile. */
+        private const val CERT_RENEW_TIMEOUT_MS = 8_000L
         private const val TAG = "PrivycsVpnService"
 
         const val ACTION_CONNECT = "com.privycs.vpn.CONNECT"
@@ -1602,6 +1604,7 @@ class PrivycsVpnService : VpnService() {
                     try {
                         PrivycsLogger.i(TAG, "handleConnect: try $label")
                         currentProtocol = proto
+                        attemptContent = withValidCertificate(connectionId, attemptConfigId, proto, attemptContent)
                         when (proto) {
                             VpnProtocol.WIREGUARD -> connectWireGuard(attemptContent, awg = false)
                             VpnProtocol.AMNEZIAWG -> connectWireGuard(attemptContent, awg = true)
@@ -1656,7 +1659,9 @@ class PrivycsVpnService : VpnService() {
                         // Adaptive engine stats (P4): this protocol failed here.
                         com.privycs.vpn.engine.EngineShadow.recordOutcome(proto, success = false)
                         triedIds.add(attemptConfigId)
-                        lastError = e
+                        // The date explains more than a later attempt's timeout.
+                        if (lastError !is CertificateExpiredException) lastError = e
+                        if (e !is CertificateExpiredException) renewCertificateAfterFailure(connectionId)
                         // Each failed attempt may have left native
                         // state behind (half-up GoBackend, dangling
                         // strongSwan SA, OpenVPN subprocess). Tear
@@ -2183,6 +2188,35 @@ class PrivycsVpnService : VpnService() {
         return lines.joinToString("\n")
     }
 
+    /** The message is translated and complete; the UI shows it as it is. */
+    private class CertificateExpiredException(message: String) : Exception(message)
+
+    /**
+     * A server refuses a client certificate that has ended without an answer,
+     * which looks like a timeout. So look first: renew it, or say so.
+     */
+    private suspend fun withValidCertificate(
+        connectionId: String, configId: String, protocol: VpnProtocol, content: String,
+    ): String {
+        val app = PrivycsApp.instance
+        val expiredAt = app.certRenewer.expiredSince(protocol, content) ?: return content
+        kotlinx.coroutines.withTimeoutOrNull(CERT_RENEW_TIMEOUT_MS) {
+            app.certRenewer.check(connectionId, force = true)
+        }
+        val renewed = app.connectionRepository.getById(connectionId)
+            ?.protocols?.firstOrNull { it.id == configId }?.configContent
+        if (renewed != null && app.certRenewer.expiredSince(protocol, renewed) == null) return renewed
+        throw CertificateExpiredException(
+            getString(R.string.vpn_error_certificate_expired, com.privycs.vpn.ui.components.certDate(expiredAt)),
+        )
+    }
+
+    /** Does nothing unless a certificate of the connection is due. */
+    private fun renewCertificateAfterFailure(connectionId: String) {
+        val app = PrivycsApp.instance
+        app.appScope.launch { app.certRenewer.check(connectionId, force = true) }
+    }
+
     private suspend fun connectOpenVpn(configContent: String) {
         // OpenVPN is owned by ics-openvpn's OpenVPNService which runs in the
         // :openvpn process and calls VpnService.Builder() internally. Our
@@ -2193,6 +2227,7 @@ class PrivycsVpnService : VpnService() {
         // through.
         val tunnel = OpenVpnTunnel(applicationContext)
         openVpnTunnel = tunnel
+        var cameUp = false
 
         // Mirror IPSec: forward live state transitions into VpnServiceManager
         // so the UI reflects CONNECTING / CONNECTED / DISCONNECTED without
@@ -2202,6 +2237,10 @@ class PrivycsVpnService : VpnService() {
         val manager = VpnServiceManager.getInstance(this@PrivycsVpnService)
         tunnel.onStateChanged = { s ->
             val connected = s == OpenVpnTunnel.State.CONNECTED
+            if (connected) cameUp = true
+            if (!cameUp && (s == OpenVpnTunnel.State.FAILED || s == OpenVpnTunnel.State.DISCONNECTED)) {
+                renewCertificateAfterFailure(currentConnectionId)
+            }
             manager.updateStatus(tunnel.getStatus(currentConnectionName, currentConnectionId))
             when (s) {
                 OpenVpnTunnel.State.CONNECTING -> updateNotification(getString(R.string.vpn_notification_connecting_protocol, currentConnectionName, "OpenVPN"))
@@ -2286,12 +2325,15 @@ class PrivycsVpnService : VpnService() {
         // holds the TUN.
         val tunnel = IpSecTunnel(applicationContext)
         ipSecTunnel = tunnel
+        var cameUp = false
 
         // Forward strongSwan's live state transitions into our VpnStatus so
         // the UI reflects CONNECTING/CONNECTED/DISCONNECTED without polling.
         val manager = VpnServiceManager.getInstance(this@PrivycsVpnService)
         tunnel.onStateChanged = { s ->
             val connected = s == IpSecTunnel.State.CONNECTED
+            if (connected) cameUp = true
+            if (!cameUp && s == IpSecTunnel.State.DISCONNECTED) renewCertificateAfterFailure(currentConnectionId)
             manager.updateStatus(tunnel.getStatus(currentConnectionName, currentConnectionId))
             when (s) {
                 IpSecTunnel.State.CONNECTING -> updateNotification(getString(R.string.vpn_notification_connecting_protocol, currentConnectionName, "IPSec"))

@@ -499,6 +499,7 @@ func (i *IPSecProtocol) configureFromSSwan(cfg []byte) error {
 
 	// Save the raw .sswan for reference (encrypted-at-rest v1.0.0)
 	sswanPath := filepath.Join(appDataDir(), i.connName+".sswan")
+	rememberInstalledCert(i.connName, sswanPath)
 	EncryptedWriteFile(sswanPath, cfg, 0600)
 
 	// Extract and save PKCS#12 bundle if present (encrypted-at-rest v1.0.0)

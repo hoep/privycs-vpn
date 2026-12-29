@@ -317,6 +317,27 @@ class ConnectionRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Swap the profile text of one config and nothing else. Returns false, with
+     * the old text still in place, when it is no longer [expected] (edited or
+     * re-imported meanwhile) or could not be written.
+     */
+    fun replaceConfigContent(connectionId: String, configId: String, expected: String, content: String): Boolean {
+        val conn = getById(connectionId) ?: return false
+        val idx = conn.protocols.indexOfFirst { it.id == configId }
+        val old = conn.protocols.getOrNull(idx) ?: return false
+        if (old.configContent != expected) return false
+        conn.protocols[idx] = old.copy(configContent = content)
+        try {
+            writeRegistryFile(json.encodeToString(ConnectionRegistry.serializer(), _registry.value))
+        } catch (e: Exception) {
+            conn.protocols[idx] = old
+            return false
+        }
+        _registry.value = _registry.value.copy(rev = _registry.value.rev + 1)
+        return true
+    }
+
     /** Rename a specific ProtocolConfig — sets its user-editable nickname. */
     fun renameConfig(connectionId: String, configId: String, nickname: String): Boolean {
         val conn = getById(connectionId) ?: return false
@@ -435,6 +456,7 @@ class ConnectionRepository(private val context: Context) {
      * would be undecryptable and load() would fall back to an empty
      * registry, silently losing every connection and private key.
      */
+    @Synchronized // the certificate renewal saves from a background thread
     private fun writeRegistryFile(jsonText: String) {
         file.parentFile?.mkdirs()
         val blob = com.privycs.vpn.util.SecretCrypto.encrypt(jsonText)

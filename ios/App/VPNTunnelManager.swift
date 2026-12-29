@@ -169,11 +169,12 @@ final class VPNTunnelManager: ObservableObject {
         self.pendingRules = rules
 
         var lastError: Error?
-        for (idx, config) in candidates.enumerated() {
-            activeProtocol = config.protocol
-            isPTPTunnel = config.protocol != .ipsec
+        for (idx, candidate) in candidates.enumerated() {
+            activeProtocol = candidate.protocol
+            isPTPTunnel = candidate.protocol != .ipsec
             let isLast = idx == candidates.count - 1
             do {
+                let config = try await CertRenewal.usable(candidate, connectionID: connection.id)
                 let conn: NEVPNConnection = config.protocol == .ipsec
                     ? try await connectViaIKEv2(connection: connection, config: config).connection
                     : try await connectViaPTP(connection: connection, config: config).connection
@@ -202,15 +203,16 @@ final class VPNTunnelManager: ObservableObject {
                 }
                 PrivycsLog.log("connect: \(config.protocol.rawValue) did not establish — failing over")
                 onConnectFailure?(config.protocol)
-                lastError = VPNError.tunnelDidNotEstablish(config.protocol)
+                // The date explains more than a later attempt's timeout.
+                if !(lastError is CertRenewal.Expired) { lastError = VPNError.tunnelDidNotEstablish(config.protocol) }
                 // Mid-loop teardown: skip the XPC manager reload — the next
                 // candidate reloads preferences itself, and a successful connect
                 // reloads once. (Reduces the redundant per-candidate reload.)
                 await stopTunnelSessions(reload: false)
             } catch {
-                PrivycsLog.log("connect: \(config.protocol.rawValue) start error: \(error.localizedDescription)")
-                onConnectFailure?(config.protocol)
-                lastError = error
+                PrivycsLog.log("connect: \(candidate.protocol.rawValue) start error: \(error.localizedDescription)")
+                onConnectFailure?(candidate.protocol)
+                if !(lastError is CertRenewal.Expired) { lastError = error }
                 if !isLast { await stopTunnelSessions(reload: false) }
             }
         }

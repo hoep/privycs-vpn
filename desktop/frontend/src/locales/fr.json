@@ -192,7 +192,16 @@
     "ipv6_leak_helper_error": "La protection contre les fuites IPv6 a échoué : {detail}. Le trafic IPv6 peut contourner le VPN.",
     "ipv6_leak_legacy": "{detail}"
   },
+  "certificates": {
+    "expiring": "Le certificat expire le {date}. Importez un nouveau profil avant cette date.",
+    "expired": "Le certificat a expiré le {date}. Importez un nouveau profil pour vous reconnecter.",
+    "auth_failed": "Le certificat (expiration : {date}) n’a pas pu être renouvelé : la passerelle a refusé la clé API. Vérifiez-la dans les réglages.",
+    "access_denied": "Le certificat (expiration : {date}) n’a pas pu être renouvelé : la passerelle a refusé l’accès. Contactez votre administrateur.",
+    "not_found": "Le certificat (expiration : {date}) n’a pas pu être renouvelé : cet appareil n’existe plus sur la passerelle. Contactez votre administrateur.",
+    "dismiss": "Masquer"
+  },
   "errors": {
+    "certificate_expired": "Le certificat a expiré le {date}. Un nouveau profil est nécessaire.",
     "ppk_helper_outdated": "La protection post-quantique (PPK) exige un service d'assistance plus récent que celui en cours d'exécution. Redémarrez-le avec : sudo systemctl restart privycs-vpn-helper",
     "ppk_profile_invalid": "La clé post-quantique (PPK) de ce profil est incomplète ou invalide — réimportez le profil depuis votre passerelle.",
     "ppk_requires_macos": "Cette interface exige une protection post-quantique (PPK), qui nécessite macOS 15 ou plus récent.",

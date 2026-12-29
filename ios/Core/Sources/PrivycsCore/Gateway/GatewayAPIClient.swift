@@ -39,13 +39,17 @@ public actor GatewayAPIClient {
     /// the proven Android GatewayApiClient.fetchConfig + buildWireGuardConf
     /// / extractOpenVpnConfig logic 1:1.
     public func fetchConfig(entry: RemoteConfigEntry) async throws -> String {
-        let proto = entry.protocolRaw
+        try await fetchConfig(protocolRaw: entry.protocolRaw, configID: entry.configID)
+    }
+
+    /// Same, for a config known only by protocol and id (certificate renewal).
+    public func fetchConfig(protocolRaw proto: String, configID: Int) async throws -> String {
         // IPSec: request the Android .sswan JSON (default ios format is a
         // .mobileconfig signed plist our importer can't parse). Returned
         // verbatim — SswanProfile.parse consumes it.
         let path = proto == "ipsec"
-            ? "/api/v1/connect/my-configs/ipsec-\(entry.configID)?format=sswan"
-            : "/api/v1/connect/my-configs/\(proto)-\(entry.configID)"
+            ? "/api/v1/connect/my-configs/ipsec-\(configID)?format=sswan"
+            : "/api/v1/connect/my-configs/\(proto)-\(configID)"
         let (data, resp) = try await request(path: path, method: "GET", body: nil)
         try ensureSuccess(response: resp, data: data)
 

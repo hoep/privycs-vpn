@@ -120,6 +120,7 @@ targets:
           - processing
         BGTaskSchedulerPermittedIdentifiers:
           - com.privycs.vpn.poolrotate
+          - com.privycs.vpn.certrenew
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown

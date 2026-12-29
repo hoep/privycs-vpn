@@ -23,6 +23,13 @@ function friendlyError(e: any, fallback: string): string {
     if (msg.includes(key)) return i18n.global.t(`errors.${key}`)
   }
 
+  // "certificate_expired:YYYY-MM-DD" — the client certificate has ended.
+  const ended = msg.match(/certificate_expired:(\d{4})-(\d{2})-(\d{2})/)
+  if (ended) {
+    const date = new Date(+ended[1], +ended[2] - 1, +ended[3])
+    return i18n.global.t('errors.certificate_expired', { date: date.toLocaleDateString(i18n.global.locale.value) })
+  }
+
   // Auth / certificate failures — most common real-world failure mode.
   // OpenVPN emits "AUTH_FAILED" or "TLS Error", WireGuard "unknown peer",
   // strongSwan "authentication failed".

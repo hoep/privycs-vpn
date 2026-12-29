@@ -1,3 +1,23 @@
+v1.1.5.134 — NEW: certificates renew themselves. FIXED: constant socket rebinds.
+
+OpenVPN and IPSec profiles pulled from a Privycs gateway (0.9.6.144+) now fetch
+their renewed certificate, from 30 days before the end. This has only been
+tested in automated tests, NOT ON A DEVICE YET.
+
+WHAT TO TEST
+1) Renew a certificate on the gateway while connected, then reopen the app. The
+   connection must stay up. The log says "renewed; used from the next connect".
+2) Disconnect, connect again. Name, MTU, DNS and PPK must be unchanged and the
+   server must see the new certificate. Repeat using the VPN switch in the
+   system settings and with on-demand.
+3) Import an already expired profile by hand and connect: the message must give
+   the date, not a timeout.
+4) Wrong API key: a notice appears, the profile must still be there.
+5) WireGuard on mobile data: the log should mostly say "Network path unchanged"
+   instead of a rebind every 3 seconds. Then switch Wi-Fi <-> mobile data and
+   back, and try airplane mode: traffic must resume promptly every time.
+Apple TV: only point 5 applies (Wi-Fi/Ethernet changes, wake from sleep).
+
 v1.1.5.127 — NEW: post-quantum protection (PPK) for IPSec now actually works.
 
 If your gateway has an IPSec interface marked quantum-safe (pq_safe), it issues

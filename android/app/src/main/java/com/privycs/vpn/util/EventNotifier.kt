@@ -47,6 +47,7 @@ object EventNotifier {
     private const val ID_STATUS = 1002
     private const val ID_DIAGNOSTICS = 1003
     private const val ID_TUNNEL_DEGRADED = 1004
+    private const val ID_CERTIFICATE = 1005
 
     // NOTE: Android locks a channel's importance to user control
     // after first creation — these levels only apply to fresh
@@ -196,6 +197,30 @@ object EventNotifier {
     )
 
     fun tunnelDegradedCleared(ctx: Context) = cancel(ctx, ID_TUNNEL_DEGRADED)
+
+    /**
+     * Certificates that need the user. Told once per change: a notification the
+     * user has swiped away must not return with every app start.
+     */
+    fun certificates(ctx: Context, notices: List<com.privycs.vpn.certs.CertRenewer.Notice>) {
+        val prefs = ctx.getSharedPreferences("cert_renewal", Context.MODE_PRIVATE)
+        val current = notices.map { "${it.kind}|${it.name}|${it.protocol}|${it.expiresAt}" }.toSet()
+        val told = prefs.getStringSet("told", emptySet()).orEmpty()
+        if (current == told) return
+        if (notices.isEmpty()) cancel(ctx, ID_CERTIFICATE)
+        if ((current - told).isNotEmpty()) {
+            post(
+                ctx,
+                ID_CERTIFICATE,
+                CHANNEL_SECURITY,
+                ctx.getString(R.string.cert_notice_title),
+                notices.joinToString("\n") {
+                    "${it.name} (${it.protocol.label}): ${com.privycs.vpn.ui.components.certNoticeText(ctx, it)}"
+                },
+            )
+        }
+        prefs.edit().putStringSet("told", current).apply()
+    }
 
     // ---- diagnostics (opt-in via system channel) ----
     fun diagnostics(ctx: Context, text: String) = post(

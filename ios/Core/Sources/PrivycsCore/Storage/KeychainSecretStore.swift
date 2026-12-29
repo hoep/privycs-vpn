@@ -49,6 +49,14 @@ public actor KeychainSecretStore {
         return String(data: data, encoding: .utf8)
     }
 
+    /// Replaces a value only if it is still `expected`. The old value stays in
+    /// place when this returns false or throws.
+    public func replace(_ expected: String, with value: String, for key: String) throws -> Bool {
+        guard try get(key) == expected else { return false }
+        try set(value, for: key)
+        return true
+    }
+
     /// Löscht einen Eintrag. Kein Error wenn nicht existiert.
     public func delete(_ key: String) throws {
         let query = baseQuery(for: key)

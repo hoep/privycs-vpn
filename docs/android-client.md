@@ -428,6 +428,17 @@ The app uses Google Play Services' Code Scanner — a Google-signed scanner UI r
 
 Generate a QR code on your gateway (**Downloads → WireGuard Config → Show QR**) and scan it from the Android app's **Add Connection → Scan QR Code** flow. The config is imported and ready to connect in under 10 seconds.
 
+### Certificate Renewal
+
+OpenVPN and IPSec profiles contain a client certificate with an end date. The gateway issues a new one 30 days before that date, and the app fetches it by itself:
+
+- **Automatic renewal** — a Pro feature, for profiles that were pulled from your Privycs gateway. The gateway URL and API key must be set in Settings. The app asks at most once a day (when it is opened and in the background), and again when a connection fails while the certificate is due.
+- **Only the certificate and its key are replaced.** Name, MTU, DNS, post-quantum key and all other settings stay as they are. If anything about the new profile is wrong, the old one stays.
+- **A running connection is not interrupted.** The new certificate is used from the next connect.
+- **Warning in time** — for everyone: from 7 days before the end the app shows the date, for example for profiles imported by hand. After the end it says so when you connect, instead of reporting a timeout. The warning also appears as a notification.
+
+WireGuard and AmneziaWG have no certificates and are not affected.
+
 ### Encrypted Local Backup
 
 Export all connections and settings into a single encrypted file for backup or migration between devices. Configure under **Settings → Backup & Restore**.
@@ -620,6 +631,7 @@ The Android Client shares its version-space with the Desktop Client. Tags `v0.9.
 
 Recent Android-client releases:
 
+- **v1.1.5.134** — **The app now fetches renewed certificates by itself.** OpenVPN and IPSec profiles contain a certificate with an end date; once it has passed, the server silently refuses the connection. The gateway renews certificates 30 days ahead, but until now you had to import the new profile yourself. For profiles pulled from your Privycs gateway the app now does this on its own (a Pro feature; gateway version 0.9.6.144 or newer). Only the certificate and its key are replaced, all your settings stay, and a running connection is not interrupted: the new certificate is used from the next connect. If the gateway cannot be reached or refuses, the old profile stays and the app tells you why. **For everyone:** the app warns 7 days before a certificate ends, and an expired one is now reported with its date instead of a timeout. **Also fixed:** when a profile from the gateway could not be read, parts of it could end up in the app's own log. The log now only says where reading failed.
 - **v1.1.5.133** — **Rebuilt for Android's 16 KB memory pages, and fixed a crash when switching diagnostics off.** Newer Android devices use a larger memory page size, and from 1 February 2027 Google only accepts apps whose built-in components are built for it. Eleven of ours were not: the OpenVPN components, the AmneziaWG components and the crash-reporting component. All of them are now, so the app keeps working on current and future devices and keeps receiving updates past that date. There is nothing to notice in use — same features, same behaviour. **Separately, a real bug: turning "Anonymous diagnostics" back off after having it on crashed the app.** The code that shut the reporting down used a conversion that could never work, so it failed every single time. It had been that way since the feature was introduced. Turning it off now simply turns it off.
 - **v1.1.5.132** — **The app now targets Android 16.** Google requires every app submitted to the Play Store since 31 August 2026 to be built against Android 16; the grace period ended on 1 November. We were built against Android 15, which is the third and last reason recent versions did not arrive in the store. Three things change when an app declares Android 16, and all three were already in order here: the app draws behind the status and navigation bars (it already did), the system's own back gesture is used (we never replaced it), and layout restrictions on large screens no longer apply (we never set any). **So there is nothing new to see and nothing to re-enter** — this is a formality Google requires, carried out and verified.
 - **v1.1.5.131** — **Updated the in-app purchase library to the current version.** Google requires apps uploaded to the Play Store to use version 8 or newer of its billing library; the deadline for the version we were on passed on 31 August 2026 and the grace period on 1 November. Play refuses a build that uses the old one, which is the reason recent versions stopped arriving in the store. We have gone to the current version 9.2.1 rather than the demanded minimum, so this does not need repeating in eight months. **Nothing about the Pro purchase changes** — same one-time purchase, same price, same restore behaviour, and an existing purchase is unaffected. One improvement falls out of it: if the store cannot supply the product details, the app now records that explicitly instead of silently showing no price.

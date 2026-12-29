@@ -744,4 +744,11 @@
     <string name="settings_mtu_override_title">MTU override</string>
     <string name="settings_mtu_override_desc">Pin the tunnel MTU per protocol. Use this when large packets stall — pages half-loading, SSH freezing, downloads hanging. Empty leaves the server\'s own value in place. A connection or pool can override this.</string>
     <string name="pool_mtu_override_desc">Per-protocol MTU for every member of this pool. Takes priority over the connection and global values.</string>
+    <string name="cert_notice_title">VPN certificate</string>
+    <string name="vpn_error_certificate_expired">The certificate expired on %1$s. A new profile is needed.</string>
+    <string name="cert_notice_expiring">The certificate expires on %1$s. Import a new profile before then.</string>
+    <string name="cert_notice_expired">The certificate expired on %1$s. Import a new profile to connect again.</string>
+    <string name="cert_notice_auth_failed">The certificate (expiry: %1$s) could not be renewed: the gateway rejected the API key. Check it in Settings.</string>
+    <string name="cert_notice_access_denied">The certificate (expiry: %1$s) could not be renewed: the gateway denied access. Ask your administrator.</string>
+    <string name="cert_notice_not_found">The certificate (expiry: %1$s) could not be renewed: this device no longer exists on the gateway. Ask your administrator.</string>
 </resources>

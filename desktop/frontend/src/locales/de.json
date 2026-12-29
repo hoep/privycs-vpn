@@ -192,7 +192,16 @@
     "ipv6_leak_helper_error": "IPv6-Leak-Schutz fehlgeschlagen: {detail}. IPv6-Verkehr umgeht möglicherweise das VPN.",
     "ipv6_leak_legacy": "{detail}"
   },
+  "certificates": {
+    "expiring": "Das Zertifikat läuft am {date} ab. Importiere vorher ein neues Profil.",
+    "expired": "Das Zertifikat ist am {date} abgelaufen. Importiere ein neues Profil, um dich wieder zu verbinden.",
+    "auth_failed": "Das Zertifikat (Ablauf: {date}) konnte nicht erneuert werden: Das Gateway hat den API-Schlüssel abgelehnt. Prüfe ihn in den Einstellungen.",
+    "access_denied": "Das Zertifikat (Ablauf: {date}) konnte nicht erneuert werden: Das Gateway hat den Zugriff verweigert. Wende dich an deinen Administrator.",
+    "not_found": "Das Zertifikat (Ablauf: {date}) konnte nicht erneuert werden: Dieses Gerät gibt es auf dem Gateway nicht mehr. Wende dich an deinen Administrator.",
+    "dismiss": "Ausblenden"
+  },
   "errors": {
+    "certificate_expired": "Das Zertifikat ist am {date} abgelaufen. Es wird ein neues Profil benötigt.",
     "ppk_helper_outdated": "Post-Quanten-Schutz (PPK) braucht einen neueren Hilfsdienst als den gerade laufenden. Starte ihn neu mit: sudo systemctl restart privycs-vpn-helper",
     "ppk_profile_invalid": "Der Post-Quanten-Schlüssel (PPK) dieses Profils ist unvollständig oder fehlerhaft — importiere das Profil erneut von deinem Gateway.",
     "ppk_requires_macos": "Dieses Interface verlangt Post-Quanten-Schutz (PPK). Dafür ist macOS 15 oder neuer nötig.",

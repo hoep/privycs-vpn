@@ -78,6 +78,10 @@ type RemoteProfile struct {
 
 // apiRequest makes an authenticated HTTP request to the gateway API
 func (a *App) apiRequest(method, path string) ([]byte, error) {
+	return a.apiRequestTimeout(method, path, 15*time.Second)
+}
+
+func (a *App) apiRequestTimeout(method, path string, timeout time.Duration) ([]byte, error) {
 	log.Printf("apiRequest: %s %s", method, path)
 	settings := a.settings
 	if settings.GatewayURL == "" || settings.APIKey == "" {
@@ -100,7 +104,7 @@ func (a *App) apiRequest(method, path string) ([]byte, error) {
 	// non-loopback http; blocking redirects closes the post-connect hop so the
 	// key only ever reaches the exact host the user configured.
 	client := &http.Client{
-		Timeout: 15 * time.Second,
+		Timeout: timeout,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -129,13 +133,13 @@ func (a *App) apiRequest(method, path string) ([]byte, error) {
 	}
 
 	if resp.StatusCode == 401 {
-		return nil, fmt.Errorf("authentication failed - check your API key")
+		return nil, &apiStatusError{resp.StatusCode, "authentication failed - check your API key"}
 	}
 	if resp.StatusCode == 403 {
-		return nil, fmt.Errorf("access denied")
+		return nil, &apiStatusError{resp.StatusCode, "access denied"}
 	}
 	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("API error %d: %s", resp.StatusCode, string(body))
+		return nil, &apiStatusError{resp.StatusCode, fmt.Sprintf("API error %d: %s", resp.StatusCode, string(body))}
 	}
 
 	return body, nil
@@ -176,6 +180,11 @@ func (a *App) FetchMyProfile() (*RemoteProfile, error) {
 
 // FetchMyConfig downloads a specific config with full secrets from the gateway
 func (a *App) FetchMyConfig(protocol string, configID int) (string, error) {
+	return a.fetchConfig(protocol, configID, 15*time.Second)
+}
+
+// fetchConfig is FetchMyConfig with a caller-chosen timeout.
+func (a *App) fetchConfig(protocol string, configID int, timeout time.Duration) (string, error) {
 	log.Printf("FetchMyConfig: protocol=%s configID=%d", protocol, configID)
 	path := fmt.Sprintf("/api/v1/connect/my-configs/%s-%d", protocol, configID)
 	// IPSec: request .sswan (JSON) format. Default is iOS .mobileconfig (XML)
@@ -183,7 +192,7 @@ func (a *App) FetchMyConfig(protocol string, configID int) (string, error) {
 	if protocol == "ipsec" {
 		path += "?format=sswan"
 	}
-	body, err := a.apiRequest("GET", path)
+	body, err := a.apiRequestTimeout("GET", path, timeout)
 	if err != nil {
 		return "", err
 	}

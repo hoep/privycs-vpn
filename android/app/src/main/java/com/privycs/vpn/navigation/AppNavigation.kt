@@ -1,5 +1,6 @@
 package com.privycs.vpn.navigation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -13,6 +14,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.privycs.vpn.ui.components.BottomNavBar
+import com.privycs.vpn.ui.components.CertNotices
 import com.privycs.vpn.ui.screens.AddConnectionScreen
 import com.privycs.vpn.ui.screens.AddPoolHost
 import com.privycs.vpn.ui.screens.ConnectScreen
@@ -75,10 +77,12 @@ fun AppNavigation(
             )
         }
     ) { innerPadding ->
+        Column(modifier = Modifier.padding(innerPadding)) {
+        CertNotices()
         NavHost(
             navController = navController,
             startDestination = Routes.CONNECT,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.weight(1f)
         ) {
             composable(Routes.CONNECT) {
                 ConnectScreen(
@@ -230,6 +234,7 @@ fun AppNavigation(
                     }
                 )
             }
+        }
         }
     }
 }

@@ -24,6 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.strongswan.android.logic.StrongSwanApplication
 import java.io.StringReader
@@ -143,6 +145,8 @@ class PrivycsApp : StrongSwanApplication() {
      *  every process (a cheap encrypted on-disk read). */
     lateinit var entitlementRepository: com.privycs.vpn.data.EntitlementRepository
         private set
+    lateinit var certRenewer: com.privycs.vpn.certs.CertRenewer
+        private set
 
     /** Google Play Billing for the one-time Pro purchase. Initialised
      *  in the main process only; null in the :openvpn subprocess. */
@@ -250,7 +254,9 @@ class PrivycsApp : StrongSwanApplication() {
         // cheap on-disk read, created in every process; the Play
         // BillingClient runs in the main process only.
         entitlementRepository = com.privycs.vpn.data.EntitlementRepository(this)
+        certRenewer = createCertRenewer()
         if (isMainProcess()) {
+            startCertChecks()
             billingManager = com.privycs.vpn.billing.BillingManager(
                 this, entitlementRepository,
             ).also { it.start() }
@@ -687,6 +693,59 @@ class PrivycsApp : StrongSwanApplication() {
      * subprocess). PrivycsApp.onCreate runs in every process; the Play
      * BillingClient only belongs in the main one.
      */
+    private fun createCertRenewer(): com.privycs.vpn.certs.CertRenewer {
+        val prefs = getSharedPreferences("cert_renewal", MODE_PRIVATE)
+        fun gateway() = settingsRepository.getSettingsBlocking().let { it.gatewayUrl to it.apiKey }
+        return com.privycs.vpn.certs.CertRenewer(
+            saved = {
+                connectionRepository.connections.toList().flatMap { conn ->
+                    conn.protocols.toList().map {
+                        com.privycs.vpn.certs.CertRenewer.Saved(conn.id, conn.name, it)
+                    }
+                }
+            },
+            pools = { poolRepository.pools.map { pool -> pool.name to pool.members.map { it.config } } },
+            replace = connectionRepository::replaceConfigContent,
+            fetch = { protocol, id ->
+                val (url, key) = gateway()
+                val client = com.privycs.vpn.api.GatewayApiClient(url, key)
+                try {
+                    client.fetchConfig(protocol, id)
+                } catch (e: com.privycs.vpn.api.GatewayApiClient.ApiException) {
+                    throw com.privycs.vpn.certs.CertRenewer.HttpStatus(e.status ?: 0)
+                } finally {
+                    client.close()
+                }
+            },
+            // A Pro feature like the gateway download. isUnlocked(), not
+            // proGateAllowed(): nobody wants a toast from the background.
+            access = {
+                val (url, key) = gateway()
+                if (url.isBlank() || key.isBlank() || !entitlementRepository.isUnlocked()) "" else "$url $key"
+            },
+            loadState = { prefs.getString("attempts", "").orEmpty() },
+            saveState = { prefs.edit().putString("attempts", it).apply() },
+            log = { com.privycs.vpn.util.PrivycsLogger.i("CertRenewer", it) },
+        )
+    }
+
+    /** Return to the foreground and the background worker call this as well. */
+    fun checkCertificates() {
+        appScope.launch { certRenewer.checkIfDue() }
+    }
+
+    private fun startCertChecks() {
+        checkCertificates()
+        appScope.launch {
+            com.privycs.vpn.service.VpnServiceManager.getInstance(applicationContext).status
+                .map { it.connected }.distinctUntilChanged()
+                .collect { connected -> if (connected) certRenewer.checkAfterConnect() }
+        }
+        appScope.launch {
+            certRenewer.notices.collect { com.privycs.vpn.util.EventNotifier.certificates(applicationContext, it) }
+        }
+    }
+
     private fun isMainProcess(): Boolean {
         val name = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             android.app.Application.getProcessName()

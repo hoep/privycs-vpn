@@ -51,6 +51,17 @@ func macosConfigureNEVPN(i *IPSecProtocol, profile *sswanProfile) error {
 	// added, removed or rotated — force the save in that case.
 	forceSave := ppkNeedsReconfigure(lastConfiguredPPKID(i.connName), ppkID)
 
+	// The same check cannot see a renewed client certificate either. Never
+	// force it while the tunnel is up (connecting, connected, reasserting):
+	// saving could interrupt it. The next connect then does it.
+	certID := profileCertID(profile)
+	status := nevpnStatusRaw()
+	tunnelLive := status >= 2 && status <= 4
+	certChanged := certNeedsReconfigure(installedCertID(i.connName), certID)
+	if certChanged && !tunnelLive {
+		forceSave = true
+	}
+
 	if err := nevpnConfigure(i.connName, profile.Remote.Addr, remoteID, profile.Local.ID,
 		p12, profile.Local.P12Password, ppkID, ppkSecret, forceSave); err != nil {
 		if errors.Is(err, errPPKUnsupportedOS) {
@@ -63,6 +74,9 @@ func macosConfigureNEVPN(i *IPSecProtocol, profile *sswanProfile) error {
 		return fmt.Errorf("NEVPNManager configure: %w", err)
 	}
 	recordConfiguredPPKID(i.connName, ppkID)
+	if !certChanged || forceSave {
+		recordInstalledCertID(i.connName, certID)
+	}
 
 	if ppkID != "" {
 		// The identifier travels in the clear in the PPK_IDENTITY

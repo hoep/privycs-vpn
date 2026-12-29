@@ -2,6 +2,24 @@ Native macOS app built from the iOS codebase (same screens as iPhone, in a Mac
 window). WireGuard / AmneziaWG / OpenVPN / IPSec, pools + rotation, on-demand
 network rules, backup/restore, gateway import.
 
+v1.1.5.134 — NEW: certificates renew themselves. FIXED: constant socket rebinds.
+
+OpenVPN and IPSec profiles pulled from a Privycs gateway (0.9.6.144+) now fetch
+their renewed certificate, from 30 days before the end. This has only been
+tested in automated tests, NOT ON A DEVICE YET.
+
+WHAT TO TEST
+1) Renew a certificate on the gateway while connected, then reopen the app. The
+   connection must stay up. The log says "renewed; used from the next connect".
+2) Disconnect, connect again. Name, MTU, DNS and PPK must be unchanged and the
+   server must see the new certificate. Repeat using the VPN switch in the
+   system settings and with on-demand.
+3) Import an already expired profile by hand and connect: the message must give
+   the date, not a timeout.
+4) Wrong API key: a notice appears, the profile must still be there.
+5) macOS 14: IPSec certificates are not watched (by design), OpenVPN is.
+6) WireGuard: switch networks and wake from sleep: traffic must resume promptly.
+
 v1.1.5.127 — NEW: post-quantum protection (PPK) for IPSec now actually works.
 
 If your gateway has an IPSec interface marked quantum-safe (pq_safe), it issues

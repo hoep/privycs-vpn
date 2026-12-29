@@ -88,6 +88,7 @@ type App struct {
 	settings           *AppSettings
 	// v1.0.0 Pro tier — license-key state, gated by ProGatingEnabled.
 	entitlement *EntitlementRepo
+	certs       *certRenewer
 
 	// State
 	connected     bool
@@ -186,7 +187,7 @@ func NewApp() *App {
 	}
 
 	poolStates := NewPoolStateRegistry()
-	return &App{
+	app := &App{
 		protocols:          make(map[string]VPNProtocol),
 		connections:        NewConnectionRegistry(),
 		poolStates:         poolStates,
@@ -205,6 +206,8 @@ func NewApp() *App {
 		tunnelHealth:       NewTunnelHealthMonitor(),
 		networkRules:       NewNetworkRulesRegistry(),
 	}
+	app.certs = newCertRenewer(app)
+	return app
 }
 
 // startup is called by Wails when the application starts
@@ -805,6 +808,7 @@ type StatusResponse struct {
 	ConnectionConfigs   []ConnectionConfigDescriptor `json:"connection_configs,omitempty"`   // per-config descriptors for multi-config-aware UI
 	ConnectionActiveID  string                       `json:"connection_active_config_id,omitempty"`
 	Error               string                       `json:"error,omitempty"`
+	CertificateNotices  []CertificateNotice          `json:"certificate_notices,omitempty"`
 }
 
 // ConnectionConfigDescriptor is a denormalised snapshot of a
@@ -987,6 +991,9 @@ func (a *App) Status() *StatusResponse {
 		ConnectionConfigs:   connConfigs,
 		ConnectionActiveID:  connActiveConfigID,
 	}
+	if a.certs != nil {
+		resp.CertificateNotices = a.certs.Notices()
+	}
 
 	if protoStatus.Error != "" {
 		resp.Error = protoStatus.Error
@@ -1167,6 +1174,24 @@ func (a *App) connectInternal(protocol string) (*StatusResponse, error) {
 		return a.statusLocked(), nil
 	}
 
+	// A client certificate that has ended is refused by the server without an
+	// answer, which looks like a timeout. Renew it, or say so.
+	if a.activePoolID == "" {
+		if conn := a.connections.Active(); conn != nil {
+			if cfg := conn.GetActiveConfig(); cfg != nil && cfg.Protocol == a.activeProtocol {
+				if certErr := a.ensureCertForConnect(conn); certErr != nil {
+					log.Printf("Connect: %s: %v", cfg.ID, certErr)
+					if successProto, ferr := a.tryFailoverProtocol(cfg.ID); ferr == nil {
+						log.Printf("Connect: failover succeeded via %q, certificate of %s has ended", successProto, cfg.ID)
+						return a.statusLocked(), nil
+					}
+					wailsRuntime.EventsEmit(a.ctx, "vpn:error", certErr.Error())
+					return nil, certErr
+				}
+			}
+		}
+	}
+
 	// NOTE: pre-Phase-3 we activated the kill switch BEFORE Up() and
 	// rolled back on Up() failure. The new sinkhole system does NOT
 	// pre-block during connect attempts - if Up() succeeds the
@@ -1235,6 +1260,7 @@ func (a *App) connectInternal(protocol string) (*StatusResponse, error) {
 		// up X" and then nothing, while the actual wg-quick stderr
 		// (passed back via helper IPC) was discarded.
 		log.Printf("Connect: %s.Up FAILED: %v", activeProto, upErr)
+		a.renewCertAfterFailure()
 		// Adaptive engine stats (P4): this protocol failed on this network.
 		a.engineBridge.recordOutcome(activeProto, a.engineNetKey(), false, time.Now().Unix())
 
@@ -1313,6 +1339,8 @@ func (a *App) connectInternal(protocol string) (*StatusResponse, error) {
 		a.mu.Unlock()
 		_ = proto.Down(appCtx)
 		a.mu.Lock()
+
+		a.renewCertAfterFailure()
 
 		// Failover on tunnel-didn't-come-up: same logic as the Up()
 		// error path above. The protocol's daemon either started but
@@ -3524,6 +3552,9 @@ func (a *App) statusLocked() *StatusResponse {
 		resp.ConnectionID = conn.ID
 		resp.ConnectionProtocols = conn.AvailableProtocols()
 	}
+	if a.certs != nil {
+		resp.CertificateNotices = a.certs.Notices()
+	}
 	return resp
 }
 
@@ -3558,6 +3589,7 @@ func (a *App) statusEmitter() {
 				}()
 				status := a.Status()
 				wailsRuntime.EventsEmit(a.ctx, "vpn:status", status)
+				a.certs.tick(status.Connected)
 			}()
 		}
 	}

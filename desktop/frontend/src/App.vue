@@ -22,6 +22,7 @@
          keeping it disabled here is defence-in-depth against future
          offending overlays. -->
     <main class="flex-1 overflow-y-auto overflow-x-hidden">
+      <CertificateNotices />
       <router-view v-slot="{ Component }">
         <transition name="fade" mode="out-in">
           <component :is="Component" />
@@ -63,6 +64,7 @@ import { useI18n } from 'vue-i18n'
 import { useVpnStore } from '@/stores/vpn'
 import PoolImportToast from '@/components/PoolImportToast.vue'
 import AppLoadingToast from '@/components/AppLoadingToast.vue'
+import CertificateNotices from '@/components/CertificateNotices.vue'
 import {
   ShieldCheckIcon,
   Cog6ToothIcon,

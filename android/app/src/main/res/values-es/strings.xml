@@ -722,4 +722,11 @@
     <string name="settings_mtu_override_title">Anular MTU</string>
     <string name="settings_mtu_override_desc">Fija la MTU del túnel por protocolo. Útil cuando los paquetes grandes se atascan: páginas a medio cargar, SSH congelado, descargas colgadas. Vacío deja intacto el valor del servidor. Una conexión o un grupo puede anularlo.</string>
     <string name="pool_mtu_override_desc">MTU por protocolo para cada miembro de este grupo. Tiene prioridad sobre la conexión y el valor global.</string>
+    <string name="cert_notice_title">Certificado VPN</string>
+    <string name="vpn_error_certificate_expired">El certificado caducó el %1$s. Se necesita un perfil nuevo.</string>
+    <string name="cert_notice_expiring">El certificado caduca el %1$s. Importa un perfil nuevo antes de esa fecha.</string>
+    <string name="cert_notice_expired">El certificado caducó el %1$s. Importa un perfil nuevo para volver a conectarte.</string>
+    <string name="cert_notice_auth_failed">No se pudo renovar el certificado (caducidad: %1$s): el gateway rechazó la clave API. Revísala en Ajustes.</string>
+    <string name="cert_notice_access_denied">No se pudo renovar el certificado (caducidad: %1$s): el gateway denegó el acceso. Consulta a tu administrador.</string>
+    <string name="cert_notice_not_found">No se pudo renovar el certificado (caducidad: %1$s): este dispositivo ya no existe en el gateway. Consulta a tu administrador.</string>
 </resources>

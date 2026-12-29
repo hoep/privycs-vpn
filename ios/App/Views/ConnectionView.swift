@@ -77,8 +77,9 @@ struct ConnectionView: View {
                                 }
                             }
 
+                            CertNoticesView(notices: appState.certNotices)
                             if let err = appState.connectError ?? (status.error.isEmpty ? nil : status.error) {
-                                errorCard(err)
+                                errorCard(CertRenewal.readable(err))
                             }
                         }
                         Spacer(minLength: 12)

@@ -64,6 +64,9 @@ class AutoTunnelWorker(
                 return Result.success()
             }
 
+            // Before the Auto-tunnel gate: certificates run out either way.
+            app.certRenewer.checkIfDue()
+
             // v1.0.5.22: master-toggle OFF short-circuits the entire
             // backstop tick. With Auto-tunnel disabled the engine
             // must NOT re-arm itself, must NOT re-evaluate, must NOT

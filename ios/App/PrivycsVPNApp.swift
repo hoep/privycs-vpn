@@ -100,6 +100,9 @@ final class AppState: ObservableObject {
     @Published var selectedTargetID: String = ""
     @Published var connecting: Bool = false
     @Published var connectError: String?
+    /// Client certificates that need the user (see CertRenewal).
+    @Published var certNotices: [CertRenewer.Notice] = []
+    private var certGeneration = 0
 
     // Active pool context (nil when a single connection is active).
     @Published var activePool: Pool?
@@ -209,6 +212,29 @@ final class AppState: ObservableObject {
     // MARK: - Connect orchestration (Session 1: connection path real;
     // pool-connect rotation lands in Session 3)
 
+    /// Renews due client certificates. Never interrupts a running tunnel.
+    private func renewCertificates(_ check: (CertRenewer) async -> Void) async {
+        await check(CertRenewal.renewer)
+        let generation = await CertRenewal.renewer.generation
+        if generation != certGeneration, let fresh = try? await connectionRepo.loadAll() {
+            // Saving a connection from an old copy would undo the renewal.
+            certGeneration = generation
+            connections = fresh
+        }
+        certNotices = await CertRenewal.renewer.notices
+        if !connecting { await CertRenewal.updateSystemProfiles() }
+    }
+
+    /// The start returns before the tunnel stands. If it still does not after
+    /// this time, a certificate that is due may be the reason.
+    private func renewIfConnectFails(_ connectionID: String) {
+        Task {
+            try? await Task.sleep(nanoseconds: 40_000_000_000)
+            guard !status.connected else { return }
+            await renewCertificates { await $0.check(connectionID: connectionID, force: true) }
+        }
+    }
+
     func toggleConnection() async {
         if status.connected {
             await disconnect()
@@ -235,6 +261,7 @@ final class AppState: ObservableObject {
             connecting = true
             defer { connecting = false }
             resetSpeedTracking()
+            renewIfConnectFails(conn.id)
             do { try await tunnelManager.connect(conn, onDemand: settings.networkRulesEnabled,
                                                  dnsOverride: resolvedDNS(for: conn),
                                                  failoverOrder: settings.protocolFailoverOrder,
@@ -254,6 +281,7 @@ final class AppState: ObservableObject {
             // Re-arm the live-VPN reconcile so the next foreground reflects a
             // switch made from the widget while the app was backgrounded.
             didReconcileActiveFromOS = false
+            BackgroundRotation.scheduleCertRenewal()
             return
         }
         startHealthMonitor()   // restart → failure counter resets
@@ -269,6 +297,7 @@ final class AppState: ObservableObject {
             }
         }
         Task { await syncOnDemand() }
+        Task { await renewCertificates { await $0.checkIfDue() } }
     }
 
     /// Persistent on-demand (WireGuard-app model). When the auto-tunnel master
@@ -1028,6 +1057,7 @@ final class AppState: ObservableObject {
         self.rules = (try? await rulesRepo.loadAll()) ?? []
         // Resolve endpoint country flags in the background (DNS + IP→country).
         Task { await refreshEndpointCountries() }
+        Task { await renewCertificates { await $0.checkIfDue() } }
 
         // If auto-tunnel rules are on, ask for location permission — iOS gives
         // out the Wi-Fi SSID only once location is granted, and without the
@@ -1120,8 +1150,11 @@ final class AppState: ObservableObject {
                     engineShadow.observeConnect(st.activeProtocol?.rawValue ?? "", country: userCountry, awgAvailable: awg)
                     // Adaptive engine stats (P4): connected on this network.
                     engineShadow.recordOutcome(st.activeProtocol, success: true, iface: engineIface)
+                    Task { await renewCertificates { await $0.checkAfterConnect() } }
                 } else if !st.connected && engineConnectedLatch {
                     engineShadow.observeDisconnect()
+                    // The system's copy could not be updated while it was in use.
+                    Task { if !connecting { await CertRenewal.updateSystemProfiles() } }
                 }
                 engineConnectedLatch = st.connected
             }

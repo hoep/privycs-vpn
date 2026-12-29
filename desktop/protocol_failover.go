@@ -158,6 +158,12 @@ func (a *App) tryFailoverProtocol(excludeOriginalConfigID string) (string, error
 			continue
 		}
 
+		if expiresAt, expired := profileCertExpired(cfg.Protocol, cfg.ConfigContent, time.Now()); expired {
+			log.Printf("Failover: skip %s — client certificate ended %s", label, expiresAt.Format("2006-01-02"))
+			tried = append(tried, label+"(certificate-expired)")
+			continue
+		}
+
 		log.Printf("Failover: trying %s (excluded id=%s, prior tried: %v)", label, excludeOriginalConfigID, tried)
 		wailsRuntime.EventsEmit(a.ctx, "vpn:failover", label)
 

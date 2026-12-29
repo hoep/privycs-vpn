@@ -654,15 +654,43 @@ func (r *ConnectionRegistry) Save() {
 // json.Marshal skips the mutex field (json:"-") so this is safe even
 // though it runs while r.mu is held.
 func (r *ConnectionRegistry) saveLocked() {
+	if err := r.trySaveLocked(); err != nil {
+		log.Printf("Failed to save connections: %v", err)
+	}
+}
+
+// trySaveLocked is saveLocked for callers that must know whether the write
+// worked. The file is replaced atomically, so a failure leaves the old one.
+func (r *ConnectionRegistry) trySaveLocked() error {
 	os.MkdirAll(filepath.Dir(r.filePath), 0700)
 	data, err := json.MarshalIndent(r, "", "  ")
 	if err != nil {
-		log.Printf("Failed to marshal connections: %v", err)
-		return
+		return fmt.Errorf("marshal: %w", err)
 	}
-	if err := EncryptedWriteFile(r.filePath, data, 0600); err != nil {
-		log.Printf("Failed to save connections: %v", err)
+	return EncryptedWriteFile(r.filePath, data, 0600)
+}
+
+// ReplaceConfigContent swaps the profile text of one config and nothing else.
+// It does nothing when the text is no longer the expected one (edited or
+// re-imported meanwhile), and puts it back when saving fails. Caller MUST hold
+// App.mu, like everyone who reads ConfigContent.
+func (r *ConnectionRegistry) ReplaceConfigContent(connID, configID, expected, content string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	conn := r.getLocked(connID)
+	if conn == nil {
+		return fmt.Errorf("connection was deleted")
 	}
+	cfg := conn.GetConfigByID(configID)
+	if cfg == nil || cfg.ConfigContent != expected {
+		return fmt.Errorf("profile was changed meanwhile")
+	}
+	cfg.ConfigContent = content
+	if err := r.trySaveLocked(); err != nil {
+		cfg.ConfigContent = expected
+		return fmt.Errorf("not saved: %w", err)
+	}
+	return nil
 }
 
 // load reads the registry from disk. EncryptedReadFile transparently

@@ -81,6 +81,19 @@ public actor ConnectionRepository {
         try saveConnectionsRaw(all)
     }
 
+    /// Swaps the profile text of one config and nothing else. False when it is
+    /// no longer `expected` (re-imported or deleted meanwhile).
+    public func replaceConfigContent(connectionID: String, configID: String, expected: String, content: String) async throws -> Bool {
+        try await secretStore.replace(
+            expected, with: content,
+            for: KeychainKey.protocolConfig(connectionID: connectionID, configID: configID))
+    }
+
+    /// Text of one config, for callers that need nothing else.
+    public func configContent(connectionID: String, configID: String) async throws -> String? {
+        try await secretStore.get(KeychainKey.protocolConfig(connectionID: connectionID, configID: configID))
+    }
+
     /// Add a protocol config to an EXISTING connection, or create a new
     /// connection when `connectionID` is nil. Mirror of Android
     /// `ConnectionRepository.addOrUpdate`: a config matching the same

@@ -722,4 +722,11 @@
     <string name="settings_mtu_override_title">Remplacer le MTU</string>
     <string name="settings_mtu_override_desc">Fixez le MTU du tunnel par protocole. Utile quand les gros paquets bloquent : pages à moitié chargées, SSH figé, téléchargements suspendus. Vide laisse la valeur du serveur intacte. Une connexion ou un pool peut la remplacer.</string>
     <string name="pool_mtu_override_desc">MTU par protocole pour chaque membre de ce pool. Prime sur la connexion et sur la valeur globale.</string>
+    <string name="cert_notice_title">Certificat VPN</string>
+    <string name="vpn_error_certificate_expired">Le certificat a expiré le %1$s. Un nouveau profil est nécessaire.</string>
+    <string name="cert_notice_expiring">Le certificat expire le %1$s. Importez un nouveau profil avant cette date.</string>
+    <string name="cert_notice_expired">Le certificat a expiré le %1$s. Importez un nouveau profil pour vous reconnecter.</string>
+    <string name="cert_notice_auth_failed">Le certificat (expiration : %1$s) n’a pas pu être renouvelé : la passerelle a refusé la clé API. Vérifiez-la dans les réglages.</string>
+    <string name="cert_notice_access_denied">Le certificat (expiration : %1$s) n’a pas pu être renouvelé : la passerelle a refusé l’accès. Contactez votre administrateur.</string>
+    <string name="cert_notice_not_found">Le certificat (expiration : %1$s) n’a pas pu être renouvelé : cet appareil n’existe plus sur la passerelle. Contactez votre administrateur.</string>
 </resources>

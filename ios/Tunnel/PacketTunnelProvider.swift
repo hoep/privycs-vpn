@@ -101,7 +101,9 @@ public final class PrivycsPacketTunnelProvider: NEPacketTunnelProvider {
 
         Task {
             do {
-                try await bridge.start(providerConfig: providerConfig)
+                let config = proto == .openvpn
+                    ? try await Self.withValidCertificate(providerConfig) : providerConfig
+                try await bridge.start(providerConfig: config)
                 self.connectedAtEpoch = Int64(Date().timeIntervalSince1970)
                 self.startStatsReporting()
                 PrivycsLog.log("tunnel up — \(proto.rawValue)")
@@ -115,6 +117,24 @@ public final class PrivycsPacketTunnelProvider: NEPacketTunnelProvider {
                 completionHandler(error)
             }
         }
+    }
+
+    /// On-demand starts this without the app. Use a certificate renewed since
+    /// the system profile was saved, and say so when it has ended: the server
+    /// refuses it without an answer, which would look like a timeout.
+    private static func withValidCertificate(_ providerConfig: [String: Any]) async throws -> [String: Any] {
+        guard let system = providerConfig["config_content"] as? String,
+              let connectionID = providerConfig["connection_id"] as? String,
+              let configID = providerConfig["config_id"] as? String else { return providerConfig }
+        // Not readable while the device is locked; then the system's copy has to do.
+        let stored = try? await ConnectionRepository().configContent(connectionID: connectionID, configID: configID)
+        let content = CertProfile.newest(.openvpn, system: system, stored: stored)
+        if let end = CertProfile.expiredSince(.openvpn, content) {
+            throw TunnelError.nativeFault(CertProfile.expiredError(end))
+        }
+        var config = providerConfig
+        config["config_content"] = content
+        return config
     }
 
     /// 1s loop publishing the bridge's live stats to the App Group.

@@ -10905,6 +10905,246 @@
         }
       }
     },
+    "The certificate (expiry: %@) could not be renewed: the gateway denied access. Ask your administrator.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zertifikat (Ablauf: %@) konnte nicht erneuert werden: Das Gateway hat den Zugriff verweigert. Wende dich an deinen Administrator."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The certificate (expiry: %@) could not be renewed: the gateway denied access. Ask your administrator."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo renovar el certificado (caducidad: %@): el gateway denegó el acceso. Consulta a tu administrador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat (expiration : %@) n’a pas pu être renouvelé : la passerelle a refusé l’accès. Contactez votre administrateur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile rinnovare il certificato (scadenza: %@): il gateway ha negato l’accesso. Contatta il tuo amministratore."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível renovar o certificado (validade: %@): o gateway recusou o acesso. Contacte o seu administrador."
+          }
+        }
+      }
+    },
+    "The certificate (expiry: %@) could not be renewed: the gateway rejected the API key. Check it in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zertifikat (Ablauf: %@) konnte nicht erneuert werden: Das Gateway hat den API-Schlüssel abgelehnt. Prüfe ihn in den Einstellungen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The certificate (expiry: %@) could not be renewed: the gateway rejected the API key. Check it in Settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo renovar el certificado (caducidad: %@): el gateway rechazó la clave API. Revísala en Ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat (expiration : %@) n’a pas pu être renouvelé : la passerelle a refusé la clé API. Vérifiez-la dans les réglages."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile rinnovare il certificato (scadenza: %@): il gateway ha rifiutato la chiave API. Controllala nelle impostazioni."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível renovar o certificado (validade: %@): o gateway rejeitou a chave de API. Verifique-a nas definições."
+          }
+        }
+      }
+    },
+    "The certificate (expiry: %@) could not be renewed: this device no longer exists on the gateway. Ask your administrator.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zertifikat (Ablauf: %@) konnte nicht erneuert werden: Dieses Gerät gibt es auf dem Gateway nicht mehr. Wende dich an deinen Administrator."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The certificate (expiry: %@) could not be renewed: this device no longer exists on the gateway. Ask your administrator."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo renovar el certificado (caducidad: %@): este dispositivo ya no existe en el gateway. Consulta a tu administrador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat (expiration : %@) n’a pas pu être renouvelé : cet appareil n’existe plus sur la passerelle. Contactez votre administrateur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile rinnovare il certificato (scadenza: %@): questo dispositivo non esiste più sul gateway. Contatta il tuo amministratore."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível renovar o certificado (validade: %@): este dispositivo já não existe no gateway. Contacte o seu administrador."
+          }
+        }
+      }
+    },
+    "The certificate expired on %@. A new profile is needed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zertifikat ist am %@ abgelaufen. Es wird ein neues Profil benötigt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The certificate expired on %@. A new profile is needed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El certificado caducó el %@. Se necesita un perfil nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat a expiré le %@. Un nouveau profil est nécessaire."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il certificato è scaduto il %@. Serve un nuovo profilo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O certificado expirou em %@. É necessário um novo perfil."
+          }
+        }
+      }
+    },
+    "The certificate expired on %@. Import a new profile to connect again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zertifikat ist am %@ abgelaufen. Importiere ein neues Profil, um dich wieder zu verbinden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The certificate expired on %@. Import a new profile to connect again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El certificado caducó el %@. Importa un perfil nuevo para volver a conectarte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat a expiré le %@. Importez un nouveau profil pour vous reconnecter."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il certificato è scaduto il %@. Importa un nuovo profilo per riconnetterti."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O certificado expirou em %@. Importe um novo perfil para voltar a ligar-se."
+          }
+        }
+      }
+    },
+    "The certificate expires on %@. Import a new profile before then.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zertifikat läuft am %@ ab. Importiere vorher ein neues Profil."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The certificate expires on %@. Import a new profile before then."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El certificado caduca el %@. Importa un perfil nuevo antes de esa fecha."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat expire le %@. Importez un nouveau profil avant cette date."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il certificato scade il %@. Importa un nuovo profilo prima di quella data."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O certificado expira em %@. Importe um novo perfil antes dessa data."
+          }
+        }
+      }
+    },
     "The engine decides the protocol automatically. The manual order is hidden while this is on.": {
       "localizations": {
         "de": {

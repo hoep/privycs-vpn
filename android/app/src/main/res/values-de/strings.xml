@@ -722,4 +722,11 @@
     <string name="settings_mtu_override_title">MTU überschreiben</string>
     <string name="settings_mtu_override_desc">Die Tunnel-MTU pro Protokoll festnageln. Sinnvoll, wenn große Pakete hängen bleiben — halb geladene Seiten, einfrierendes SSH, stockende Downloads. Leer lässt den Wert des Servers unangetastet. Eine Verbindung oder ein Pool kann das überschreiben.</string>
     <string name="pool_mtu_override_desc">MTU pro Protokoll für jedes Mitglied dieses Pools. Hat Vorrang vor Verbindung und globalem Wert.</string>
+    <string name="cert_notice_title">VPN-Zertifikat</string>
+    <string name="vpn_error_certificate_expired">Das Zertifikat ist am %1$s abgelaufen. Es wird ein neues Profil benötigt.</string>
+    <string name="cert_notice_expiring">Das Zertifikat läuft am %1$s ab. Importiere vorher ein neues Profil.</string>
+    <string name="cert_notice_expired">Das Zertifikat ist am %1$s abgelaufen. Importiere ein neues Profil, um dich wieder zu verbinden.</string>
+    <string name="cert_notice_auth_failed">Das Zertifikat (Ablauf: %1$s) konnte nicht erneuert werden: Das Gateway hat den API-Schlüssel abgelehnt. Prüfe ihn in den Einstellungen.</string>
+    <string name="cert_notice_access_denied">Das Zertifikat (Ablauf: %1$s) konnte nicht erneuert werden: Das Gateway hat den Zugriff verweigert. Wende dich an deinen Administrator.</string>
+    <string name="cert_notice_not_found">Das Zertifikat (Ablauf: %1$s) konnte nicht erneuert werden: Dieses Gerät gibt es auf dem Gateway nicht mehr. Wende dich an deinen Administrator.</string>
 </resources>
