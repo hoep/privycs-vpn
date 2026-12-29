@@ -193,7 +193,12 @@ class IpSecTunnel(private val context: Context) {
      * endpoint without re-parsing.
      */
     fun parseConfig(configContent: String): SswanConfig {
-        val cfg = json.decodeFromString<SswanConfig>(configContent)
+        val cfg = try {
+            json.decodeFromString<SswanConfig>(configContent)
+        } catch (e: kotlinx.serialization.SerializationException) {
+            // Not e.message or e itself: the serializer quotes the profile in it.
+            throw IllegalArgumentException("not valid .sswan JSON (${e.javaClass.simpleName})")
+        }
         sswanConfig = cfg
         Log.d(TAG, "Parsed .sswan: uuid=${cfg.uuid} remote=${cfg.remote.addr} name=${cfg.name}")
         return cfg

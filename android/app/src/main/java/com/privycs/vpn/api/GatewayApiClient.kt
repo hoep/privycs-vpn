@@ -78,9 +78,9 @@ class GatewayApiClient(
         if (!response.status.isSuccess()) {
             val code = response.status.value
             when (code) {
-                401 -> throw ApiException("Authentication failed - check your API key")
-                403 -> throw ApiException("Access denied")
-                else -> throw ApiException("API error $code: ${response.bodyAsText()}")
+                401 -> throw ApiException("Authentication failed - check your API key", code)
+                403 -> throw ApiException("Access denied", code)
+                else -> throw ApiException("API error $code: ${response.bodyAsText()}", code)
             }
         }
 
@@ -132,29 +132,15 @@ class GatewayApiClient(
         return body
     }
 
+    /**
+     * Says where parsing failed, never what stood there: the body of a config
+     * download holds private keys, and the serializer quotes it in its message.
+     */
     private fun buildImportErrorMessage(endpoint: String, body: String, e: Exception): String {
-        val msg = e.message ?: e.javaClass.simpleName
-        // SerializationException typically contains "at offset N"; extract
-        // the number and show the ~80 bytes around it.
-        val offset = Regex("offset (\\d+)").find(msg)?.groupValues?.get(1)?.toIntOrNull()
-        val summary = if (offset != null && offset in body.indices) {
-            val start = (offset - 40).coerceAtLeast(0)
-            val end = (offset + 40).coerceAtMost(body.length)
-            val window = body.substring(start, end).replace("\n", "\\n")
-            "Failed to parse $endpoint response ($msg). Body near offset $offset: '$window'"
-        } else {
-            "Failed to parse $endpoint response ($msg). Body length=${body.length}."
-        }
-        // Tee to logcat AND the in-app log file (visible in the Logs screen)
-        // so the user can diagnose import failures without a USB adb cable.
-        com.privycs.vpn.util.PrivycsLogger.w("GatewayApiClient",
-            "$summary\nFull body head: ${body.take(200)}")
-        if (offset != null && offset in body.indices) {
-            val start = (offset - 200).coerceAtLeast(0)
-            val end = (offset + 200).coerceAtMost(body.length)
-            com.privycs.vpn.util.PrivycsLogger.w("GatewayApiClient",
-                "Body near offset $offset:\n${body.substring(start, end)}")
-        }
+        val offset = Regex("offset (\\d+)").find(e.message.orEmpty())?.groupValues?.get(1)
+        val summary = "Failed to parse $endpoint response (${e.javaClass.simpleName}" +
+            (if (offset != null) " at offset $offset" else "") + ", length ${body.length})"
+        com.privycs.vpn.util.PrivycsLogger.w("GatewayApiClient", summary)
         return summary
     }
 
@@ -178,9 +164,9 @@ class GatewayApiClient(
         if (!response.status.isSuccess()) {
             val code = response.status.value
             when (code) {
-                401 -> throw ApiException("Authentication failed - check your API key")
-                403 -> throw ApiException("Access denied")
-                else -> throw ApiException("API error $code: ${response.bodyAsText()}")
+                401 -> throw ApiException("Authentication failed - check your API key", code)
+                403 -> throw ApiException("Access denied", code)
+                else -> throw ApiException("API error $code: ${response.bodyAsText()}", code)
             }
         }
 
@@ -271,5 +257,6 @@ class GatewayApiClient(
         client.close()
     }
 
-    class ApiException(message: String) : Exception(message)
+    /** [status] is the HTTP status, or null when the answer itself was unusable. */
+    class ApiException(message: String, val status: Int? = null) : Exception(message)
 }
