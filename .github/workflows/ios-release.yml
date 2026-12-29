@@ -127,6 +127,8 @@ jobs:
           rm -rf .deps/wireguard-apple
           git clone https://github.com/amnezia-vpn/amneziawg-apple .deps/wireguard-apple
           (cd .deps/wireguard-apple && git checkout "$PIN")
+          # Same network reported again and again: do not rebind the socket each time.
+          python3 scripts/patch_wireguard_path_updates.py .deps/wireguard-apple
 
           # 2a. Normalise Package.swift swift-tools-version to 5.5 (the
           #     amnezia fork is already 5.5; this is a harmless no-op kept
@@ -401,6 +403,8 @@ jobs:
           rm -rf .deps/wireguard-apple
           git clone https://github.com/amnezia-vpn/amneziawg-apple .deps/wireguard-apple
           (cd .deps/wireguard-apple && git checkout "$PIN")
+          # Same network reported again and again: do not rebind the socket each time.
+          python3 scripts/patch_wireguard_path_updates.py .deps/wireguard-apple
 
           # swift-tools-version → 5.9 so the manifest can express .tvOS(.v17)
           # (the .v17 enum case needs tools >= 5.9; 5.5 only knew up to .v15,
@@ -715,6 +719,8 @@ jobs:
           rm -rf .deps/wireguard-apple
           git clone https://github.com/amnezia-vpn/amneziawg-apple .deps/wireguard-apple
           (cd .deps/wireguard-apple && git checkout "$PIN")
+          # Same network reported again and again: do not rebind the socket each time.
+          python3 scripts/patch_wireguard_path_updates.py .deps/wireguard-apple
 
           # swift-tools-version → 5.9 (matches the tvOS job). Upstream
           # wireguard-apple already declares .macOS(.v12), so no platform patch

@@ -58,6 +58,8 @@ jobs:
           rm -rf .deps/wireguard-apple
           git clone https://github.com/amnezia-vpn/amneziawg-apple .deps/wireguard-apple
           (cd .deps/wireguard-apple && git checkout "$PIN")
+          # Same network reported again and again: do not rebind the socket each time.
+          python3 scripts/patch_wireguard_path_updates.py .deps/wireguard-apple
 
           # swift-tools-version → 5.9 so the manifest can express .tvOS(.v17)
           # (the .v17 enum case needs tools >= 5.9; 5.5 only knew up to .v15,
