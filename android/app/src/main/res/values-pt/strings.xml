@@ -729,4 +729,5 @@
     <string name="cert_notice_auth_failed">Não foi possível renovar o certificado (validade: %1$s): o gateway rejeitou a chave de API. Verifique-a nas definições.</string>
     <string name="cert_notice_access_denied">Não foi possível renovar o certificado (validade: %1$s): o gateway recusou o acesso. Contacte o seu administrador.</string>
     <string name="cert_notice_not_found">Não foi possível renovar o certificado (validade: %1$s): este dispositivo já não existe no gateway. Contacte o seu administrador.</string>
+    <string name="cert_notice_dismiss">Ocultar</string>
 </resources>

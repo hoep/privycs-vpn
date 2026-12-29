@@ -305,4 +305,16 @@ final class CertRenewerTests: XCTestCase {
         XCTAssertNotNil(CertProfile.expiredSince(.openvpn, old, now: w.clock))
         XCTAssertEqual(w.calls, [])
     }
+
+    func testNoticeGoesWhenItsProfileIsReplaced() async {
+        let w = World([("a", config("x", .openvpn, fresh)), ("a", config("y", .openvpn, old))])
+        w.clock += 21 * Self.day
+        await w.renewer.check()
+        var kinds = await w.kinds()
+        XCTAssertEqual(kinds, ["My a – nick:expired"])
+        w.store[1] = .init(connectionID: "a", connectionName: "My a", config: config("y", .openvpn, fresh))
+        await w.renewer.refreshNotices()
+        kinds = await w.kinds()
+        XCTAssertEqual(kinds, [])
+    }
 }

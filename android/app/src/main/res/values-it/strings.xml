@@ -729,4 +729,5 @@
     <string name="cert_notice_auth_failed">Impossibile rinnovare il certificato (scadenza: %1$s): il gateway ha rifiutato la chiave API. Controllala nelle impostazioni.</string>
     <string name="cert_notice_access_denied">Impossibile rinnovare il certificato (scadenza: %1$s): il gateway ha negato l’accesso. Contatta il tuo amministratore.</string>
     <string name="cert_notice_not_found">Impossibile rinnovare il certificato (scadenza: %1$s): questo dispositivo non esiste più sul gateway. Contatta il tuo amministratore.</string>
+    <string name="cert_notice_dismiss">Nascondi</string>
 </resources>

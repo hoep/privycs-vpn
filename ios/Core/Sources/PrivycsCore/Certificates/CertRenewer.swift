@@ -156,6 +156,15 @@ public actor CertRenewer {
         await updateNotices(await env.saved() ?? all)
     }
 
+    /// A profile was imported, replaced or deleted: do not wait for the next check.
+    public func refreshNotices() async {
+        for _ in 0..<40 where running { try? await Task.sleep(nanoseconds: 200_000_000) }
+        guard !running else { return } // that check ends with fresh notices
+        running = true
+        defer { running = false }
+        if let all = await env.saved() { await updateNotices(all) }
+    }
+
     private func stored(_ all: [Saved]) -> [Stored] {
         all.compactMap { s in
             guard let cert = CertProfile.clientCert(s.config.protocol, s.config.configContent, p12: env.p12) else { return nil }
@@ -224,9 +233,15 @@ public actor CertRenewer {
             if let problem, left <= Self.renewBefore { return problem }
             return left <= 0 ? .expired : left <= Self.warnBefore ? .expiring : nil
         }
+        let perProtocol = Dictionary(grouping: all) { "\($0.connectionID)|\($0.config.protocol.rawValue)" }.mapValues(\.count)
+        func name(_ s: Saved) -> String { // with several of a kind, say which one
+            let label = s.config.nickname.isEmpty ? s.config.filename : s.config.nickname
+            let several = perProtocol["\(s.connectionID)|\(s.config.protocol.rawValue)", default: 0] > 1
+            return several && !label.isEmpty ? "\(s.connectionName) – \(label)" : s.connectionName
+        }
         var result: [Notice] = stored(all).compactMap { s in
             kind(s.expiresAt, s.gatewayID == nil ? nil : attempts[s.saved.config.id]?.problem).map {
-                Notice(kind: $0, name: s.saved.connectionName, proto: s.saved.config.protocol, expiresAt: s.expiresAt)
+                Notice(kind: $0, name: name(s.saved), proto: s.saved.config.protocol, expiresAt: s.expiresAt)
             }
         }
         // Pool members come from files, so they are only watched. One notice per

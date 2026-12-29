@@ -729,4 +729,5 @@
     <string name="cert_notice_auth_failed">Das Zertifikat (Ablauf: %1$s) konnte nicht erneuert werden: Das Gateway hat den API-Schlüssel abgelehnt. Prüfe ihn in den Einstellungen.</string>
     <string name="cert_notice_access_denied">Das Zertifikat (Ablauf: %1$s) konnte nicht erneuert werden: Das Gateway hat den Zugriff verweigert. Wende dich an deinen Administrator.</string>
     <string name="cert_notice_not_found">Das Zertifikat (Ablauf: %1$s) konnte nicht erneuert werden: Dieses Gerät gibt es auf dem Gateway nicht mehr. Wende dich an deinen Administrator.</string>
+    <string name="cert_notice_dismiss">Ausblenden</string>
 </resources>

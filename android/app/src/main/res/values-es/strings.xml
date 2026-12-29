@@ -729,4 +729,5 @@
     <string name="cert_notice_auth_failed">No se pudo renovar el certificado (caducidad: %1$s): el gateway rechazó la clave API. Revísala en Ajustes.</string>
     <string name="cert_notice_access_denied">No se pudo renovar el certificado (caducidad: %1$s): el gateway denegó el acceso. Consulta a tu administrador.</string>
     <string name="cert_notice_not_found">No se pudo renovar el certificado (caducidad: %1$s): este dispositivo ya no existe en el gateway. Consulta a tu administrador.</string>
+    <string name="cert_notice_dismiss">Ocultar</string>
 </resources>

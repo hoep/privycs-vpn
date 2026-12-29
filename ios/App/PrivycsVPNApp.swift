@@ -85,8 +85,12 @@ final class AppState: ObservableObject {
     private var detectedCountry = ""
 
     @Published var settings: AppSettings = .default
-    @Published var connections: [SavedConnection] = []
-    @Published var pools: [Pool] = []
+    @Published var connections: [SavedConnection] = [] {
+        didSet { if connections != oldValue { refreshCertNotices() } }
+    }
+    @Published var pools: [Pool] = [] {
+        didSet { if pools != oldValue { refreshCertNotices() } }
+    }
     /// Resolved ISO country per connection-endpoint host (for flags). Filled
     /// in the background from the bundled IP→country DB; empty until resolved.
     @Published var endpointCountries: [String: String] = [:]
@@ -223,6 +227,14 @@ final class AppState: ObservableObject {
         }
         certNotices = await CertRenewal.renewer.notices
         if !connecting { await CertRenewal.updateSystemProfiles() }
+    }
+
+    /// A warning must not outlive the profile it is about.
+    private func refreshCertNotices() {
+        Task {
+            await CertRenewal.renewer.refreshNotices()
+            certNotices = await CertRenewal.renewer.notices
+        }
     }
 
     /// The start returns before the tunnel stands. If it still does not after

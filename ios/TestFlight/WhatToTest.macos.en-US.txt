@@ -2,6 +2,14 @@ Native macOS app built from the iOS codebase (same screens as iPhone, in a Mac
 window). WireGuard / AmneziaWG / OpenVPN / IPSec, pools + rotation, on-demand
 network rules, backup/restore, gateway import.
 
+v1.1.5.135 — FIXED: certificate warnings stayed although the profile was fine again.
+
+WHAT TO TEST
+- With an expired OpenVPN or IPSec profile, the warning names the profile if the
+  connection has several of that kind. Replace or delete that profile: the
+  warning must disappear within seconds.
+- The X on a warning hides it until the app restarts.
+
 v1.1.5.134 — NEW: certificates renew themselves. FIXED: constant socket rebinds.
 
 OpenVPN and IPSec profiles pulled from a Privycs gateway (0.9.6.144+) now fetch

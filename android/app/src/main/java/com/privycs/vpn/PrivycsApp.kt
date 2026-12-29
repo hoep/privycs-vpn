@@ -25,7 +25,9 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import org.strongswan.android.logic.StrongSwanApplication
 import java.io.StringReader
@@ -740,6 +742,10 @@ class PrivycsApp : StrongSwanApplication() {
             com.privycs.vpn.service.VpnServiceManager.getInstance(applicationContext).status
                 .map { it.connected }.distinctUntilChanged()
                 .collect { connected -> if (connected) certRenewer.checkAfterConnect() }
+        }
+        appScope.launch {
+            merge(connectionRepository.registry, poolRepository.registry).drop(2) // the current values
+                .collect { certRenewer.refreshNotices() }
         }
         appScope.launch {
             certRenewer.notices.collect { com.privycs.vpn.util.EventNotifier.certificates(applicationContext, it) }

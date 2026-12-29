@@ -99,6 +99,9 @@ class CertRenewer(
         updateNotices()
     }
 
+    /** A profile was imported, replaced or deleted: do not wait for the next check. */
+    suspend fun refreshNotices() = running.withLock { updateNotices() }
+
     /** End of the certificate if it is over, else null. */
     fun expiredSince(protocol: VpnProtocol, content: String): Long? =
         CertProfile.clientCertOrNull(protocol, content)?.notAfter?.time?.takeIf { it < now() }
@@ -178,9 +181,15 @@ class CertRenewer(
                 else -> null
             }
         }
+        val perProtocol = saved().groupingBy { it.connectionId to it.config.protocol }.eachCount()
+        fun name(s: Saved): String { // with several of a kind, say which one
+            val label = s.config.nickname.ifBlank { s.config.filename }
+            val several = (perProtocol[s.connectionId to s.config.protocol] ?: 0) > 1
+            return if (several && label.isNotBlank()) "${s.connectionName} – $label" else s.connectionName
+        }
         val connections = stored(null).mapNotNull { s ->
             kind(s.expiresAt, attempts[s.saved.config.id]?.problem.takeIf { s.gatewayId != null })
-                ?.let { Notice(it, s.saved.connectionName, s.saved.config.protocol, s.expiresAt) }
+                ?.let { Notice(it, name(s.saved), s.saved.config.protocol, s.expiresAt) }
         }
         // Pool members come from files, so they are only watched. One notice per
         // pool and protocol, with the date that comes first.

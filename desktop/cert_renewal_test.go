@@ -431,3 +431,25 @@ func TestMacOSCertRecord(t *testing.T) {
 		t.Fatal("renewed certificate not noticed")
 	}
 }
+
+func TestNoticeGoesWhenProfileIsReplaced(t *testing.T) {
+	ca := newTestCA(t)
+	good := &ProtocolConfig{ID: "x", Protocol: "openvpn", Filename: "a.ovpn", ConfigContent: ca.ovpn(t, inDays(900), "")}
+	ended := &ProtocolConfig{ID: "y", Protocol: "openvpn", Filename: "b.ovpn", ConfigContent: ca.ovpn(t, inDays(-2), "")}
+	r, _ := testRenewer(t, conn("a", good, ended))
+	r.renew("", false, time.Second)
+	if n := r.Notices(); len(n) != 1 || n[0].Name != "My a – b.ovpn" {
+		t.Fatalf("notices %v", n)
+	}
+	r.lastCheck, r.seen = time.Now(), r.registry.changes.Load()
+	if err := r.registry.ReplaceConfigContent("a", "y", ended.ConfigContent, good.ConfigContent); err != nil {
+		t.Fatal(err)
+	}
+	r.tick(false)
+	for i := 0; i < 100 && len(r.Notices()) != 0; i++ {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if n := r.Notices(); len(n) != 0 {
+		t.Fatalf("stale notices %v", n)
+	}
+}

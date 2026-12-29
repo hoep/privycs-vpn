@@ -751,4 +751,5 @@
     <string name="cert_notice_auth_failed">The certificate (expiry: %1$s) could not be renewed: the gateway rejected the API key. Check it in Settings.</string>
     <string name="cert_notice_access_denied">The certificate (expiry: %1$s) could not be renewed: the gateway denied access. Ask your administrator.</string>
     <string name="cert_notice_not_found">The certificate (expiry: %1$s) could not be renewed: this device no longer exists on the gateway. Ask your administrator.</string>
+    <string name="cert_notice_dismiss">Dismiss</string>
 </resources>

@@ -261,4 +261,15 @@ class CertRenewerTest {
         assertNotNull(w.renewer.expiredSince(OPENVPN, old))
         assertEquals(0, w.calls.size)
     }
+
+    @Test
+    fun `a notice goes when its profile is replaced`() {
+        val w = World("a/1" to config("x", OPENVPN, fresh), "a/2" to config("y", OPENVPN, old))
+        w.clock += 21 * DAY
+        w.check()
+        assertEquals(listOf("My a/2 – nick:EXPIRED"), w.kinds())
+        w.store["a/2"] = config("y", OPENVPN, fresh)
+        runBlocking { w.renewer.refreshNotices() }
+        assertEquals(emptyList<String>(), w.kinds())
+    }
 }

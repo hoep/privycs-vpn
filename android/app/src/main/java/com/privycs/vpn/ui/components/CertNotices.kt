@@ -2,17 +2,26 @@ package com.privycs.vpn.ui.components
 
 import android.content.Context
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.privycs.vpn.PrivycsApp
@@ -39,14 +48,17 @@ fun certNoticeText(context: Context, notice: CertRenewer.Notice): String = conte
 fun CertNotices(modifier: Modifier = Modifier) {
     val notices by PrivycsApp.instance.certRenewer.notices.collectAsState()
     val context = LocalContext.current
+    // Until the app restarts or the notice changes.
+    var hidden by remember { mutableStateOf(emptySet<CertRenewer.Notice>()) }
     Column(modifier = modifier) {
         // A screen full of cards would hide the app; the first ones are the most urgent.
-        for (notice in notices.take(3)) {
+        for (notice in notices.filterNot { it in hidden }.take(3)) {
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                Row {
+                Column(modifier = Modifier.weight(1f).padding(12.dp)) {
                     Text(
                         text = "${notice.name} (${notice.protocol.label})",
                         style = MaterialTheme.typography.labelLarge,
@@ -58,6 +70,14 @@ fun CertNotices(modifier: Modifier = Modifier) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                     )
+                }
+                IconButton(onClick = { hidden = hidden + notice }) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.cert_notice_dismiss),
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
                 }
             }
         }

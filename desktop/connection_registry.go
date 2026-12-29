@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -255,6 +256,7 @@ type ConnectionRegistry struct {
 	// or parsed: the in-memory registry is then empty WITHOUT meaning "no
 	// connections", so destructive reconcile sweeps must not trust it.
 	loadedCleanly bool
+	changes       atomic.Int64 // counts saves, see certRenewer.tick
 }
 
 // LoadedCleanly reports whether the registry reflects the on-disk state.
@@ -662,6 +664,7 @@ func (r *ConnectionRegistry) saveLocked() {
 // trySaveLocked is saveLocked for callers that must know whether the write
 // worked. The file is replaced atomically, so a failure leaves the old one.
 func (r *ConnectionRegistry) trySaveLocked() error {
+	r.changes.Add(1)
 	os.MkdirAll(filepath.Dir(r.filePath), 0700)
 	data, err := json.MarshalIndent(r, "", "  ")
 	if err != nil {

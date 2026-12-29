@@ -729,4 +729,5 @@
     <string name="cert_notice_auth_failed">Le certificat (expiration : %1$s) n’a pas pu être renouvelé : la passerelle a refusé la clé API. Vérifiez-la dans les réglages.</string>
     <string name="cert_notice_access_denied">Le certificat (expiration : %1$s) n’a pas pu être renouvelé : la passerelle a refusé l’accès. Contactez votre administrateur.</string>
     <string name="cert_notice_not_found">Le certificat (expiration : %1$s) n’a pas pu être renouvelé : cet appareil n’existe plus sur la passerelle. Contactez votre administrateur.</string>
+    <string name="cert_notice_dismiss">Masquer</string>
 </resources>

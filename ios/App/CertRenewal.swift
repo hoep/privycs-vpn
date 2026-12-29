@@ -189,10 +189,12 @@ enum CertRenewal {
 /// Client certificates that need the user. Shows nothing when all is well.
 struct CertNoticesView: View {
     let notices: [CertRenewer.Notice]
+    /// Until the app restarts or the notice changes.
+    @State private var hidden: Set<CertRenewer.Notice> = []
 
     var body: some View {
         // The first ones are the most urgent; more would hide the screen.
-        ForEach(Array(notices.prefix(3)), id: \.self) { n in
+        ForEach(Array(notices.filter { !hidden.contains($0) }.prefix(3)), id: \.self) { n in
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(PrivycsColor.error)
                 VStack(alignment: .leading, spacing: 2) {
@@ -201,6 +203,12 @@ struct CertNoticesView: View {
                 }
                 .foregroundStyle(PrivycsColor.onSurface)
                 Spacer()
+                Button { hidden.insert(n) } label: {
+                    Image(systemName: "xmark").font(.system(size: 13)).foregroundStyle(.secondary)
+                        .frame(width: 32, height: 32).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: loc("Dismiss")))
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 12).fill(PrivycsColor.error.opacity(0.12)))

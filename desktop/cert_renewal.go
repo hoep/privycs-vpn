@@ -73,6 +73,7 @@ type certRenewer struct {
 	lastCheck  time.Time
 	connected  bool
 	lastAccess *string // nil until the first check
+	seen       int64   // registry.changes the notices were made from
 }
 
 func newCertRenewer(a *App) *certRenewer {
@@ -130,6 +131,10 @@ func (r *certRenewer) stored(connID string) []storedCert {
 	var list []storedCert
 	r.appLock.RLock()
 	for _, conn := range r.registry.List() {
+		count := map[string]int{}
+		for _, pc := range conn.Protocols {
+			count[pc.Protocol]++
+		}
 		if connID != "" && conn.ID != connID {
 			continue
 		}
@@ -138,8 +143,16 @@ func (r *certRenewer) stored(connID string) []storedCert {
 				continue
 			}
 			gatewayID, _ := gatewayConfigID(pc.ID, pc.Protocol)
+			name := conn.Name
+			if count[pc.Protocol] > 1 { // say which one
+				if pc.Nickname != "" {
+					name += " – " + pc.Nickname
+				} else if pc.Filename != "" {
+					name += " – " + pc.Filename
+				}
+			}
 			list = append(list, storedCert{
-				connID: conn.ID, connName: conn.Name, configID: pc.ID,
+				connID: conn.ID, connName: name, configID: pc.ID,
 				protocol: pc.Protocol, content: pc.ConfigContent, gatewayID: gatewayID,
 			})
 		}
@@ -346,9 +359,20 @@ func (r *certRenewer) tick(connected bool) {
 	if start {
 		r.lastCheck = now
 	}
+	changes := r.registry.changes.Load()
+	changed := changes != r.seen
+	r.seen = changes
 	r.mu.Unlock()
 	if start {
 		go r.renew("", false, certFetchTimeout)
+	} else if changed {
+		// A profile was imported, replaced or deleted: do not keep a warning
+		// that no longer applies until the next check.
+		go func() {
+			r.runMu.Lock()
+			defer r.runMu.Unlock()
+			r.updateNotices()
+		}()
 	}
 }
 
