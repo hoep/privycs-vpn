@@ -46,7 +46,7 @@ The standalone **privycs-vpn-windows-amd64-\<version>.exe** is also available if
 
 1. Download **privycs-vpn-darwin-arm64-\<version>.dmg**
 2. Open the DMG and drag **Privycs VPN** to your Applications folder
-3. On first launch, right-click the app and select **Open** to bypass Gatekeeper (the app is not yet notarized)
+3. Launch the app. It is signed and notarized, so Gatekeeper opens it without a workaround
 
 **Intel Mac:**
 
@@ -58,7 +58,7 @@ The standalone **privycs-vpn-windows-amd64-\<version>.exe** is also available if
 **Recommended — one-line installer (the closest thing to a Windows `setup.exe`):**
 
 ```bash
-curl -fsSL https://www.privycs.com/install-linux.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/hoep/privycs-vpn/main/desktop/scripts/install-linux.sh | sudo bash
 ```
 
 This detects your distribution (Debian/Ubuntu, Fedora/RHEL, Arch, openSUSE),
@@ -71,11 +71,11 @@ OpenVPN and strongSwan/IPSec** — then adds a desktop launcher entry.
 # Native kernel module (faster) — installs the DKMS module from the upstream
 # Ubuntu/Debian PPA or Fedora COPR, so it rebuilds itself on kernel upgrades.
 # Falls back to the userspace backend if the module can't be installed.
-curl -fsSL https://www.privycs.com/install-linux.sh | sudo bash -s -- --with-amneziawg-kernel
+curl -fsSL https://raw.githubusercontent.com/hoep/privycs-vpn/main/desktop/scripts/install-linux.sh | sudo bash -s -- --with-amneziawg-kernel
 
 # Userspace backend — no kernel module, unaffected by kernel upgrades,
 # costs a little CPU. Built from source (the installer fetches a modern Go).
-curl -fsSL https://www.privycs.com/install-linux.sh | sudo bash -s -- --with-amneziawg
+curl -fsSL https://raw.githubusercontent.com/hoep/privycs-vpn/main/desktop/scripts/install-linux.sh | sudo bash -s -- --with-amneziawg
 ```
 
 `awg-quick` always tries the native kernel path first and only falls back to
@@ -587,7 +587,7 @@ The VPN tunnel requires Administrator privileges. The client uses UAC elevation 
 
 ### macOS: App won't open
 
-Right-click the app and select **Open** instead of double-clicking. This bypasses Gatekeeper for unsigned applications.
+Current releases are signed and notarized by Apple and open with a normal double-click. If macOS blocks the app, you probably have an old or incomplete copy: download the DMG again from the GitHub releases page and check it against its `.sha256` file.
 
 ### Linux: No system tray icon
 
@@ -648,7 +648,7 @@ The Desktop Client shares its version-space with the Android Client. Tags are un
 - **v1.1.5.105** *(Linux fixes; all desktop OSes rebuilt)* — **Linux: black app window fixed, and Quit really quits.** **(1)** On some Linux machines the app opened as an all-black window — it was running fine, but the embedded browser (WebKitGTK 2.42+) failed to paint through its newer GPU rendering path on drivers with limited OpenGL support (open-source `nouveau`, software rendering, VMs, remote sessions). The app now disables that rendering path on Linux, so the interface shows up. (Set `WEBKIT_DISABLE_DMABUF_RENDERER=0` to opt back in.) **(2)** Choosing **Quit** in the tray shut everything down (tunnel down, kill switch off) but left the process running in the background, so the app never really exited. It now terminates for real. macOS/Windows unaffected.
 - **v1.1.5.104** *(Linux fix; all desktop OSes rebuilt)* — **Linux: importing an IPSec config no longer breaks WireGuard/OpenVPN.** On Linux, loading a gateway IPSec profile installed kernel IPsec "trap" policies covering almost the entire internet (the full-tunnel route set), which then black-holed traffic to the WireGuard/OpenVPN servers — so after an IPSec config was imported, connecting via another protocol (or automatic failover) silently carried no traffic. IPSec now installs policies only for an actually-negotiated tunnel (on connect), not merely on import, so a loaded-but-not-connected IPSec profile can't interfere with the other protocols. (macOS/Windows were unaffected — they don't use this mechanism.) Also fixed a WireGuard endpoint-bypass route error on multi-homed machines (several default routes). macOS/Windows behaviour unchanged.
 - **v1.1.5.103** *(Linux protocol fixes; all desktop OSes rebuilt)* — **Linux: gateway IPSec configs load again, OpenVPN gets its IPv4 route.** **(1)** IPSec configs pulled from a Privycs Gateway failed to import on Linux — the client certificate was never extracted from the config's PKCS#12 bundle, so strongSwan couldn't load the connection. It's now extracted the same way macOS and Windows already do, and the config imports and connects. **(2)** OpenVPN tunnels came up but installed no IPv4 default route: the privileged helper launched OpenVPN with a minimal `PATH`, so OpenVPN couldn't find the `ip`/`route` tools it needs to apply the pushed route. The helper now gives OpenVPN the same `PATH` that WireGuard already had, so the default route lands. **(3)** WireGuard/AmneziaWG configs whose server endpoint is a bare IPv6 address now get their endpoint-bypass route (previously only added when a v4 endpoint was present). macOS and Windows behaviour is unchanged.
-- **v1.1.5.102** *(Linux only)* — **One-line Linux installer + the `.deb` now pulls in the VPN tools.** New `curl -fsSL https://www.privycs.com/install-linux.sh | sudo bash` installer — the closest thing to a Windows `setup.exe` on Linux: it detects your distro (Debian/Ubuntu, Fedora/RHEL, Arch, openSUSE), installs the app **and** its VPN protocol tools (WireGuard, OpenVPN, strongSwan/IPSec), and adds a launcher entry (`--with-amneziawg` also builds the AmneziaWG userland). The Debian package now recommends `wireguard-tools`, `openvpn`, `strongswan` + `strongswan-swanctl`, so `sudo apt install ./privycs-vpn-…​.deb` pulls them in automatically. macOS/Windows unchanged.
+- **v1.1.5.102** *(Linux only)* — **One-line Linux installer + the `.deb` now pulls in the VPN tools.** New `curl -fsSL https://raw.githubusercontent.com/hoep/privycs-vpn/main/desktop/scripts/install-linux.sh | sudo bash` installer — the closest thing to a Windows `setup.exe` on Linux: it detects your distro (Debian/Ubuntu, Fedora/RHEL, Arch, openSUSE), installs the app **and** its VPN protocol tools (WireGuard, OpenVPN, strongSwan/IPSec), and adds a launcher entry (`--with-amneziawg` also builds the AmneziaWG userland). The Debian package now recommends `wireguard-tools`, `openvpn`, `strongswan` + `strongswan-swanctl`, so `sudo apt install ./privycs-vpn-…​.deb` pulls them in automatically. macOS/Windows unchanged.
 - **v1.1.5.100** *(coordinated all-platform rebuild; all desktop OSes rebuilt)* — **Version alignment — iOS, Apple TV, Mac, Android and Desktop now share one version (1.1.5.100), all rebuilt from scratch.** No functional desktop changes; this also rolls out the new versioned download filenames (e.g. `privycs-vpn-linux-amd64-1.1.5.100.deb`, `privycs-vpn-windows-amd64-setup-1.1.5.100.exe`) for parity with the mobile builds.
 - **v1.1.5.99** *(cross-platform security hardening; all desktop OSes rebuilt)* — **Removed an unused elevation shell-out + hardened notification text.** Housekeeping from a security audit, no user-facing change: deleted a dead Windows helper that launched programs through the command shell (`cmd /C`) — it had no callers and was a latent command-injection footgun; privileged actions already go through the signed helper service. Also made the desktop-notification text sanitizer strip quote characters so the macOS notification path (which builds an AppleScript snippet) is injection-proof by construction.
 - **v1.1.5.98** *(cross-platform security hardening; all desktop OSes rebuilt)* — **Gateway requests no longer follow redirects.** When pulling your configs from a Privycs Gateway (Pro), the request carries your API key. The client now refuses to follow HTTP redirects on that request, so a misconfigured or hostile gateway can't bounce the key to a different host — it only ever reaches the exact gateway you configured (which is already pinned to HTTPS). No change for normal use. Part of a cross-platform security pass shipped alongside Android v1.1.5.98.

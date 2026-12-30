@@ -16,9 +16,8 @@
 # --with-amneziawg-kernel falls back to the userspace backend if the module
 # can't be installed, so you always end up with a working AmneziaWG.
 #
-# Quick start (end users) — the downloads area is password-protected, so pass
-# the download token to BOTH curl (for this script) and the script (--token):
-#   curl -fsSL -u 'dl:TOKEN' https://www.privycs.com/downloads/install-linux-client.sh | sudo bash -s -- --token TOKEN
+# Quick start (end users) — packages come from the public GitHub releases:
+#   curl -fsSL https://raw.githubusercontent.com/hoep/privycs-vpn/main/desktop/scripts/install-linux.sh | sudo bash
 #
 # Options:
 #   --with-amneziawg     AmneziaWG userspace backend (amneziawg-tools + amneziawg-go,
@@ -28,9 +27,10 @@
 #                        Debian PPA, Fedora COPR). Falls back to userspace if
 #                        unavailable.
 #   --version X.Y.Z.W    install a specific version (default: latest)
-#   --token TOKEN        download auth token (or $PRIVYCS_DOWNLOAD_TOKEN)
-#   --base URL           download base (default: $PRIVYCS_DOWNLOAD_BASE or
-#                        https://www.privycs.com/downloads)
+#   --base URL           download from a mirror instead of the GitHub releases
+#                        (or $PRIVYCS_DOWNLOAD_BASE)
+#   --token TOKEN        mirror auth token (or $PRIVYCS_DOWNLOAD_TOKEN); without
+#                        --base this selects https://www.privycs.com/downloads
 #   --deb PATH           install a local .deb instead of downloading (apt only)
 #   --rpm PATH           install a local .rpm instead of downloading (dnf/zypper)
 #   --deps-only          install dependencies but not the app
@@ -40,7 +40,8 @@
 set -euo pipefail
 
 # ---- config / args --------------------------------------------------------
-DOWNLOAD_BASE="${PRIVYCS_DOWNLOAD_BASE:-https://www.privycs.com/downloads}"
+GITHUB_RELEASES="https://github.com/hoep/privycs-vpn/releases"
+DOWNLOAD_BASE="${PRIVYCS_DOWNLOAD_BASE:-}"   # empty = GitHub releases
 VERSION="${PRIVYCS_VERSION:-}"
 WITH_AWG=0
 WITH_AWG_KERNEL=0
@@ -72,9 +73,10 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-# Download auth: the privycs.com downloads area is password-protected (user
-# 'dl'), exactly like the server install.sh / update.sh. Pass the same token via
-# --token / $PRIVYCS_DOWNLOAD_TOKEN so the internal downloads below authenticate.
+# The privycs.com mirror is password-protected (user 'dl'), exactly like the
+# server install.sh / update.sh. A token without --base selects that mirror; the
+# default, the public GitHub releases, needs no token.
+[ -n "$DOWNLOAD_TOKEN" ] && [ -z "$DOWNLOAD_BASE" ] && DOWNLOAD_BASE="https://www.privycs.com/downloads"
 CURL_AUTH=""
 [ -n "$DOWNLOAD_TOKEN" ] && CURL_AUTH="-u dl:$DOWNLOAD_TOKEN"
 
@@ -85,7 +87,7 @@ if [ "$(id -u)" != "0" ]; then
     $([ "$WITH_AWG" = 1 ] && echo --with-amneziawg) \
     $([ "$WITH_AWG_KERNEL" = 1 ] && echo --with-amneziawg-kernel) \
     $([ -n "$VERSION" ] && echo --version "$VERSION") \
-    --base "$DOWNLOAD_BASE" \
+    $([ -n "$DOWNLOAD_BASE" ] && echo --base "$DOWNLOAD_BASE") \
     $([ -n "$DOWNLOAD_TOKEN" ] && echo --token "$DOWNLOAD_TOKEN") \
     $([ -n "$LOCAL_DEB" ] && echo --deb "$LOCAL_DEB") \
     $([ -n "$LOCAL_RPM" ] && echo --rpm "$LOCAL_RPM") \
@@ -271,9 +273,23 @@ install_amneziawg() {
 }
 
 # ---- resolve version ------------------------------------------------------
+# URL of a release file: on the mirror if one is set, else the GitHub release.
+file_url() { echo "${DOWNLOAD_BASE:-$GITHUB_RELEASES/download/v$VERSION}/$1"; }
+
 resolve_version() {
   [ -n "$VERSION" ] && return 0
   log "Resolving latest version…"
+
+  if [ -z "$DOWNLOAD_BASE" ]; then
+    # releases/latest redirects to releases/tag/v<version>.
+    local target
+    target="$(curl -fsS -o /dev/null -w '%{redirect_url}' "$GITHUB_RELEASES/latest" || true)"
+    VERSION="${target##*/tag/v}"
+    [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]] \
+      || die "could not determine the latest version from $GITHUB_RELEASES — download a package there and pass --deb/--rpm PATH"
+    log "Latest version: $VERSION"
+    return 0
+  fi
 
   # Capture the HTTP status so we can tell "needs a token" (401/403) apart from
   # "genuinely unreachable" — the downloads area is password-protected, and a
@@ -291,9 +307,7 @@ resolve_version() {
         if [ -n "$DOWNLOAD_TOKEN" ]; then
           warn "A token WAS supplied but the server rejected it — double-check it."
         else
-          warn "Pass the download token — curl needs it too:"
-          warn "  curl -fsSL -u 'dl:TOKEN' $DOWNLOAD_BASE/install-linux-client.sh | sudo bash -s -- --token TOKEN"
-          warn "(or export PRIVYCS_DOWNLOAD_TOKEN=TOKEN)"
+          warn "Pass the token with --token TOKEN, or drop --base to use the public GitHub releases."
         fi
         ;;
       000) warn "Could not reach $DOWNLOAD_BASE (network / DNS / TLS)." ;;
@@ -318,8 +332,8 @@ install_app_apt() {
     resolve_version
     deb="$(mktemp --suffix=.deb)"
     log "Downloading privycs-vpn-linux-amd64-$VERSION.deb…"
-    curl -fSL $CURL_AUTH -o "$deb" "$DOWNLOAD_BASE/privycs-vpn-linux-amd64-$VERSION.deb" \
-      || die "download failed from $DOWNLOAD_BASE"
+    curl -fSL $CURL_AUTH -o "$deb" "$(file_url "privycs-vpn-linux-amd64-$VERSION.deb")" \
+      || die "download failed from ${DOWNLOAD_BASE:-$GITHUB_RELEASES}"
   fi
   log "Installing the .deb (pulls any remaining recommends)…"
   apt-get install -y "$deb"
@@ -335,8 +349,8 @@ install_app_rpm() {
     resolve_version
     rpm="$(mktemp --suffix=.rpm)"
     log "Downloading privycs-vpn-linux-amd64-$VERSION.rpm…"
-    curl -fSL $CURL_AUTH -o "$rpm" "$DOWNLOAD_BASE/privycs-vpn-linux-amd64-$VERSION.rpm" \
-      || die "download failed from $DOWNLOAD_BASE"
+    curl -fSL $CURL_AUTH -o "$rpm" "$(file_url "privycs-vpn-linux-amd64-$VERSION.rpm")" \
+      || die "download failed from ${DOWNLOAD_BASE:-$GITHUB_RELEASES}"
   fi
   log "Installing the .rpm (resolves deps + recommends)…"
   if [ "$PM" = dnf ]; then
@@ -354,8 +368,8 @@ install_app_rpm() {
 install_app_binary() {
   resolve_version
   log "Downloading standalone binary privycs-vpn-linux-amd64-$VERSION…"
-  curl -fSL $CURL_AUTH -o /usr/local/bin/privycs-vpn "$DOWNLOAD_BASE/privycs-vpn-linux-amd64-$VERSION" \
-    || die "download failed from $DOWNLOAD_BASE"
+  curl -fSL $CURL_AUTH -o /usr/local/bin/privycs-vpn "$(file_url "privycs-vpn-linux-amd64-$VERSION")" \
+    || die "download failed from ${DOWNLOAD_BASE:-$GITHUB_RELEASES}"
   chmod 0755 /usr/local/bin/privycs-vpn
   # Desktop launcher entry (the .deb ships this; for rpm/arch/suse we write it).
   cat > /usr/share/applications/privycs-vpn.desktop <<'DESK'
