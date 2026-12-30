@@ -2,7 +2,7 @@
 
 Information pursuant to **Art. 13 and 14 of the General Data Protection Regulation (GDPR)** for the *Privycs VPN* Desktop application — the **Windows, macOS and Linux** builds — distributed as a direct download. This single policy applies to all three desktop operating systems; their data handling is identical (one shared codebase) and only the platform mechanism for tunnels, DNS and the kill switch differs.
 
-**Effective date:** 18 May 2026
+**Effective date:** 30 December 2026
 
 This policy is specific to the **desktop application**. It complements, and is consistent with, the general [Privacy Policy](/docs/privacy) (website and management platform) and the [Legal Notice](/docs/legal-notice). The separate [Android App Privacy Policy](/docs/android-client-privacy) covers the Android build. Where an app-specific policy and the general policy differ in scope, the relevant one applies to the respective product. This document describes the app's actual behaviour as implemented in its source code; if a future app version changes data handling, this policy is updated before that version is released.
 
@@ -22,7 +22,7 @@ Full identifying and address details: see the [Legal Notice](/docs/legal-notice)
 
 Privycs VPN is a **self-hosted VPN management client**, **not** a VPN service/provider. It runs no VPN servers that your traffic passes through, provides no exit IP, and sells no tunnels or bandwidth. The encrypted VPN tunnel is established **between your computer and a gateway that you configure** (your own self-hosted server, a commercial provider whose config you import, or a Privycs-operated gateway you separately control and have access to).
 
-By design the controller **operates no server that receives your personal data through the app**, except for the narrowly-listed, mostly optional cases in Section 4. The app contains **no analytics, tracking, advertising, telemetry, or crash-reporting SDKs**, and performs **no automatic update or "phone-home" checks**. It does **not** log, inspect, store, transmit, or sell the contents of your VPN traffic.
+By design the controller **operates no server that receives your personal data through the app**, except for the narrowly-listed cases in Section 4. The app contains **no analytics, tracking or advertising SDKs**. It includes a crash-reporting component that is **off by default** and sends reports only if you switch it on (Section 4), and performs **no automatic update checks**. It does **not** log, inspect, store, transmit, or sell the contents of your VPN traffic.
 
 ---
 
@@ -33,7 +33,7 @@ The following is held only in the app's per-user storage directory on your compu
 - Imported VPN configuration files (WireGuard/AmneziaWG `.conf`, OpenVPN `.ovpn`, IPSec `.sswan`/`.mobileconfig`), **including the private keys, certificates and credentials they contain**.
 - Optional Pro feature: the gateway URL and API key you enter.
 - Connection/pool/rule settings: connection names, protocols, per-connection DNS overrides, Wi-Fi SSID/BSSID lists you enter for on-demand rules, kill-switch / split-tunnel / theme / on-demand preferences, pool definitions and state.
-- Local diagnostic logs for your own troubleshooting; viewable/clearable in-app; **never uploaded** by the app.
+- Local diagnostic log files for your own troubleshooting; viewable/clearable in-app. The app never uploads these files. If you switch on crash reports, a report can contain recent technical log events (Section 4).
 - A bundled offline IP-to-country database (contains no personal data; used locally, makes no network request).
 - Optional **encrypted backup** files you create: the connections registry and settings, serialized and encrypted locally with **AES-256-GCM** using a key derived from your passphrase (≥600,000 KDF iterations). The backup is created on your explicit action, stays where you save it, and is **never uploaded** by the app. Only you hold the passphrase.
 
@@ -48,25 +48,45 @@ Wi-Fi SSID/BSSID values are evaluated **only locally** for your on-demand rules 
 | # | Processing | Data | Recipient | When | Legal basis |
 |---|---|---|---|---|---|
 | 4.1 | VPN tunnel + optional config pull/refresh (Pro) | Your API key (Bearer) and config requests; tunnel traffic is end-to-end between you and your gateway | **Only the gateway you configure** (no hardcoded/default Privycs host) | When you connect, or use the optional Pro pull feature with a gateway URL + API key you entered | Art. 6(1)(b) — performance of the function you requested |
-| 4.2 | Public-IP → country lookup for the optional "Geo-Nearest" pool policy | Your public IP address (only the network request itself; no identifiers, nothing about your device or VPN) | Third parties, first success wins: **Cloudflare** (`1.1.1.1/cdn-cgi/trace`), **Cloudflare** (`icanhazip.com`), **Mullvad** (`am.i.mullvad.net`). On total failure an **offline timezone heuristic** is used (no request) | Only if you use Pools with the Geo-Nearest policy and have not disabled auto-detect; result cached ~1 h | Art. 6(1)(f) — legitimate interest in selecting a nearby endpoint; avoidable entirely by not using Geo-Nearest or by setting the country manually |
-| 4.3 | Opening documentation / help | A normal website visit (your browser sends standard HTTPS metadata: IP, timestamp, user-agent) | **Privycs web server** (www.privycs.com), opened in **your default browser** — not fetched inside the app | Only when you click a docs/help link | Art. 6(1)(f) — providing documentation; governed by the general [Privacy Policy](/docs/privacy) |
+| 4.2 | Public-IP → country lookup, used to choose a nearby server; the country is determined on the device | Your public IP address (only the network request itself; no identifiers, nothing about your device or VPN) | Third parties, first success wins: **Cloudflare** (`1.1.1.1/cdn-cgi/trace`), **Cloudflare** (`icanhazip.com`), **Mullvad** (`am.i.mullvad.net`). On total failure an **offline timezone heuristic** is used (no request) | At app start and, after a network change, when the country is needed again; the result is cached for up to 1 hour. There is currently no setting to switch this off | Art. 6(1)(f) — legitimate interest in choosing a suitable server for your location |
+| 4.3 | Opening documentation / help | Standard HTTPS request metadata (IP, timestamp, user-agent), as for any website visit | **Privycs web server** (www.privycs.com). The Help screen loads the guide inside the app; links open in your default browser | Only when you open the Help screen or click a docs link | Art. 6(1)(f) — providing documentation; governed by the general [Privacy Policy](/docs/privacy) |
 | 4.4 | Pro license purchase (optional) | Purchase is made **on our website**, handled by our payment provider; the desktop app itself validates the resulting cryptographically-signed (ed25519) license key **offline** and does **not** transmit it | **LemonSqueezy** (merchant of record / payment processor) for the website purchase only | Only if you buy Pro | Art. 6(1)(b) — performing the purchase you initiated; LemonSqueezy processes payment data as its own controller under its policy |
+| 4.5 | Tunnel health check and MTU measurement | Regular reachability test (ping or connection attempt) to an address on the internet; it carries no content about you. If traffic is not routed through the tunnel, the recipient sees your public IP address | **Cloudflare** (`1.1.1.1`) by default, or the address you set | While connected: by default for pools only, adjustable or switched off in Settings; MTU measurement only when you start it | Art. 6(1)(f) — legitimate interest in detecting a dead tunnel |
+| 4.6 | Optional crash reports | Technical error report, random installation ID, your IP address (details below) | **Privycs crash server** (`crashes.privycs.com`, operated by the controller in Germany) | Only if you switch on crash reports in Settings; **off by default** | Art. 6(1)(a) — your consent |
 
-These third parties are independent controllers for the data they receive and process it under their own privacy policies (Cloudflare, Mullvad, and LemonSqueezy). The data shared is minimal and, for 4.2, incidental to a single network request that you can avoid.
+These third parties are independent controllers for the data they receive and process it under their own privacy policies (Cloudflare, Mullvad, and LemonSqueezy). The data shared is minimal and, for 4.2 and 4.5, incidental to a normal network request.
 
-**No other network connections are made by the app.** In particular, there is **no automatic update check** and no background connection to any Privycs server.
+DNS servers you choose in the app, and the servers in your own VPN configurations, are contacted as you configured them. **The app makes no other network connections.** In particular, there is **no automatic update check**, and no background connection to a Privycs server unless you switched on crash reports.
+
+### 4.7 Optional crash reports — details
+
+Crash reporting is **off by default**. Nothing is sent, and the reporting component is not started, until you switch on **Anonymous crash reports** in the app's Settings, under Diagnostics. You can switch it off again at any time; the app then stops sending.
+
+**What a report contains**
+
+- The error and its technical trace, including details of the affected part of the user interface, and up to 50 preceding technical log events from the app.
+- App version, operating system and version, processor architecture, language and time zone. Depending on the platform also the device model and device state, such as memory, storage, battery level, screen size and connection type.
+- A random installation ID, created on your device and used only to recognise that several reports come from the same installation. It is not linked to your API key, license key, email address or any account. While the option is on, the component can also send the start and end of an app session.
+
+**What is removed first.** Before a report leaves the device, the app automatically removes HTTP request data, the device's host name, and text it recognises as a public IP address, a long access token or key, a Wi-Fi name (SSID) or a personal folder path. Addresses from private networks, such as `192.168.x.x`, are kept. This filter works by pattern matching, so it cannot be ruled out that an error message contains another detail, such as a connection or server name. No screenshots or session recordings are made, and the contents of your VPN traffic are never included.
+
+**Your IP address.** As with any internet request, our server sees the public IP address the report is sent from, and stores it with the report. Together with the installation ID, a report is therefore not fully anonymous in the sense of the GDPR, and we treat it as personal data.
+
+**Recipient and storage.** Reports go to `crashes.privycs.com`, a server the controller operates itself in Germany (hosting: Hetzner Online GmbH). They are not passed to an analytics or crash-reporting provider and are used only to find and fix faults. There is currently no fixed deletion period: at most 10,000 reports are kept per app, and older ones are deleted once that limit is reached. You can ask for earlier deletion at support@privycs.com; the approximate time of the crash and your device model help us find the report.
+
+**Legal basis:** your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time by switching the option off. Withdrawal does not affect processing that took place before it.
 
 ---
 
 ## 5. International transfers
 
-The recipients in Section 4.2 and 4.4 may process the request outside the EEA, including in the United States (Cloudflare and LemonSqueezy are US-based; Mullvad is EU/Sweden-based). For 4.2 the data is at most your public IP address from a single, avoidable request. These providers maintain their own transfer safeguards (e.g. EU Standard Contractual Clauses / Data Privacy Framework participation, as applicable to each provider). The controller itself does not transfer your personal data internationally, because the app does not send your personal data to the controller.
+The recipients in Sections 4.2, 4.4 and 4.5 may process the request outside the EEA, including in the United States (Cloudflare and LemonSqueezy are US-based; Mullvad is EU/Sweden-based). For 4.2 and 4.5 the data is at most your public IP address and standard request metadata. These providers maintain their own transfer safeguards (e.g. EU Standard Contractual Clauses / Data Privacy Framework participation, as applicable to each provider). The controller itself does not transfer your personal data outside the EEA; optional crash reports are stored in Germany.
 
 ---
 
 ## 6. Data the app does NOT collect or process
 
-No collection, transmission, sale, ad-sharing, tracking or profiling of: device location/GPS; advertising or device identifiers; machine name, MAC, serial or hardware fingerprint; contacts, files outside the configs you import, microphone or camera; the list of installed applications (the per-app split-tunnel screen enumerates processes **locally** only); behavioural/usage analytics; VPN traffic contents. There is **no user account or sign-up** in the app, and **no automatic update telemetry**.
+Apart from the optional crash reports described in Section 4, no collection or transmission, and in no case any sale, ad-sharing, tracking or profiling, of: device location/GPS; advertising or device identifiers; machine name, MAC, serial or hardware fingerprint; contacts, files outside the configs you import, microphone or camera; the list of installed applications (the per-app split-tunnel screen enumerates processes **locally** only); behavioural/usage analytics; VPN traffic contents. There is **no user account or sign-up** in the app, and **no automatic update telemetry**.
 
 ---
 
@@ -86,13 +106,13 @@ The helper exists **solely** to configure the network interface, routes, DNS and
 
 ## 8. Retention and security
 
-All app data lives on your computer. **Uninstalling the app (and the privileged helper) removes the app's data**; backup files you exported yourself remain wherever you saved them until you delete them. You can clear logs and delete connections/pools/configs in-app at any time. The controller stores none of it server-side, because the app does not send it to the controller. Storage is in your per-user profile directory under the operating system's normal file permissions; encrypted backups use AES-256-GCM with a high-iteration key derivation and are only as recoverable as the passphrase you choose. All outbound requests in Section 4 use HTTPS/TLS. The third parties in Section 4 apply their own retention to anything they receive.
+All app data lives on your computer. **Uninstalling the app (and the privileged helper) removes the app's data**; backup files you exported yourself remain wherever you saved them until you delete them. You can clear logs and delete connections/pools/configs in-app at any time. The controller stores none of it server-side. The only exception is crash reports, if you switched them on (Section 4); deleting the app does not delete reports already sent. Storage is in your per-user profile directory under the operating system's normal file permissions; encrypted backups use AES-256-GCM with a high-iteration key derivation and are only as recoverable as the passphrase you choose. All outbound requests in Section 4 use HTTPS/TLS. The third parties in Section 4 apply their own retention to anything they receive.
 
 ---
 
 ## 9. Your rights (GDPR)
 
-You have the rights of **access (Art. 15)**, **rectification (Art. 16)**, **erasure (Art. 17)**, **restriction (Art. 18)**, **data portability (Art. 20)** and **objection (Art. 21)**, and the right to **withdraw consent** at any time where processing is based on consent (without affecting prior lawful processing). There is **no automated decision-making or profiling within the meaning of Art. 22**. In practice these rights are largely satisfied by your direct, local control of the data and by uninstalling the app, since the controller holds no app-collected personal data.
+You have the rights of **access (Art. 15)**, **rectification (Art. 16)**, **erasure (Art. 17)**, **restriction (Art. 18)**, **data portability (Art. 20)** and **objection (Art. 21)**, and the right to **withdraw consent** at any time where processing is based on consent (without affecting prior lawful processing). There is **no automated decision-making or profiling within the meaning of Art. 22**. In practice these rights are largely satisfied by your direct, local control of the data and by uninstalling the app. The controller holds app-collected personal data only if you switched on crash reports or contacted our server as described in Section 4.
 
 To exercise your rights: **support@privycs.com**.
 
@@ -129,4 +149,4 @@ Legal-entity and address details: [Legal Notice](/docs/legal-notice)
 General website/platform privacy: [Privacy Policy](/docs/privacy)
 Android build: [Android App Privacy Policy](/docs/android-client-privacy)
 
-*Last updated: 18 May 2026*
+*Last updated: 30 December 2026*
