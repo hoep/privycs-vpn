@@ -2,6 +2,21 @@ Native macOS app built from the iOS codebase (same screens as iPhone, in a Mac
 window). WireGuard / AmneziaWG / OpenVPN / IPSec, pools + rotation, on-demand
 network rules, backup/restore, gateway import.
 
+v1.1.6.1 — FIRST BUILD WITH XCODE 27 (iOS, tvOS and macOS 27 SDK). NEW: diagnostic ID.
+
+The new SDK can change how the system treats the app, even where our code did
+not change. NOT TESTED ON A DEVICE YET, so please go through the basics.
+
+WHAT TO TEST
+1) Every protocol you use: connect, browse, disconnect. Then switch networks,
+   and let the device sleep and wake up: traffic must resume.
+2) Kill switch, On-Demand rules and Wi-Fi names, permission prompts.
+3) Look at every screen in light and dark mode: nothing cut off or overlapping.
+4) Settings > Privacy: switch "Anonymous crash reports" on. A diagnostic ID
+   appears; copy it. It must be the same after restarting the app, and it stays
+   visible after switching the reports off.
+5) Restore a backup: the crash report switch must stay as it was.
+
 v1.1.5.136 — NEW: OpenVPN profiles that need a user name and password.
 
 They used to stay on "Connecting" forever. The app now asks before connecting.
