@@ -1,3 +1,10 @@
+v1.1.6.4 — Protocol pills are also shown while disconnected.
+
+WHAT TO TEST
+1) Connect screen, disconnected: the protocol pills are visible. Tap another
+   protocol, then connect: it must use that one. Switch again while connected.
+2) With a pool selected there are no pills, as before.
+
 v1.1.6.2 — Desktop backups can be restored.
 
 WHAT TO TEST

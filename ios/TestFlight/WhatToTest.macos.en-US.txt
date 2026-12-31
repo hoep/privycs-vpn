@@ -1,3 +1,12 @@
+v1.1.6.4 — Protocol pills while disconnected; the app is now called "Privycs VPN".
+
+WHAT TO TEST
+1) Connect screen, disconnected: the protocol pills are visible. Tap another
+   protocol, then connect: it must use that one. Switch again while connected.
+2) Applications folder, Dock and menu bar show "Privycs VPN". If the old name
+   PrivycsVPNmacOS stays: make a backup, delete the app, install it again.
+3) Your connections and settings are still there after the update.
+
 v1.1.6.3 — FIX: WireGuard, AmneziaWG and OpenVPN never connected on the Mac.
 
 WHAT TO TEST
