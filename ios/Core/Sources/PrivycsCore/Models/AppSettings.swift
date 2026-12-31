@@ -114,11 +114,6 @@ public struct AppSettings: Codable, Equatable, Hashable {
     /// Bound zur "Anonymous diagnostics" Toggle in Settings.
     public var crashReportsEnabled: Bool
 
-    /// v1.0.7 — anonymous per-install UUID — never linked zu
-    /// API-Key / License / Account-Email. Stable across app
-    /// restarts; regenerated bei Uninstall.
-    public var installUUID: String
-
     /// True after at-rest encryption migration completed on this
     /// installation. Informational only; actual encryption-state
     /// gets detected via Keychain entry presence.
@@ -153,7 +148,6 @@ public struct AppSettings: Codable, Equatable, Hashable {
         tunnelHealthDeadThreshold: Int = 3,
         protocolFailoverOrder: [VpnProtocol] = [],
         crashReportsEnabled: Bool = false,
-        installUUID: String = "",
         encryptedAtRest: Bool = false,
         connectOnDemand: ConnectOnDemandSettings = ConnectOnDemandSettings(),
         firstLaunchCompleted: Bool = false,
@@ -176,13 +170,14 @@ public struct AppSettings: Codable, Equatable, Hashable {
         self.tunnelHealthDeadThreshold = tunnelHealthDeadThreshold
         self.protocolFailoverOrder = protocolFailoverOrder
         self.crashReportsEnabled = crashReportsEnabled
-        self.installUUID = installUUID
         self.encryptedAtRest = encryptedAtRest
         self.connectOnDemand = connectOnDemand
         self.firstLaunchCompleted = firstLaunchCompleted
         self.keepMonitorAlive = keepMonitorAlive
     }
 
+    // No `install_uuid` here: a desktop backup can carry the ID of the device it
+    // was made on. This device's own ID lives in the Keychain (CrashReporter).
     private enum CodingKeys: String, CodingKey {
         case activeProtocol = "active_protocol"
         case killSwitchEnabled = "kill_switch_enabled"
@@ -201,7 +196,6 @@ public struct AppSettings: Codable, Equatable, Hashable {
         case tunnelHealthDeadThreshold = "tunnel_health_dead_threshold"
         case protocolFailoverOrder = "protocol_failover_order"
         case crashReportsEnabled = "crash_reports_enabled"
-        case installUUID = "install_uuid"
         case encryptedAtRest = "encrypted_at_rest"
         case connectOnDemand = "connect_on_demand"
         case firstLaunchCompleted = "first_launch_completed"
@@ -247,7 +241,6 @@ public struct AppSettings: Codable, Equatable, Hashable {
         tunnelHealthDeadThreshold = int(.tunnelHealthDeadThreshold, d.tunnelHealthDeadThreshold)
         protocolFailoverOrder = (try? c.decodeIfPresent([VpnProtocol].self, forKey: .protocolFailoverOrder)) ?? d.protocolFailoverOrder
         crashReportsEnabled = bool(.crashReportsEnabled, d.crashReportsEnabled)
-        installUUID = str(.installUUID, d.installUUID)
         encryptedAtRest = bool(.encryptedAtRest, d.encryptedAtRest)
         connectOnDemand = (try? c.decodeIfPresent(ConnectOnDemandSettings.self, forKey: .connectOnDemand)) ?? d.connectOnDemand
         firstLaunchCompleted = bool(.firstLaunchCompleted, d.firstLaunchCompleted)

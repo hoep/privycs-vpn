@@ -225,7 +225,8 @@ func (a *App) startup(ctx context.Context) {
 	// We don't want to ship a crash reporter that runs before
 	// settings can confirm the user opted in.
 	a.mu.Lock()
-	if a.settings != nil {
+	// Not when settings.json could not be read: it may hold the real UUID.
+	if a.settings != nil && !settingsLoadFailed {
 		prevUUID := a.settings.InstallUUID
 		EnsureInstallUUID(a.settings)
 		if a.settings.InstallUUID != prevUUID {
@@ -2897,15 +2898,10 @@ func (a *App) UpdateSettings(settings *AppSettings) error {
 		settings.MtuOverride = normalizeMTUOverride(settings.MtuOverride)
 	}
 
+	// The install UUID belongs to this installation: whatever the frontend
+	// sends back, the persisted one stays.
+	keepInstallUUID(settings, a.settings)
 	a.settings = settings
-	// Preserve the install UUID across UpdateSettings calls — the
-	// frontend doesn't know it exists and would overwrite to ""
-	// on every save. UpdateSettings is the only place we override
-	// the persisted UUID; SaveSettings (called from elsewhere)
-	// always writes the in-memory struct.
-	if settings != nil && settings.InstallUUID == "" {
-		settings.InstallUUID = EnsureInstallUUID(settings)
-	}
 	SaveSettings(settings)
 
 	appCtx := a.ctx

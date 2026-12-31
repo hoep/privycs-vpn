@@ -15,7 +15,7 @@
           :title="copyLabel"
         >
           <ClipboardIcon class="w-3.5 h-3.5" />
-          {{ copyLabel }}
+          <span aria-live="polite">{{ copyLabel }}</span>
         </button>
         <button
           @click="confirmClear"
@@ -72,6 +72,7 @@
 import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { GetLogs, ClearLogs } from '../../wailsjs/go/main/App'
+import { copyText } from '../util/clipboard'
 import { ArrowLeftIcon, ArrowPathIcon, ClipboardIcon, TrashIcon } from '@heroicons/vue/24/outline'
 
 const { t } = useI18n()
@@ -81,9 +82,9 @@ const logContainer = ref<HTMLElement | null>(null)
 const loadingLogs = ref(false)
 const clearing = ref(false)
 const showConfirm = ref(false)
-const copied = ref(false)
+const copied = ref<'' | 'copied' | 'copy-failed'>('')
 
-const copyLabel = computed(() => copied.value ? t('logs.button.copied') : t('logs.button.copy'))
+const copyLabel = computed(() => t(`logs.button.${copied.value || 'copy'}`))
 
 // Tracks whether the user has scrolled away from the bottom. If they
 // have, the auto-scroll-to-bottom on each refresh would tear them
@@ -138,23 +139,8 @@ async function loadLogs(silent = false) {
 const lastFingerprint = ref('')
 
 async function copyLogs() {
-  try {
-    await navigator.clipboard.writeText(logs.value.join('\n'))
-    copied.value = true
-    setTimeout(() => (copied.value = false), 1500)
-  } catch (e) {
-    // Fallback for older WebView2 / WebKit versions without
-    // Clipboard API: put logs into a hidden textarea and execCommand
-    // the copy. Good enough for any desktop WebView shipping in 2024+.
-    const ta = document.createElement('textarea')
-    ta.value = logs.value.join('\n')
-    document.body.appendChild(ta)
-    ta.select()
-    try { document.execCommand('copy') } catch {}
-    document.body.removeChild(ta)
-    copied.value = true
-    setTimeout(() => (copied.value = false), 1500)
-  }
+  copied.value = (await copyText(logs.value.join('\n'))) ? 'copied' : 'copy-failed'
+  setTimeout(() => (copied.value = ''), 1500)
 }
 
 function confirmClear() {

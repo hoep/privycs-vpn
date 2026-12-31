@@ -4361,46 +4361,6 @@
         }
       }
     },
-    "tv.settings.crash_reports": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anonymous crash reports"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anonyme Absturzberichte"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Informes de fallos anónimos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rapports de plantage anonymes"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Report di crash anonimi"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relatórios de falhas anónimos"
-          }
-        }
-      }
-    },
     "tv.settings.dns_default": {
       "localizations": {
         "en": {

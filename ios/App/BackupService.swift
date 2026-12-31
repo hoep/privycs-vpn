@@ -52,13 +52,16 @@ extension AppState {
             try? await rulesRepo.save(payload.networkRules)
         }
 
-        try? await settingsRepo.save(payload.settings)
+        // Consent to crash reports is given on each device, never restored.
+        var restored = payload.settings
+        restored.crashReportsEnabled = settings.crashReportsEnabled
+        try? await settingsRepo.save(restored)
 
         // Refresh published state.
         connections = (try? await connectionRepo.loadAll()) ?? connections
         pools = (try? await poolRepo.loadAll()) ?? pools
         rules = (try? await rulesRepo.loadAll()) ?? rules
-        settings = payload.settings
+        settings = restored
         if !settings.appLanguage.isEmpty { LanguageManager.shared.set(settings.appLanguage) }
 
         return (restoredConns, restoredPools, payload.networkRules.count)

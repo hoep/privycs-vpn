@@ -2,7 +2,7 @@
 
 Information pursuant to **Art. 13 and 14 of the General Data Protection Regulation (GDPR)** for the *Privycs VPN* iOS/iPadOS application (bundle `com.privycs.vpn`), distributed via Apple TestFlight and the App Store.
 
-**Effective date:** 30 December 2026
+**Effective date:** 31 December 2026
 
 This policy is specific to the **iOS application**. It complements, and is consistent with, the general [Privacy Policy](/docs/privacy) (website and management platform) and the [Legal Notice](/docs/legal-notice). It describes the app's actual behaviour as implemented in its source code; if a future app version changes data handling, this policy is updated before that version is released.
 
@@ -75,7 +75,7 @@ Crash reporting is **off by default**. Nothing is sent, and the reporting compon
 
 **Your IP address.** As with any internet request, our server technically receives the public IP address the report is sent from. It is not stored with the report and not written to the log of received reports. Because the installation ID links reports from the same installation, we nevertheless treat the reports as personal data.
 
-**Recipient and storage.** Reports go to `crashes.privycs.com`, a server the controller operates itself in Germany (hosting: Hetzner Online GmbH). They are not passed to an analytics or crash-reporting provider and are used only to find and fix faults. Reports are deleted automatically after 90 days; only a summary without the installation ID remains, such as the type of error and how often it occurred. You can ask for earlier deletion at support@privycs.com; the approximate time of the crash and your device model help us find the report.
+**Recipient and storage.** Reports go to `crashes.privycs.com`, a server the controller operates itself in Germany (hosting: Hetzner Online GmbH). They are not passed to an analytics or crash-reporting provider and are used only to find and fix faults. Reports are deleted automatically after 90 days; only a summary without the installation ID remains, such as the type of error and how often it occurred. You can ask for earlier deletion at support@privycs.com; the Diagnostic ID shown below the crash report switch in Settings lets us find your reports. It stays visible after you switch crash reports off. In older app versions without it, the approximate time of the crash and your device model help.
 
 **Legal basis:** your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time by switching the option off. Withdrawal does not affect processing that took place before it.
 
@@ -113,7 +113,7 @@ Contacts, photos, microphone, calendar, motion, and tracking (App Tracking Trans
 
 ## 8. Retention and security
 
-All app data lives on your device. **Deleting the app deletes all of it.** You can clear logs and delete connections/pools/configs in-app at any time. The controller stores none of it server-side. The only exception is crash reports, if you switched them on (Section 4); deleting the app does not delete reports already sent. Configs, keys and the gateway URL/API key are stored encrypted in the **iOS Keychain**; the app runs in Apple's per-app sandbox with iOS file-level encryption at rest. Backups you export are encrypted with AES-256-GCM under a passphrase you choose. All outbound requests use HTTPS/TLS. Apple applies its own retention to purchase/distribution data it receives.
+All app data lives on your device. Deleting the app deletes its files. **Entries in the Keychain can stay on the device after the app is deleted**: this concerns the random installation ID, the gateway URL/API key and stored configs and keys. They are readable only by Privycs apps and are used again if you reinstall. To remove configs, delete them in the app before you delete the app. You can clear logs and delete connections/pools/configs in-app at any time. The controller stores none of it server-side. The only exception is crash reports, if you switched them on (Section 4); deleting the app does not delete reports already sent. Configs, keys and the gateway URL/API key are stored encrypted in the **iOS Keychain**; the app runs in Apple's per-app sandbox with iOS file-level encryption at rest. Backups you export are encrypted with AES-256-GCM under a passphrase you choose. All outbound requests use HTTPS/TLS. Apple applies its own retention to purchase/distribution data it receives.
 
 ---
 
@@ -155,4 +155,4 @@ Privacy / data-protection enquiries: **support@privycs.com**
 Legal-entity and address details: [Legal Notice](/docs/legal-notice)
 General website/platform privacy: [Privacy Policy](/docs/privacy)
 
-*Last updated: 30 December 2026*
+*Last updated: 31 December 2026*

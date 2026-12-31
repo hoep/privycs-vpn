@@ -4,6 +4,8 @@ import PrivycsCore
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
     @State private var crashReportsEnabled = false
+    @State private var diagnosticID = ""
+    @State private var diagnosticIDCopied = false
     @State private var theme = "system"
     @State private var dnsOverride = ""
     @State private var mtuOverride: [String: Int] = [:]
@@ -35,6 +37,30 @@ struct SettingsView: View {
                         .onChange(of: crashReportsEnabled) { new in
                             persistCrashReports(new)
                         }
+                    // The ID the reports carry, so a user can tell support which are theirs.
+                    // Once it exists it stays visible with the switch off: reports sent
+                    // earlier can still be looked up or deleted with it.
+                    if !diagnosticID.isEmpty {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Diagnostic ID")
+                                Text(verbatim: diagnosticID)
+                                    .font(.caption.monospaced())
+                                    .textSelection(.enabled)
+                                Text("Give this ID to support so we can find the crash reports from this device.")
+                                    .font(.caption2).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button {
+                                copyDiagnosticID()
+                            } label: {
+                                Label(diagnosticIDCopied ? "Diagnostic ID copied" : "Copy diagnostic ID",
+                                      systemImage: diagnosticIDCopied ? "checkmark" : "doc.on.doc")
+                                    .labelStyle(.iconOnly)
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    }
                 } header: {
                     Text("Privacy")
                 } footer: {
@@ -174,6 +200,11 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .task(id: crashReportsEnabled) {
+                let reporter = appState.crashReporter
+                let id = crashReportsEnabled ? await reporter.installID() : await reporter.existingInstallID()
+                diagnosticID = id ?? ""
+            }
             .task {
                 crashReportsEnabled = appState.settings.crashReportsEnabled
                 theme = appState.settings.theme
@@ -186,6 +217,26 @@ struct SettingsView: View {
                 tunnelHealthInterval = appState.settings.tunnelHealthPingIntervalSec
                 tunnelHealthThreshold = appState.settings.tunnelHealthDeadThreshold
             }
+        }
+    }
+
+    private func copyDiagnosticID() {
+        UIPasteboard.general.string = diagnosticID
+        diagnosticIDCopied = true
+        let message = loc("Diagnostic ID copied")
+        #if os(macOS)
+        if let window = NSApp.keyWindow {
+            NSAccessibility.post(element: window, notification: .announcementRequested, userInfo: [
+                .announcement: message,
+                .priority: NSAccessibilityPriorityLevel.high.rawValue,
+            ])
+        }
+        #else
+        UIAccessibility.post(notification: .announcement, argument: message)
+        #endif
+        Task {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            diagnosticIDCopied = false
         }
     }
 

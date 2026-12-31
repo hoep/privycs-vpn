@@ -618,6 +618,10 @@
     <string name="netrules_master_subtitle_off">Auto-connessione disattivata. Connetti e disconnetti manualmente dalla schermata Connetti, oppure attiva qui per eseguire le regole sotto.</string>
     <string name="settings_crash_reports_label">Segnalazioni di crash anonime</string>
     <string name="settings_crash_reports_desc">Aiuta a migliorare Privycs inviando segnalazioni anonime di crash. SSID, chiavi API, IP e percorsi di file vengono oscurati sul dispositivo prima del caricamento sul nostro backend self-hosted.</string>
+    <string name="settings_diagnostic_id_label">ID di diagnostica</string>
+    <string name="settings_diagnostic_id_desc">Comunica questo ID al supporto per permetterci di trovare le segnalazioni di crash di questo dispositivo.</string>
+    <string name="settings_diagnostic_id_copy">Copia ID di diagnostica</string>
+    <string name="settings_diagnostic_id_copied">ID di diagnostica copiato</string>
 
     <string name="vpn_notification_connecting_to">Connessione a %1$s…</string>
     <string name="vpn_notification_connecting_pool">Connessione al pool…</string>

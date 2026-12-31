@@ -618,6 +618,10 @@
     <string name="netrules_master_subtitle_off">Auto-conexão desativada. Conecte e desconecte manualmente pela tela Conectar, ou ative aqui para executar as regras abaixo.</string>
     <string name="settings_crash_reports_label">Relatórios de falha anónimos</string>
     <string name="settings_crash_reports_desc">Ajude a melhorar o Privycs enviando relatórios anónimos de falhas. SSIDs, chaves de API, IPs e caminhos de ficheiros são redigidos no dispositivo antes do envio para o nosso backend self-hosted.</string>
+    <string name="settings_diagnostic_id_label">ID de diagnóstico</string>
+    <string name="settings_diagnostic_id_desc">Indique este ID ao suporte para podermos encontrar os relatórios de falha deste dispositivo.</string>
+    <string name="settings_diagnostic_id_copy">Copiar ID de diagnóstico</string>
+    <string name="settings_diagnostic_id_copied">ID de diagnóstico copiado</string>
 
     <string name="vpn_notification_connecting_to">A ligar a %1$s…</string>
     <string name="vpn_notification_connecting_pool">A ligar ao pool…</string>

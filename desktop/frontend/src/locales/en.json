@@ -85,7 +85,10 @@
       "section-title": "Diagnostics",
       "view-logs": "View Logs",
       "crash-reports": "Anonymous crash reports",
-      "crash-reports-desc": "Help improve Privycs by sending anonymous crash reports. SSIDs, API keys, IPs and file paths are redacted on-device before upload to our self-hosted backend."
+      "crash-reports-desc": "Help improve Privycs by sending anonymous crash reports. SSIDs, API keys, IPs and file paths are redacted on-device before upload to our self-hosted backend.",
+      "diagnostic-id": "Diagnostic ID",
+      "diagnostic-id-desc": "Give this ID to support so we can find the crash reports from this device.",
+      "diagnostic-id-copy": "Copy diagnostic ID"
     },
     "backup": {
       "section-title": "Backup & Restore",
@@ -836,7 +839,8 @@
       "cancel": "Cancel",
       "clear-logs": "Clear logs",
       "copy": "Copy",
-      "copied": "Copied!"
+      "copied": "Copied!",
+      "copy-failed": "Copy failed"
     },
     "confirm": {
       "title": "Clear all logs?",

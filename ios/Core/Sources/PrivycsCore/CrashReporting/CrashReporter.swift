@@ -41,6 +41,9 @@ public actor CrashReporter {
 
     private let secretStore: KeychainSecretStore
     private var started = false
+    /// The latest choice. `start` waits for the Keychain, and it may change meanwhile.
+    private var wanted = false
+    private var cachedInstallUUID: String?
 
     public init(appGroup: String = KeychainSecretStore.defaultAppGroup) {
         self.secretStore = KeychainSecretStore(appGroup: appGroup)
@@ -51,6 +54,7 @@ public actor CrashReporter {
     /// nicht gesendet werden.
     public func start(optedIn: Bool, appVersion: String) async {
 #if canImport(Sentry)
+        wanted = optedIn
         if !optedIn {
             if started {
                 SentrySDK.close()
@@ -59,7 +63,9 @@ public actor CrashReporter {
             return
         }
         if started { return }
-        let installUUID = await ensureInstallUUID()
+        // No ID (Keychain locked): stay off, the app calls again when it comes
+        // to the foreground.
+        guard let installUUID = await installID(), wanted, !started else { return }
 
         SentrySDK.start { opts in
             opts.dsn = CrashReporter.dsn
@@ -122,17 +128,24 @@ public actor CrashReporter {
 
     // MARK: — install-UUID
 
-    private func ensureInstallUUID() async -> String {
-        // `try?` over a `throws -> String?` expression flattens to String?
-        // (SE-0230) — single bind is enough; double-bind/re-shadow does not
-        // compile because `existing` is already non-optional after the first.
-        if let existing = try? await secretStore.get(KeychainKey.installUUID),
-           !existing.isEmpty {
-            return existing
-        }
+    /// The random ID the reports carry, created on first use. Settings shows it
+    /// as the diagnostic ID. Nil while the Keychain cannot be read or written: a
+    /// stand-in would put this device's reports under an ID nobody can look up.
+    public func installID() async -> String? {
+        if let cachedInstallUUID { return cachedInstallUUID }
         let fresh = UUID().uuidString.replacingOccurrences(of: "-", with: "")
-        try? await secretStore.set(fresh, for: KeychainKey.installUUID)
-        return fresh
+        guard let id = try? await secretStore.getOrAdd(KeychainKey.installUUID, default: fresh) else { return nil }
+        cachedInstallUUID = id
+        return id
+    }
+
+    /// The ID if this installation already has one; never creates it.
+    public func existingInstallID() async -> String? {
+        if let cachedInstallUUID { return cachedInstallUUID }
+        // `try?` flattens `String?` (SE-0230).
+        guard let id = try? await secretStore.get(KeychainKey.installUUID), !id.isEmpty else { return nil }
+        cachedInstallUUID = id
+        return id
     }
 
     // MARK: — Redaction

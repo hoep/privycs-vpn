@@ -85,7 +85,10 @@
       "section-title": "Diagnostica",
       "view-logs": "Vedi log",
       "crash-reports": "Segnalazioni di crash anonime",
-      "crash-reports-desc": "Aiuta a migliorare Privycs inviando segnalazioni anonime di crash. SSID, chiavi API, IP e percorsi di file vengono oscurati sul dispositivo prima del caricamento sul nostro backend self-hosted."
+      "crash-reports-desc": "Aiuta a migliorare Privycs inviando segnalazioni anonime di crash. SSID, chiavi API, IP e percorsi di file vengono oscurati sul dispositivo prima del caricamento sul nostro backend self-hosted.",
+      "diagnostic-id": "ID di diagnostica",
+      "diagnostic-id-desc": "Comunica questo ID al supporto per permetterci di trovare le segnalazioni di crash di questo dispositivo.",
+      "diagnostic-id-copy": "Copia ID diagnostico"
     },
     "backup": {
       "section-title": "Backup e ripristino",
@@ -836,7 +839,8 @@
       "cancel": "Annulla",
       "clear-logs": "Cancella log",
       "copy": "Copia",
-      "copied": "Copiato!"
+      "copied": "Copiato!",
+      "copy-failed": "Copia non riuscita"
     },
     "confirm": {
       "title": "Cancellare tutti i log?",

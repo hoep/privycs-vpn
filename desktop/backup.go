@@ -87,11 +87,18 @@ func (a *App) ExportBackup(path string, passphrase string) error {
 		return fmt.Errorf("path is required")
 	}
 
+	// The install UUID identifies this device and stays out of the backup.
+	var settings *AppSettings
+	if a.settings != nil {
+		s := *a.settings
+		s.InstallUUID = ""
+		settings = &s
+	}
 	plain := backupPlaintext{
 		Version:     backupVersion,
 		AppVersion:  AppVersion,
 		Connections: a.connections,
-		Settings:    a.settings,
+		Settings:    settings,
 		Pools:       a.pools,
 	}
 	// Snapshot pool runtime state so an export-and-reimport restores
@@ -207,6 +214,10 @@ func (a *App) ImportBackup(path string, passphrase string) error {
 	}
 	if plain.Settings != nil {
 		plain.Settings.MtuOverride = normalizeMTUOverride(plain.Settings.MtuOverride)
+		// Older backups carry the UUID of the device they were made on.
+		keepInstallUUID(plain.Settings, a.settings)
+		// Consent to crash reports is given on each device, never restored.
+		plain.Settings.CrashReportsEnabled = a.settings != nil && a.settings.CrashReportsEnabled
 		a.settings = plain.Settings
 		SaveSettings(a.settings)
 	}

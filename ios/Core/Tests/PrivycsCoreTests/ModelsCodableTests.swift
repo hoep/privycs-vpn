@@ -109,7 +109,7 @@ final class ModelsCodableTests: XCTestCase {
     }
 
     func testAppSettingsDecodesAndroidExportWithoutIOSKeys() throws {
-        // An Android settings blob: no log_level / app_language / install_uuid,
+        // An Android settings blob: no log_level / app_language,
         // but connect_on_demand / first_launch_completed / keep_monitor_alive.
         // The synthesized decoder threw keyNotFound here, and BackupManager
         // then fell back to .default — silently dropping EVERY restored setting.
@@ -132,6 +132,15 @@ final class ModelsCodableTests: XCTestCase {
         XCTAssertEqual(s.connectOnDemand.ssidList, ["A", "B"])
         // Keys the blob didn't carry fall back to their own defaults.
         XCTAssertEqual(s.logLevel, AppSettings.default.logLevel)
+    }
+
+    func testAppSettingsDropsAForeignInstallUUID() throws {
+        // Older desktop backups carry the ID of the device they were made on.
+        let json = #"{"theme":"dark","install_uuid":"0123456789abcdef0123456789abcdef"}"#
+        let s = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+        XCTAssertEqual(s.theme, "dark")
+        let out = String(decoding: try JSONEncoder().encode(s), as: UTF8.self)
+        XCTAssertFalse(out.contains("0123456789abcdef"))
     }
 
     func testAppSettingsRoundTripKeepsEveryField() throws {

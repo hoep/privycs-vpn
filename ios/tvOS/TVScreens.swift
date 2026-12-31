@@ -390,7 +390,6 @@ struct TVSettingsScreen: View {
     /// the per-pool form is driven by a remote control and four more
     /// number fields there would cost more than they buy.
     @State private var mtu: [String: Int] = [:]
-    @State private var crashReports = true
     @State private var healthMode = "auto"
     @State private var healthTarget = ""
     @State private var healthInterval = 0
@@ -481,11 +480,6 @@ struct TVSettingsScreen: View {
                 TVActionButton(title: loc("tv.import.add"), icon: "square.and.arrow.down") { showImport = true }
             }
 
-            // ── Privacy ──
-            TVToggleRow(title: loc("tv.settings.crash_reports"), isOn: $crashReports) { v in
-                Task { await state.saveSettings { $0.crashReportsEnabled = v } }
-            }
-
             // ── Account + version ──
             TVSetRow(title: loc("tv.settings.version")) {
                 Text(PrivycsCoreInfo.version).font(TVFont.mono(21)).foregroundStyle(TVColor.onSurface)
@@ -500,7 +494,6 @@ struct TVSettingsScreen: View {
         .onAppear {
             dns = state.settings.dnsOverride
             mtu = state.settings.mtuOverride
-            crashReports = state.settings.crashReportsEnabled
             healthMode = state.settings.tunnelHealthMode
             healthTarget = state.settings.tunnelHealthTarget
             healthInterval = state.settings.tunnelHealthPingIntervalSec

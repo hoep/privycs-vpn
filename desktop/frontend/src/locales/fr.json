@@ -85,7 +85,10 @@
       "section-title": "Diagnostics",
       "view-logs": "Voir les journaux",
       "crash-reports": "Rapports de plantage anonymes",
-      "crash-reports-desc": "Aidez à améliorer Privycs en envoyant des rapports de plantage anonymes. SSID, clés API, IPs et chemins de fichiers sont caviardés sur l'appareil avant l'envoi à notre backend auto-hébergé."
+      "crash-reports-desc": "Aidez à améliorer Privycs en envoyant des rapports de plantage anonymes. SSID, clés API, IPs et chemins de fichiers sont caviardés sur l'appareil avant l'envoi à notre backend auto-hébergé.",
+      "diagnostic-id": "ID de diagnostic",
+      "diagnostic-id-desc": "Communiquez cet ID au support pour que nous puissions retrouver les rapports de plantage de cet appareil.",
+      "diagnostic-id-copy": "Copier l’ID de diagnostic"
     },
     "backup": {
       "section-title": "Sauvegarde et restauration",
@@ -836,7 +839,8 @@
       "cancel": "Annuler",
       "clear-logs": "Effacer les journaux",
       "copy": "Copier",
-      "copied": "Copié !"
+      "copied": "Copié !",
+      "copy-failed": "Échec de la copie"
     },
     "confirm": {
       "title": "Effacer tous les journaux ?",

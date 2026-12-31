@@ -7,9 +7,9 @@ import type { Router } from 'vue-router'
 // Mirrors the Go-side init in crash_reporter.go with the same
 // privacy-first guarantees:
 //
-//   - Opt-in only. main.ts gates this initCrashReporter call on
-//     settings.crash_reports_enabled. If the user toggles off
-//     at runtime, the SDK's client is closed via close().
+//   - Opt-in only. setCrashReporting() follows
+//     settings.crash_reports_enabled: main.ts calls it at start, the
+//     settings switch on every change. Off takes effect at once.
 //
 //   - Anonymous user.id = install UUID generated server-side by
 //     the Go side. Never linked to API key / license key / email.
@@ -32,11 +32,27 @@ import type { Router } from 'vue-router'
 // grouped distinctly from Go panics). Public token, OK to ship.
 const SENTRY_DSN = 'https://940cdbe1f2944090ae2480cb75c601b7@crashes.privycs.com/1'
 
-// v1.0.7: SDK initialised state. Allows runtime toggle-off without
-// reloading the page.
+// The SDK is started once per run. After that the switch only enables or
+// disables its client: a second init would hook Vue's error handler again.
 let initialised = false
+let sending = false
+let target: { app: App; router: Router } | null = null
 
-export function initCrashReporter(app: App, router: Router, installUUID: string): void {
+// Called once from main.ts, before setCrashReporting.
+export function setupCrashReporter(app: App, router: Router): void {
+  target = { app, router }
+}
+
+export function setCrashReporting(on: boolean, installUUID: string): void {
+  sending = on
+  if (on && target) initCrashReporter(target.app, target.router, installUUID)
+  // A disabled client drops errors and session updates without sending them.
+  const client = Sentry.getClient()
+  if (client) client.getOptions().enabled = on
+  if (on && initialised) Sentry.setUser({ id: installUUID })
+}
+
+function initCrashReporter(app: App, router: Router, installUUID: string): void {
   if (initialised) return
   if (!installUUID) {
     // Refuse to init without a stable user-id; the Go side is
@@ -99,6 +115,8 @@ export function initCrashReporter(app: App, router: Router, installUUID: string)
     // Top-level PII redaction pass on every outgoing event.
     beforeSend(event) {
       if (!event) return event
+      // Switched off while this event was being prepared.
+      if (!sending) return null
       // Strip top-level message.
       if (event.message) event.message = redactString(event.message)
       // Exception values + frame filenames.
@@ -152,19 +170,6 @@ export function initCrashReporter(app: App, router: Router, installUUID: string)
   })
 
   initialised = true
-}
-
-// Public API for the settings toggle. Off-state forces the SDK
-// client to flush + drain so any pending crash events get sent if
-// the user is toggling off AFTER a crash — then close().
-export async function closeCrashReporter(): Promise<void> {
-  if (!initialised) return
-  const client = Sentry.getClient()
-  if (client) {
-    await client.flush(2000)
-    await client.close(2000)
-  }
-  initialised = false
 }
 
 // ---- redaction helpers ---------------------------------------

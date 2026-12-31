@@ -8,7 +8,7 @@ import 'flag-icons/css/flag-icons.min.css'
 import { EventsOn } from '../wailsjs/runtime/runtime'
 import { GetSettings } from '../wailsjs/go/main/App'
 import { usePoolStore } from './stores/pool'
-import { initCrashReporter } from './crashReporter'
+import { setCrashReporting, setupCrashReporter } from './crashReporter'
 
 // Apply initial theme before first paint to avoid flash.
 // The saved setting is loaded later in SettingsView.loadSettings().
@@ -48,11 +48,10 @@ app.mount('#app')
 // Vue-side Sentry SDK init on the same opt-in flag the Go side
 // honours. Same Bugsink endpoint, separate DSN per surface so the
 // dashboard can split frontend-only vs Go-only issues.
+setupCrashReporter(app, router)
 GetSettings()
   .then((s: any) => {
     setLocale(s.app_language || '')
-    if (s.crash_reports_enabled) {
-      initCrashReporter(app, router, s.install_uuid || '')
-    }
+    setCrashReporting(!!s.crash_reports_enabled, s.install_uuid || '')
   })
   .catch(() => {})

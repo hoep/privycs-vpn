@@ -85,7 +85,10 @@
       "section-title": "Diagnose",
       "view-logs": "Protokolle anzeigen",
       "crash-reports": "Anonyme Absturzberichte",
-      "crash-reports-desc": "Hilf Privycs zu verbessern durch anonyme Absturzberichte. SSIDs, API-Keys, IPs und Datei-Pfade werden vor dem Upload zu unserem self-hosted Backend on-device redaktiert."
+      "crash-reports-desc": "Hilf Privycs zu verbessern durch anonyme Absturzberichte. SSIDs, API-Keys, IPs und Datei-Pfade werden vor dem Upload zu unserem self-hosted Backend on-device redaktiert.",
+      "diagnostic-id": "Diagnose-ID",
+      "diagnostic-id-desc": "Nenne dem Support diese ID, damit wir die Absturzberichte dieses Geräts finden.",
+      "diagnostic-id-copy": "Diagnose-ID kopieren"
     },
     "backup": {
       "section-title": "Sichern & Wiederherstellen",
@@ -836,7 +839,8 @@
       "cancel": "Abbrechen",
       "clear-logs": "Protokolle leeren",
       "copy": "Kopieren",
-      "copied": "Kopiert!"
+      "copied": "Kopiert!",
+      "copy-failed": "Kopieren fehlgeschlagen"
     },
     "confirm": {
       "title": "Alle Protokolle leeren?",

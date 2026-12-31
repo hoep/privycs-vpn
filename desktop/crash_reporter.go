@@ -30,7 +30,7 @@ import (
 //   2. Anonymous identity. event.User.ID = InstallUUID — a per-
 //      installation random hex string that's never linked to the
 //      API key, license key, or any account email. Regenerated when
-//      settings.json is deleted (= app uninstall). Stable across
+//      settings.json is deleted (an uninstall keeps it). Stable across
 //      restarts so duplicate crashes dedupe by install.
 //
 //   3. PII redaction at every send. The beforeSend hook strips:
@@ -73,7 +73,7 @@ var (
 // EnsureInstallUUID returns the persistent anonymous install UUID,
 // generating it on first call. Stored in AppSettings.InstallUUID so
 // it survives across app restarts. Removed only when the user
-// deletes settings.json (= effectively uninstalls). Caller must hold
+// deletes settings.json (an uninstall keeps it). Caller must hold
 // the settings file lock; callers in this codebase are
 // LoadSettings + InitCrashReporter at startup.
 func EnsureInstallUUID(settings *AppSettings) string {
@@ -94,6 +94,20 @@ func EnsureInstallUUID(settings *AppSettings) string {
 	}
 	settings.InstallUUID = hex.EncodeToString(b[:])
 	return settings.InstallUUID
+}
+
+// keepInstallUUID carries the UUID of this installation over to settings that
+// replace the current ones (a save from the frontend, a restored backup), so
+// two devices never share an ID and it never changes behind the user's back.
+func keepInstallUUID(next, current *AppSettings) {
+	if next == nil {
+		return
+	}
+	if current != nil && current.InstallUUID != "" {
+		next.InstallUUID = current.InstallUUID
+		return
+	}
+	EnsureInstallUUID(next)
 }
 
 // InitCrashReporter wires the Sentry SDK iff the user opted in.

@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -67,8 +68,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -78,6 +82,7 @@ import com.privycs.vpn.api.GatewayApiClient
 import com.privycs.vpn.backup.CloudBackupManager
 import com.privycs.vpn.data.models.AppTheme
 import com.privycs.vpn.util.AppLocale
+import com.privycs.vpn.util.CrashReporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -1188,9 +1193,7 @@ fun SettingsScreen(
                 // v1.0.7: anonymous crash-report opt-in toggle. Off by
                 // default. Posts to self-hosted Bugsink at
                 // crashes.privycs.com (DSN in util/CrashReporter.kt).
-                // Toggle wirkt sofort — flip-off swaps the Sentry hub
-                // for a NoOp instance and any queued events are
-                // dropped before any next send attempt.
+                // Toggle wirkt sofort — flip-off closes the Sentry SDK.
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1217,6 +1220,54 @@ fun SettingsScreen(
                             }
                         },
                     )
+                }
+                // The ID the reports carry, so a user can tell support which are theirs.
+                // Once it exists it stays visible with the switch off: reports sent
+                // earlier can still be looked up or deleted with it.
+                val diagnosticId = remember(settings.crashReportsEnabled) {
+                    if (settings.crashReportsEnabled) CrashReporter.installId(context)
+                    else CrashReporter.existingInstallId(context)
+                }
+                if (diagnosticId != null) {
+                    val clipboard = LocalClipboardManager.current
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                text = stringResource(R.string.settings_diagnostic_id_label),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = diagnosticId,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_diagnostic_id_desc),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = {
+                            clipboard.setText(AnnotatedString(diagnosticId))
+                            // Android 13 and later confirm a copy themselves.
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                                Toast.makeText(context, R.string.settings_diagnostic_id_copied, Toast.LENGTH_SHORT).show()
+                            }
+                        }) {
+                            Icon(
+                                Icons.Filled.ContentCopy,
+                                contentDescription = stringResource(R.string.settings_diagnostic_id_copy),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
 

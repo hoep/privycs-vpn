@@ -2,7 +2,7 @@
 
 Information pursuant to **Art. 13 and 14 of the General Data Protection Regulation (GDPR)** for the *Privycs VPN* Desktop application — the **Windows, macOS and Linux** builds — distributed as a direct download. This single policy applies to all three desktop operating systems; their data handling is identical (one shared codebase) and only the platform mechanism for tunnels, DNS and the kill switch differs.
 
-**Effective date:** 30 December 2026
+**Effective date:** 31 December 2026
 
 This policy is specific to the **desktop application**. It complements, and is consistent with, the general [Privacy Policy](/docs/privacy) (website and management platform) and the [Legal Notice](/docs/legal-notice). The separate [Android App Privacy Policy](/docs/android-client-privacy) covers the Android build. Where an app-specific policy and the general policy differ in scope, the relevant one applies to the respective product. This document describes the app's actual behaviour as implemented in its source code; if a future app version changes data handling, this policy is updated before that version is released.
 
@@ -65,14 +65,14 @@ Crash reporting is **off by default**. Nothing is sent, and the reporting compon
 **What a report contains**
 
 - The error and its technical trace, including details of the affected part of the user interface, and up to 50 preceding technical log events from the app.
-- App version, operating system and version, processor architecture, language and time zone. Depending on the platform also the device model and device state, such as memory, storage, battery level, screen size and connection type.
-- A random installation ID, created on your device and used only to recognise that several reports come from the same installation. It is not linked to your API key, license key, email address or any account. While the option is on, the component can also send the start and end of an app session.
+- App version, operating system and version, processor architecture, language and time zone. Also technical details of the computer, such as the number of processor cores.
+- A random installation ID, created on your device and used only to recognise that several reports come from the same installation. It is not linked to your API key, license key, email address or any account. While the option is on, the component can also send the start and end of an app session with this ID.
 
 **What is removed first.** Before a report leaves the device, the app automatically removes HTTP request data, the device's host name, and text it recognises as a public IP address, a long access token or key, a Wi-Fi name (SSID) or a personal folder path. Addresses from private networks, such as `192.168.x.x`, are kept. This filter works by pattern matching, so it cannot be ruled out that an error message contains another detail, such as a connection or server name. No screenshots or session recordings are made, and the contents of your VPN traffic are never included.
 
 **Your IP address.** As with any internet request, our server technically receives the public IP address the report is sent from. It is not stored with the report and not written to the log of received reports. Because the installation ID links reports from the same installation, we nevertheless treat the reports as personal data.
 
-**Recipient and storage.** Reports go to `crashes.privycs.com`, a server the controller operates itself in Germany (hosting: Hetzner Online GmbH). They are not passed to an analytics or crash-reporting provider and are used only to find and fix faults. Reports are deleted automatically after 90 days; only a summary without the installation ID remains, such as the type of error and how often it occurred. You can ask for earlier deletion at support@privycs.com; the approximate time of the crash and your device model help us find the report.
+**Recipient and storage.** Reports go to `crashes.privycs.com`, a server the controller operates itself in Germany (hosting: Hetzner Online GmbH). They are not passed to an analytics or crash-reporting provider and are used only to find and fix faults. Reports are deleted automatically after 90 days; only a summary without the installation ID remains, such as the type of error and how often it occurred. You can ask for earlier deletion at support@privycs.com; the Diagnostic ID shown below the crash report switch in Settings lets us find your reports. It stays visible after you switch crash reports off. In older app versions without it, the approximate time of the crash and your operating system help.
 
 **Legal basis:** your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time by switching the option off. Withdrawal does not affect processing that took place before it.
 
@@ -106,13 +106,13 @@ The helper exists **solely** to configure the network interface, routes, DNS and
 
 ## 8. Retention and security
 
-All app data lives on your computer. **Uninstalling the app (and the privileged helper) removes the app's data**; backup files you exported yourself remain wherever you saved them until you delete them. You can clear logs and delete connections/pools/configs in-app at any time. The controller stores none of it server-side. The only exception is crash reports, if you switched them on (Section 4); deleting the app does not delete reports already sent. Storage is in your per-user profile directory under the operating system's normal file permissions; encrypted backups use AES-256-GCM with a high-iteration key derivation and are only as recoverable as the passphrase you choose. All outbound requests in Section 4 use HTTPS/TLS. The third parties in Section 4 apply their own retention to anything they receive.
+All app data lives on your computer. **Uninstalling the app does not remove your app data**, so that a later reinstall finds your connections again. This includes the random installation ID. To remove it, delete the folder `privycs-vpn` after uninstalling: on Windows in `%LOCALAPPDATA%`, on macOS in `~/Library/Application Support`, on Linux in `~/.local/share`. Backup files you exported yourself remain wherever you saved them until you delete them. You can clear logs and delete connections/pools/configs in-app at any time. The controller stores none of it server-side. The only exception is crash reports, if you switched them on (Section 4); deleting the app does not delete reports already sent. Storage is in your per-user profile directory under the operating system's normal file permissions; encrypted backups use AES-256-GCM with a high-iteration key derivation and are only as recoverable as the passphrase you choose. All outbound requests in Section 4 use HTTPS/TLS. The third parties in Section 4 apply their own retention to anything they receive.
 
 ---
 
 ## 9. Your rights (GDPR)
 
-You have the rights of **access (Art. 15)**, **rectification (Art. 16)**, **erasure (Art. 17)**, **restriction (Art. 18)**, **data portability (Art. 20)** and **objection (Art. 21)**, and the right to **withdraw consent** at any time where processing is based on consent (without affecting prior lawful processing). There is **no automated decision-making or profiling within the meaning of Art. 22**. In practice these rights are largely satisfied by your direct, local control of the data and by uninstalling the app. The controller holds app-collected personal data only if you switched on crash reports or contacted our server as described in Section 4.
+You have the rights of **access (Art. 15)**, **rectification (Art. 16)**, **erasure (Art. 17)**, **restriction (Art. 18)**, **data portability (Art. 20)** and **objection (Art. 21)**, and the right to **withdraw consent** at any time where processing is based on consent (without affecting prior lawful processing). There is **no automated decision-making or profiling within the meaning of Art. 22**. In practice these rights are largely satisfied by your direct, local control of the data and by deleting the app data folder (see above). The controller holds app-collected personal data only if you switched on crash reports or contacted our server as described in Section 4.
 
 To exercise your rights: **support@privycs.com**.
 
@@ -149,4 +149,4 @@ Legal-entity and address details: [Legal Notice](/docs/legal-notice)
 General website/platform privacy: [Privacy Policy](/docs/privacy)
 Android build: [Android App Privacy Policy](/docs/android-client-privacy)
 
-*Last updated: 30 December 2026*
+*Last updated: 31 December 2026*

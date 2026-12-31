@@ -618,6 +618,10 @@
     <string name="netrules_master_subtitle_off">Auto-Tunnel ist aus. Verbinde und trenne manuell über den Connect-Screen, oder schalte hier ein, um die Regeln unten laufen zu lassen.</string>
     <string name="settings_crash_reports_label">Anonyme Absturzberichte</string>
     <string name="settings_crash_reports_desc">Hilf Privycs zu verbessern durch anonyme Absturzberichte. SSIDs, API-Keys, IPs und Datei-Pfade werden vor dem Upload zu unserem self-hosted Backend on-device redaktiert.</string>
+    <string name="settings_diagnostic_id_label">Diagnose-ID</string>
+    <string name="settings_diagnostic_id_desc">Nenne dem Support diese ID, damit wir die Absturzberichte dieses Geräts finden.</string>
+    <string name="settings_diagnostic_id_copy">Diagnose-ID kopieren</string>
+    <string name="settings_diagnostic_id_copied">Diagnose-ID kopiert</string>
 
     <string name="vpn_notification_connecting_to">Verbinde mit %1$s…</string>
     <string name="vpn_notification_connecting_pool">Verbinde mit Pool…</string>

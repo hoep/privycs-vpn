@@ -388,7 +388,7 @@ final class TVAppState: ObservableObject {
         await refreshConfigs()
     }
 
-    /// Persist a settings change (DNS override, kill switch, crash reports …).
+    /// Persist a settings change (DNS override, kill switch …).
     func saveSettings(_ mutate: (inout AppSettings) -> Void) async {
         var s = settings
         mutate(&s)
@@ -837,8 +837,10 @@ final class TVAppState: ObservableObject {
             let payload = try BackupManager.decrypt(data, password: passphrase)
             for c in payload.connections.connections { try? await connectionRepo.save(c) }
             if let pf = payload.pools { for p in pf.pools { try? await poolRepo.save(p) } }
-            try? await settingsRepo.save(payload.settings)
-            settings = payload.settings
+            var restored = payload.settings
+            restored.crashReportsEnabled = false   // the TV app has no crash reporter
+            try? await settingsRepo.save(restored)
+            settings = restored
             TVLanguageManager.shared.set(settings.appLanguage)
             savedConnections = (try? await connectionRepo.loadAll()) ?? savedConnections
             pools = (try? await poolRepo.loadAll()) ?? pools

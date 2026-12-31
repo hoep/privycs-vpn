@@ -302,6 +302,13 @@ final class AppState: ObservableObject {
         }
         startHealthMonitor()   // restart → failure counter resets
         if !connecting { checkLoginProblem() }
+        // Catches up if the Keychain was still locked at launch; otherwise a no-op.
+        Task {
+            await crashReporter.start(
+                optedIn: settings.crashReportsEnabled,
+                appVersion: PrivycsCoreInfo.version
+            )
+        }
         // A timed pause's in-app timer (Task.sleep) does NOT survive iOS
         // suspension/doze, so a pause that elapsed while backgrounded never
         // auto-resumed ("connection stale"). On return to the foreground,

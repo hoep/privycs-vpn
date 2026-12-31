@@ -3,7 +3,6 @@ package com.privycs.vpn.util
 import android.content.Context
 import android.content.SharedPreferences
 import com.privycs.vpn.BuildConfig
-import io.sentry.NoOpHub
 import io.sentry.Sentry
 import io.sentry.SentryEvent
 import io.sentry.SentryLevel
@@ -72,28 +71,17 @@ object CrashReporter {
      */
     fun init(context: Context, optedIn: Boolean) {
         if (!optedIn) {
-            if (initialised.get()) {
-                // User just toggled off — explicitly clear the global
-                // hub so any queued events are dropped before
-                // any next CaptureException attempts re-resolve.
-                // No cast here. NoOpHub implements IHub, NOT the Hub
-                // class, and setCurrentHub takes IHub -- verified with
-                // javap against the sentry jar. `as Hub` was a cast that
-                // could never succeed, so this line threw
-                // ClassCastException every time someone switched
-                // diagnostics back OFF after having them on. Pre-existing
-                // since the feature shipped, not introduced by the 7.22.6
-                // bump: NoOpHub implemented only IHub at 7.14.0 too
-                // (checked against that jar as well). Kotlin had been
-                // warning "This cast can never succeed" the whole time.
-                Sentry.setCurrentHub(NoOpHub.getInstance())
-                initialised.set(false)
-            }
+            // Sentry.close() also takes down the crash handlers and the native
+            // part. Swapping in a NoOp hub does not: SentryAndroid runs in
+            // global hub mode, which ignores setCurrentHub, so reports kept
+            // going out until the app was restarted. The flag goes first so
+            // that beforeSend drops whatever is still on its way.
+            if (initialised.getAndSet(false)) Sentry.close()
             return
         }
         if (initialised.getAndSet(true)) return
 
-        val installUUID = ensureInstallUUID(context)
+        val installUUID = installId(context)
 
         SentryAndroid.init(context) { opts ->
             opts.dsn = SENTRY_DSN
@@ -108,6 +96,10 @@ object CrashReporter {
             opts.isEnableUserInteractionBreadcrumbs = false  // route privacy
             opts.maxBreadcrumbs = 50
             opts.beforeSend = io.sentry.SentryOptions.BeforeSendCallback { event, _ ->
+                if (!initialised.get()) return@BeforeSendCallback null
+                // Set here as well: an event from before the scope is set up
+                // would otherwise carry an ID of Sentry's own.
+                event.user = User().apply { id = installUUID }
                 redactEvent(event)
                 event
             }
@@ -133,8 +125,13 @@ object CrashReporter {
         PrivycsLogger.i(TAG, "Enabled (release=${BuildConfig.VERSION_NAME} install=${installUUID.take(8)}…)")
     }
 
-    /** Persistent per-install UUID (created on first call). */
-    private fun ensureInstallUUID(context: Context): String {
+    /**
+     * Persistent per-install UUID (created on first call). Settings shows it
+     * as the diagnostic ID. Synchronized so that Settings and [init] cannot
+     * each create their own.
+     */
+    @Synchronized
+    fun installId(context: Context): String {
         val prefs: SharedPreferences =
             context.getSharedPreferences(PREFS_CRASH_REPORTER, Context.MODE_PRIVATE)
         prefs.getString(PREF_INSTALL_UUID, null)?.let { return it }
@@ -142,6 +139,11 @@ object CrashReporter {
         prefs.edit().putString(PREF_INSTALL_UUID, fresh).apply()
         return fresh
     }
+
+    /** The ID if this installation already has one; never creates it. */
+    fun existingInstallId(context: Context): String? =
+        context.getSharedPreferences(PREFS_CRASH_REPORTER, Context.MODE_PRIVATE)
+            .getString(PREF_INSTALL_UUID, null)
 
     /**
      * Flush queued events with a 2-second deadline. Useful at

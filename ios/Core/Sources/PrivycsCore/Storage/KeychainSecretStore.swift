@@ -57,6 +57,15 @@ public actor KeychainSecretStore {
         return true
     }
 
+    /// The stored value, or `value` after storing it if there was none. One step
+    /// on this actor, so two callers always get the same result. Throws, and
+    /// stores nothing, when the Keychain cannot be read (locked device).
+    public func getOrAdd(_ key: String, default value: String) throws -> String {
+        if let existing = try get(key), !existing.isEmpty { return existing }
+        try set(value, for: key)
+        return value
+    }
+
     /// Löscht einen Eintrag. Kein Error wenn nicht existiert.
     public func delete(_ key: String) throws {
         let query = baseQuery(for: key)

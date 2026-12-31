@@ -119,8 +119,8 @@ type AppSettings struct {
 	// crash_reporter.go for the redaction pipeline.
 	CrashReportsEnabled bool `json:"crash_reports_enabled,omitempty"`
 	// v1.0.7 — anonymous per-install UUID used as Sentry user.id
-	// when crash reports are enabled. Regenerated on uninstall +
-	// reinstall (settings.json removed); never linked to API key,
+	// when crash reports are enabled. Lives as long as settings.json,
+	// which an uninstall leaves behind; never linked to API key,
 	// license key, or account email. Stable across app restarts
 	// so duplicate crash reports from the same install dedupe.
 	InstallUUID string `json:"install_uuid,omitempty"`
@@ -138,18 +138,51 @@ func (s *AppSettings) ReconnectOnSystemWakeEnabled() bool {
 	return *s.ReconnectOnSystemWake
 }
 
+// unreadableSuffix marks a settings file that could not be read when it was
+// about to be overwritten.
+const unreadableSuffix = ".unreadable"
+
+// settingsLoadFailed is true when settings.json exists but could not be read,
+// for example because the system keyring was locked. The settings in memory are
+// then defaults, not what the user chose.
+var settingsLoadFailed bool
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func readSettingsFile(path string, into *AppSettings) error {
+	data, err := EncryptedReadFile(path)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(data, into)
+}
+
 // LoadSettings reads settings from disk or returns defaults.
 // Transparently handles pre-migration plaintext and v1.0.0+ encrypted
 // settings.json via the EncryptedReadFile wrapper.
 func LoadSettings() *AppSettings {
 	path := filepath.Join(appDataDir(), "settings.json")
-	data, err := EncryptedReadFile(path)
-	if err != nil {
-		return defaultSettings()
+	settingsLoadFailed = false
+
+	// SaveSettings put an unreadable file aside earlier (the key was not
+	// available). If it can be read again, those are the user's settings.
+	if aside := path + unreadableSuffix; fileExists(aside) && readSettingsFile(aside, new(AppSettings)) == nil {
+		if err := os.Rename(aside, path); err != nil {
+			log.Printf("Settings: could not bring back %s: %v", aside, err)
+		} else {
+			log.Printf("Settings: readable again, restored")
+		}
 	}
 
 	var settings AppSettings
-	if err := json.Unmarshal(data, &settings); err != nil {
+	if err := readSettingsFile(path, &settings); err != nil {
+		if !os.IsNotExist(err) {
+			settingsLoadFailed = true
+			log.Printf("Settings: cannot be read, using defaults for now: %v", err)
+		}
 		return defaultSettings()
 	}
 
@@ -196,6 +229,15 @@ func SaveSettings(s *AppSettings) {
 	if err != nil {
 		log.Printf("Failed to marshal settings: %v", err)
 		return
+	}
+	// Never overwrite a file we cannot read: it still holds the user's
+	// settings, and LoadSettings brings it back once the key is there again.
+	// An older one already put aside is the original, so that one stays.
+	if fileExists(path) && !fileExists(path+unreadableSuffix) && readSettingsFile(path, new(AppSettings)) != nil {
+		if err := os.Rename(path, path+unreadableSuffix); err != nil {
+			log.Printf("Settings: not saved, the unreadable file could not be put aside: %v", err)
+			return
+		}
 	}
 	if err := EncryptedWriteFile(path, data, 0600); err != nil {
 		log.Printf("Failed to save settings: %v", err)

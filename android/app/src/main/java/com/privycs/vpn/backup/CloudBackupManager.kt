@@ -324,7 +324,10 @@ class CloudBackupManager(private val context: Context) {
         // API key with empty strings.
         if (decoded.hasSettings) {
             runBlocking {
-                PrivycsApp.instance.settingsRepository.updateSettings(decoded.settings)
+                val repo = PrivycsApp.instance.settingsRepository
+                // Consent to crash reports is given on each device, never restored.
+                val consent = repo.getSettingsBlocking().crashReportsEnabled
+                repo.updateSettings(decoded.settings.copy(crashReportsEnabled = consent))
             }
             Log.d(
                 TAG,

@@ -411,7 +411,7 @@ sudo pkill -9 -f "privycs.*--helper" 2&gt;/dev/null</pre>
         <!-- v1.0.7: anonymous crash-report opt-in. Default OFF.
              Posts to self-hosted Bugsink (crashes.privycs.com) only
              after redaction (see crashReporter.ts). Toggle wirkt
-             sofort — flip-off discards any queued events. -->
+             sofort — flip-off stops sending at once. -->
         <div class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700/50">
           <div class="flex items-center justify-between">
             <div class="flex-1 pr-3">
@@ -420,12 +420,26 @@ sudo pkill -9 -f "privycs.*--helper" 2&gt;/dev/null</pre>
             </div>
             <Switch
               :model-value="!!settings.crash_reports_enabled"
-              @update:model-value="(v: boolean) => { settings.crash_reports_enabled = v; saveSettings() }"
+              @update:model-value="setCrashReports"
               :class="settings.crash_reports_enabled ? 'toggle-enabled' : 'toggle-disabled'"
               class="toggle"
             >
               <span class="toggle-knob" :class="settings.crash_reports_enabled ? 'translate-x-5' : 'translate-x-0'" />
             </Switch>
+          </div>
+          <!-- The ID the reports carry, so a user can tell support which are theirs.
+               Also shown while the switch is off: reports sent earlier can
+               still be looked up or deleted with it. -->
+          <div v-if="settings.install_uuid" class="mt-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-gray-700 dark:text-gray-300">{{ $t('settings.diagnostics.diagnostic-id') }}</span>
+              <button type="button" class="flex items-center gap-1 text-xs text-gray-500 hover:text-primary-400" :title="$t('settings.diagnostics.diagnostic-id-copy')" @click="copyDiagnosticId">
+                <ClipboardIcon class="w-3.5 h-3.5" />
+                <span aria-live="polite">{{ $t(`logs.button.${diagnosticIdCopied || 'copy'}`) }}</span>
+              </button>
+            </div>
+            <p class="font-mono text-xs text-gray-700 dark:text-gray-300 break-all select-text">{{ settings.install_uuid }}</p>
+            <p class="text-[10px] text-gray-500">{{ $t('settings.diagnostics.diagnostic-id-desc') }}</p>
           </div>
         </div>
       </div>
@@ -590,6 +604,9 @@ sudo pkill -9 -f "privycs.*--helper" 2&gt;/dev/null</pre>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useVpnStore } from '@/stores/vpn'
+import { ClipboardIcon } from '@heroicons/vue/24/outline'
+import { copyText } from '../util/clipboard'
+import { setCrashReporting } from '../crashReporter'
 import { GetSettings, UpdateSettings, GetPlatformFeatures, FetchMyProfile, GetHelperStatus, InstallPrivilegedHelper, UninstallPrivilegedHelper, ExportBackup, ImportBackup, PickBackupSavePath, PickBackupOpenPath, ValidateDnsOverride, TestDnsResolution, GetDnsProviders, EngineDecisions } from '../../wailsjs/go/main/App'
 import AppSelect from '@/components/AppSelect.vue'
 import { setLocale } from '@/i18n'
@@ -828,6 +845,30 @@ const platform = ref<any>({
 // AppleEvent for unsigned apps. Linux/Windows have stable pkexec/SCM
 // paths and don't need the fallback hint.
 const isMacOS = computed(() => platform.value.platform === 'darwin')
+
+const diagnosticIdCopied = ref<'' | 'copied' | 'copy-failed'>('')
+async function copyDiagnosticId() {
+  diagnosticIdCopied.value = (await copyText(settings.value.install_uuid)) ? 'copied' : 'copy-failed'
+  setTimeout(() => (diagnosticIdCopied.value = ''), 1500)
+}
+
+// Off stops sending before anything else; on starts only once the choice is
+// saved, with the ID the backend holds.
+async function setCrashReports(on: boolean) {
+  settings.value.crash_reports_enabled = on
+  if (!on) setCrashReporting(false, '')
+  await saveSettingsImmediate()
+  try {
+    const saved: any = await GetSettings()
+    settings.value.install_uuid = saved.install_uuid
+    // The switch may have been flipped again in the meantime.
+    if (settings.value.crash_reports_enabled === saved.crash_reports_enabled || !saved.crash_reports_enabled) {
+      setCrashReporting(!!saved.crash_reports_enabled, saved.install_uuid || '')
+    }
+  } catch (e) {
+    console.error('Failed to apply the crash report setting:', e)
+  }
+}
 
 async function loadSettings() {
   try {

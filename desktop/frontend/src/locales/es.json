@@ -85,7 +85,10 @@
       "section-title": "Diagnóstico",
       "view-logs": "Ver registros",
       "crash-reports": "Informes de fallo anónimos",
-      "crash-reports-desc": "Ayuda a mejorar Privycs enviando informes anónimos de fallo. SSIDs, claves API, IPs y rutas de archivos se redactan en el dispositivo antes de subirlos a nuestro backend propio."
+      "crash-reports-desc": "Ayuda a mejorar Privycs enviando informes anónimos de fallo. SSIDs, claves API, IPs y rutas de archivos se redactan en el dispositivo antes de subirlos a nuestro backend propio.",
+      "diagnostic-id": "ID de diagnóstico",
+      "diagnostic-id-desc": "Indica este ID al soporte para que podamos encontrar los informes de fallo de este dispositivo.",
+      "diagnostic-id-copy": "Copiar ID de diagnóstico"
     },
     "backup": {
       "section-title": "Copia de seguridad y restauración",
@@ -743,7 +746,8 @@
       "cancel": "Cancelar",
       "clear-logs": "Vaciar registros",
       "copy": "Copiar",
-      "copied": "¡Copiado!"
+      "copied": "¡Copiado!",
+      "copy-failed": "Error al copiar"
     },
     "confirm": {
       "title": "¿Vaciar todos los registros?",
