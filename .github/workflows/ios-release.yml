@@ -73,11 +73,15 @@ jobs:
   build-ios:
     needs: check-changes
     if: needs.check-changes.outputs.ios_changed == 'true'
+    # SDK 27: from April 2027 App Store Connect only accepts builds made with
+    # the iOS/tvOS 27 SDK. To switch all three Apple jobs, set the repository
+    # variable APPLE_RUNNER to xcode-27; delete it to go back to macos-26.
+    #
     # macos-26 carries Xcode 26 + iOS 26 SDK — Apple has been enforcing
     # iOS 26 SDK as the minimum for App Store / TestFlight uploads since
     # April 2026. macos-15 only has Xcode 16 + iOS 18 SDK which Apple
     # now rejects in altool validation.
-    runs-on: macos-26
+    runs-on: ${{ vars.APPLE_RUNNER || 'macos-26' }}
     permissions:
       contents: write
     steps:
@@ -85,11 +89,13 @@ jobs:
 
       - name: Select Xcode
         run: |
-          # macos-26 runner ships Xcode 26.x; pick the highest installed.
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$XCODE" ]; then
-            XCODE=/Applications/Xcode_26.app
-          fi
+          # Newest finished Xcode of any series. Pre-releases are skipped: on the
+          # xcode-27 image /Applications/Xcode_27.3.app is only a link to
+          # Xcode_27.3_Release_Candidate.app, so the link target decides.
+          XCODE=$(for x in /Applications/Xcode_[0-9]*.app; do
+            [ -d "$x" ] && (cd "$x" && pwd -P); done \
+            | grep -E '/Xcode_[0-9.]+\.app$' | sort -uV | tail -1)
+          [ -n "$XCODE" ] || { echo "ERROR: no Xcode found"; ls /Applications; exit 1; }
           echo "Selecting $XCODE"
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
@@ -362,7 +368,7 @@ jobs:
     if: needs.check-changes.outputs.tvos_changed == 'true'
     # macos-26 carries Xcode 26 + tvOS 26 SDK — same minimum-SDK enforcement
     # as iOS applies to TestFlight uploads.
-    runs-on: macos-26
+    runs-on: ${{ vars.APPLE_RUNNER || 'macos-26' }}
     permissions:
       contents: write
     steps:
@@ -370,11 +376,13 @@ jobs:
 
       - name: Select Xcode
         run: |
-          # macos-26 runner ships Xcode 26.x; pick the highest installed.
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$XCODE" ]; then
-            XCODE=/Applications/Xcode_26.app
-          fi
+          # Newest finished Xcode of any series. Pre-releases are skipped: on the
+          # xcode-27 image /Applications/Xcode_27.3.app is only a link to
+          # Xcode_27.3_Release_Candidate.app, so the link target decides.
+          XCODE=$(for x in /Applications/Xcode_[0-9]*.app; do
+            [ -d "$x" ] && (cd "$x" && pwd -P); done \
+            | grep -E '/Xcode_[0-9.]+\.app$' | sort -uV | tail -1)
+          [ -n "$XCODE" ] || { echo "ERROR: no Xcode found"; ls /Applications; exit 1; }
           echo "Selecting $XCODE"
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
@@ -686,7 +694,7 @@ jobs:
   build-macos:
     needs: check-changes
     if: needs.check-changes.outputs.macos_changed == 'true'
-    runs-on: macos-26
+    runs-on: ${{ vars.APPLE_RUNNER || 'macos-26' }}
     permissions:
       contents: write
     steps:
@@ -694,10 +702,13 @@ jobs:
 
       - name: Select Xcode
         run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$XCODE" ]; then
-            XCODE=/Applications/Xcode_26.app
-          fi
+          # Newest finished Xcode of any series. Pre-releases are skipped: on the
+          # xcode-27 image /Applications/Xcode_27.3.app is only a link to
+          # Xcode_27.3_Release_Candidate.app, so the link target decides.
+          XCODE=$(for x in /Applications/Xcode_[0-9]*.app; do
+            [ -d "$x" ] && (cd "$x" && pwd -P); done \
+            | grep -E '/Xcode_[0-9.]+\.app$' | sort -uV | tail -1)
+          [ -n "$XCODE" ] || { echo "ERROR: no Xcode found"; ls /Applications; exit 1; }
           echo "Selecting $XCODE"
           sudo xcode-select -s "$XCODE"
           xcodebuild -version

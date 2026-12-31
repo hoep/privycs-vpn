@@ -1,6 +1,7 @@
 name: iOS Build (compile-check)
 
-# Compile-only verification for the iOS app + the tvOS port. NO signing, NO
+# Compile-only verification for the iOS app, the tvOS port and the Mac App
+# Store app. NO signing, NO
 # archive, NO TestFlight upload — just `xcodebuild build` with signing disabled,
 # so we can shake out compile/link errors (especially the new tvOS targets)
 # from real CI output WITHOUT churning release tags or TestFlight. The release
@@ -25,16 +26,32 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    # Checks against the SDK that App Store Connect requires from April 2027.
+    # The release workflow still defaults to macos-26 (see APPLE_RUNNER there).
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Select Xcode
         run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          [ -z "$XCODE" ] && XCODE=/Applications/Xcode_26.app
+          # Newest finished Xcode of any series. Pre-releases are skipped: on the
+          # xcode-27 image /Applications/Xcode_27.3.app is only a link to
+          # Xcode_27.3_Release_Candidate.app, so the link target decides.
+          XCODE=$(for x in /Applications/Xcode_[0-9]*.app; do
+            [ -d "$x" ] && (cd "$x" && pwd -P); done \
+            | grep -E '/Xcode_[0-9.]+\.app$' | sort -uV | tail -1)
+          [ -n "$XCODE" ] || { echo "ERROR: no Xcode found"; ls /Applications; exit 1; }
+          echo "Selecting $XCODE"
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
+
+      - name: Require the 27 SDKs
+        run: |
+          # A green run must mean SDK 27, not silently 26.
+          for sdk in iphoneos appletvos macosx; do
+            v=$(xcrun --sdk $sdk --show-sdk-version); echo "$sdk $v"
+            [ "${v%%.*}" -ge 27 ] || { echo "ERROR: $sdk SDK $v is older than 27"; exit 1; }
+          done
 
       - name: Ensure iOS + tvOS SDKs
         run: |
@@ -138,6 +155,22 @@ jobs:
             make GOOS_appletvos=ios build
           ls -la /tmp/wg-out-tvos/libwg-go.a
 
+      - name: Build libwg-go.a for macOS
+        working-directory: ios/.deps/wireguard-apple/Sources/WireGuardKitGo
+        run: |
+          set -euo pipefail
+          # arm64 is enough to compile; the release job builds both slices.
+          make clean || true
+          mkdir -p /tmp/wg-out-macos
+          PLATFORM_NAME=macosx ARCHS=arm64 \
+            MACOSX_DEPLOYMENT_TARGET=14.0 \
+            DEPLOYMENT_TARGET_CLANG_FLAG_NAME=mmacosx-version-min \
+            DEPLOYMENT_TARGET_CLANG_ENV_NAME=MACOSX_DEPLOYMENT_TARGET \
+            SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
+            DESTDIR=/tmp/wg-out-macos CONFIGURATION_BUILD_DIR=/tmp/wg-out-macos \
+            CONFIGURATION_TEMP_DIR=/tmp/wg-out-macos/tmp \
+            make build
+
       - name: Build Smart Decision Engine xcframework (gomobile)
         # gomobile-bind the shared Go core (engine/ffi) into
         # ios/ThirdParty/Engine/Engine.xcframework BEFORE xcodegen so the local
@@ -175,6 +208,19 @@ jobs:
             -destination 'generic/platform=tvOS' \
             CODE_SIGNING_ALLOWED=NO \
             LIBRARY_SEARCH_PATHS='$(inherited) /tmp/wg-out-tvos'
+
+      - name: Build macOS app (Mac App Store target, no signing)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project PrivycsVPN.xcodeproj \
+            -scheme PrivycsVPNmacOS \
+            -configuration Debug \
+            -destination 'generic/platform=macOS' \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            LIBRARY_SEARCH_PATHS='$(inherited) /tmp/wg-out-macos'
 
       # Release archive (unsigned) — runs Release config's VALIDATE_PRODUCT, the
       # stricter Mach-O / platform-load-command validation the real ios-release
