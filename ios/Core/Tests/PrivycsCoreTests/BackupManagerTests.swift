@@ -85,6 +85,24 @@ final class BackupManagerTests: XCTestCase {
         XCTAssertTrue(p.fromDesktop)
     }
 
+    /// Version 1 (April 2026): no config ids, no pools, no rules.
+    func testFirstDesktopFormat() throws {
+        let v1 = #"""
+        {"version":1,"app_version":"0.9.2.1","settings":{"theme":"dark"},"connections":{"active_id":"c","connections":[
+         {"id":"c","name":"Alt","active_protocol":"wireguard","created_at":"2026-04-19T10:00:00Z","last_connected":"0001-01-01T00:00:00Z","is_favorite":false,
+          "protocols":[{"protocol":"openvpn","config_content":"client","filename":"a.ovpn","server_address":"","local_address":"","added_at":""},
+                       {"protocol":"wireguard","config_content":"[Interface]\nJc = 4\n","filename":"a.conf","server_address":"","local_address":"","added_at":""}]}]}}
+        """#
+        let p = try JSONDecoder().decode(BackupManager.Payload.self,
+                                         from: BackupManager.normalizeDesktopPayload(Data(v1.utf8)))
+        let c = try XCTUnwrap(p.connections.connections.first)
+        XCTAssertEqual(c.protocols.map(\.protocol), [.openvpn, .amneziawg])
+        XCTAssertEqual(c.resolvedActiveConfig()?.protocol, .amneziawg)
+        XCTAssertNil(c.lastConnectedAt)
+        XCTAssertNil(p.pools)
+        XCTAssertTrue(p.networkRules.isEmpty)
+    }
+
     func testDesktopBackupWrongPassphrase() {
         XCTAssertThrowsError(try BackupManager.decrypt(Data(Self.desktopBackup.utf8), password: "falsch")) {
             guard case BackupManager.BackupError.decryptFailed = $0 else { return XCTFail("\($0)") }

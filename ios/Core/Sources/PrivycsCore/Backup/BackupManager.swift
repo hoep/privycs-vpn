@@ -197,6 +197,8 @@ public enum BackupManager {
     ///  - Go writes empty lists as `null`, an unset time as year 1 and
     ///    times with fractions of a second
     ///  - `active_protocol` can be an empty string
+    ///  - the first versions stored AmneziaWG as "wireguard" and knew only the
+    ///    active protocol, not the active config
     /// Without this, pools and rules would be dropped without any message.
     static func normalizeDesktopPayload(_ plaintext: Data) -> Data {
         guard var root = (try? JSONSerialization.jsonObject(with: plaintext)) as? [String: Any] else {
@@ -207,6 +209,10 @@ public enum BackupManager {
         func withID(_ config: [String: Any], _ fallback: String) -> [String: Any] {
             var c = config
             if (c["id"] as? String ?? "").isEmpty { c["id"] = fallback }
+            if c["protocol"] as? String == "wireguard",
+               ConfigImport.isAmneziaWG(c["config_content"] as? String ?? "") {
+                c["protocol"] = "amneziawg"
+            }
             return c
         }
 
@@ -216,10 +222,16 @@ public enum BackupManager {
             .map { conn -> [String: Any] in
                 var c = conn
                 let id = c["id"] as? String ?? ""
-                c["protocols"] = (c["protocols"] as? [Any] ?? [])
-                    .compactMap { $0 as? [String: Any] }
-                    .enumerated().map { withID($0.element, "\(id)-\($0.offset)") }
-                if (c["active_protocol"] as? String ?? "").isEmpty { c["active_protocol"] = nil }
+                let old = (c["protocols"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+                let configs = old.enumerated().map { withID($0.element, "\(id)-\($0.offset)") }
+                c["protocols"] = configs
+                let active = c["active_protocol"] as? String ?? ""
+                c["active_protocol"] = nil
+                // The names are compared as stored, before the AmneziaWG change.
+                if (c["active_config_id"] as? String ?? "").isEmpty,
+                   let i = old.firstIndex(where: { $0["protocol"] as? String == active }) {
+                    c["active_config_id"] = configs[i]["id"]
+                }
                 let last = c["last_connected"] as? String ?? ""
                 c["last_connected"] = last.hasPrefix("0001-") ? "" :
                     last.replacingOccurrences(of: "\\.[0-9]+", with: "", options: .regularExpression)
