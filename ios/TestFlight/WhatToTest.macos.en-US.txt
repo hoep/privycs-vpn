@@ -2,6 +2,23 @@ Native macOS app built from the iOS codebase (same screens as iPhone, in a Mac
 window). WireGuard / AmneziaWG / OpenVPN / IPSec, pools + rotation, on-demand
 network rules, backup/restore, gateway import.
 
+v1.1.5.136 — NEW: OpenVPN profiles that need a user name and password.
+
+They used to stay on "Connecting" forever. The app now asks before connecting.
+NOT TESTED ON A DEVICE YET. You need an OpenVPN profile with "auth-user-pass".
+
+WHAT TO TEST
+1) Connect: the dialog appears. Enter the login with "Save" on; it must connect.
+   Disconnect and connect again: no dialog.
+2) "Save" off: connects; after quitting the app it asks again.
+3) Wrong password: a clear message, then the dialog again - never an endless
+   "Connecting".
+4) On-Demand without a saved login: ONE notification, no repeated attempts.
+   With a saved login it must connect by itself, also from the system settings.
+5) Right-click a connection > "Change user name and password". For a
+   pool: open the pool; one login applies to all its servers.
+6) CONTROL: an OpenVPN profile WITHOUT a login connects as before, no dialog.
+
 v1.1.5.135 — FIXED: certificate warnings stayed although the profile was fine again.
 
 WHAT TO TEST
