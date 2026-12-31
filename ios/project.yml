@@ -406,6 +406,7 @@ targets:
   PrivycsVPNmacOS:
     type: application
     platform: macOS
+    productName: "Privycs VPN"
     deploymentTarget: "14.0"
     sources:
       - path: App
@@ -473,6 +474,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.privycs.macvpn
+        # The name in Finder, the Dock and the menu bar; without it macOS shows
+        # the target's name. The module name must stay a Swift identifier.
+        PRODUCT_NAME: "Privycs VPN"
+        PRODUCT_MODULE_NAME: PrivycsVPNmacOS
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "Apple Distribution"
         PROVISIONING_PROFILE_SPECIFIER: "com.privycs.macvpn"

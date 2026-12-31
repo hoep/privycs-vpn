@@ -65,7 +65,11 @@ struct ConnectionView: View {
                                         onRotateNow: { Task { await appState.rotatePool() } }
                                     )
                                 }
-                                if showProtocolPills { protocolBadgeRow }
+                            }
+                            // Also while disconnected, to pick the protocol
+                            // before connecting (Android + desktop parity).
+                            if showProtocolPills { protocolBadgeRow }
+                            if status.connected {
                                 locationLine
                                 statsRow
                                 connectionDetails
@@ -285,38 +289,45 @@ struct ConnectionView: View {
         // Single line, swipe left/right — Android LazyRow parity. The protocol
         // names make the row wider than the screen with 3-4 protocols, so a
         // horizontal scroll keeps it one line instead of wrapping to two.
+        #if os(macOS)
+        // Swiping a row sideways is awkward with a mouse, so wrap instead.
+        FlowRow(spacing: 6) { protocolBadges }
+        #else
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(uniqueProtocols, id: \.self) { p in
-                    // ×N count of same-protocol configs — Connect screen only.
-                    // Only the protocol that would actually start (or is live)
-                    // is brand-coloured; the rest render grey (Android parity).
-                    Button {
-                        // Android parity (ConnectScreen.kt): a protocol with a
-                        // SINGLE config switches straight away; only a group of
-                        // several opens the picker — and then filtered to that
-                        // protocol instead of listing every config.
-                        let group = configs(for: p)
-                        if group.count > 1 {
-                            pickerProtocol = p
-                            showConfigSheet = true
-                        } else if let cfg = group.first,
-                                  let conn = appState.selectedConnection,
-                                  cfg.id != conn.activeConfigID {
-                            Task { await appState.setActiveConfig(connectionID: conn.id, configID: cfg.id) }
-                        }
-                    } label: {
-                        ProtocolBadge(proto: p,
-                                      active: p == appState.displayProtocol,
-                                      showName: true,
-                                      count: configCount(p))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(autoProtocolSelection)
-                    .opacity(autoProtocolSelection ? 0.5 : 1.0)
+            HStack(spacing: 6) { protocolBadges }
+                .padding(.horizontal, 2)
+        }
+        #endif
+    }
+
+    private var protocolBadges: some View {
+        ForEach(uniqueProtocols, id: \.self) { p in
+            // ×N count of same-protocol configs — Connect screen only.
+            // Only the protocol that would actually start (or is live)
+            // is brand-coloured; the rest render grey (Android parity).
+            Button {
+                // Android parity (ConnectScreen.kt): a protocol with a
+                // SINGLE config switches straight away; only a group of
+                // several opens the picker — and then filtered to that
+                // protocol instead of listing every config.
+                let group = configs(for: p)
+                if group.count > 1 {
+                    pickerProtocol = p
+                    showConfigSheet = true
+                } else if let cfg = group.first,
+                          let conn = appState.selectedConnection,
+                          cfg.id != conn.activeConfigID {
+                    Task { await appState.setActiveConfig(connectionID: conn.id, configID: cfg.id) }
                 }
+            } label: {
+                ProtocolBadge(proto: p,
+                              active: p == appState.displayProtocol,
+                              showName: true,
+                              count: configCount(p))
             }
-            .padding(.horizontal, 2)
+            .buttonStyle(.plain)
+            .disabled(autoProtocolSelection || appState.connecting)
+            .opacity(autoProtocolSelection ? 0.5 : 1.0)
         }
     }
 
