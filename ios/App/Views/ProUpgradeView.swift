@@ -40,15 +40,15 @@ struct ProUpgradeView: View {
                 Button("Restore Purchases") {
                     Task { await restore() }
                 }
-                .font(.callout)
+                .font(PrivycsFont.callout)
 
                 Button("I have a license key") {
                     showLicenseImport = true
                 }
-                .font(.callout)
+                .font(PrivycsFont.callout)
 
                 if let msg = message {
-                    Text(msg).font(.caption).foregroundStyle(.secondary)
+                    Text(msg).font(PrivycsFont.caption).foregroundStyle(.secondary)
                 }
             }
             .padding()

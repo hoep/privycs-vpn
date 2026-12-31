@@ -22,13 +22,13 @@ struct OssLicensesView: View {
     ]
 
     var body: some View {
-        List {
+        CardList {
             Section {
                 ForEach(components) { c in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(c.name).font(.system(size: 15, weight: .semibold))
-                        Text(c.purpose).font(.system(size: 12)).foregroundStyle(.secondary)
-                        Text(c.license).font(.system(size: 11, weight: .medium))
+                        Text(c.name).font(PrivycsFont.ui(15, .semibold))
+                        Text(c.purpose).font(PrivycsFont.ui(12)).foregroundStyle(.secondary)
+                        Text(c.license).font(PrivycsFont.ui(11, .medium))
                             .foregroundStyle(PrivycsColor.accent)
                     }
                     .padding(.vertical, 2)
@@ -42,11 +42,11 @@ struct OssLicensesView: View {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("IP to Country Lite by db-ip.com (CC BY 4.0)")
-                        .font(.system(size: 13))
+                        .font(PrivycsFont.ui(13))
                     Link("db-ip.com/db/lite.php", destination: URL(string: "https://db-ip.com/db/lite.php")!)
-                        .font(.system(size: 12))
+                        .font(PrivycsFont.ui(12))
                     Link("creativecommons.org/licenses/by/4.0", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
-                        .font(.system(size: 12))
+                        .font(PrivycsFont.ui(12))
                 }
                 .padding(.vertical, 2)
             } header: {

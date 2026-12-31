@@ -45,10 +45,10 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Diagnostic ID")
                                 Text(verbatim: diagnosticID)
-                                    .font(.caption.monospaced())
+                                    .font(PrivycsFont.captionMono)
                                     .textSelection(.enabled)
                                 Text("Give this ID to support so we can find the crash reports from this device.")
-                                    .font(.caption2).foregroundStyle(.secondary)
+                                    .font(PrivycsFont.caption2).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Button {
@@ -69,7 +69,7 @@ struct SettingsView: View {
 
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("DNS Override").font(.subheadline)
+                        Text("DNS Override").font(PrivycsFont.subheadline)
                         DnsField(value: $dnsOverride, onCommit: { persistDNS(dnsOverride) })
                     }
                     // Global per-protocol MTU override. Lowest priority
@@ -77,9 +77,9 @@ struct SettingsView: View {
                     // level most users actually want: one bad ISP path,
                     // one value, applied everywhere.
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("MTU Override").font(.subheadline)
+                        Text("MTU Override").font(PrivycsFont.subheadline)
                         Text("Pin the tunnel MTU per protocol. Use this when large packets stall — pages half-loading, SSH freezing, downloads hanging. Empty leaves the server's own value in place. A connection or pool can override this.")
-                            .font(.caption2).foregroundStyle(.secondary)
+                            .font(PrivycsFont.caption2).foregroundStyle(.secondary)
                         MtuField(
                             value: $mtuOverride,
                             onCommit: { persistMTU(mtuOverride) },
@@ -122,7 +122,8 @@ struct SettingsView: View {
                     .onChange(of: tunnelHealthMode) { _ in persistHealth() }
                     if tunnelHealthMode != "off" {
                         LabeledRow("Ping target") {
-                            TextField("1.1.1.1", text: $tunnelHealthTarget)
+                            TextField("1.1.1.1", text: $tunnelHealthTarget, prompt: Text(verbatim: "1.1.1.1"))
+                                .pvcsPlaceholderOnly()
                                 .multilineTextAlignment(.trailing)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
@@ -150,7 +151,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Tunnel Health")
                 } footer: {
-                    Text("Probes a reachable target through the tunnel and shows a health pill on the Connect screen. Foreground-only on iOS.")
+                    Text(pvcsSystemName(loc("Probes a reachable target through the tunnel and shows a health pill on the Connect screen. Foreground-only on iOS.")))
                 }
 
                 Section("Appearance") {

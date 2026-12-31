@@ -19,7 +19,8 @@ struct AddRuleSheet: View {
         AdaptiveNavStack {
             Form {
                 Section("Name") {
-                    TextField("Optional", text: $name)
+                    TextField("Optional", text: $name, prompt: Text("Optional"))
+                        .pvcsPlaceholderOnly()
                 }
                 Section {
                     Picker("Condition", selection: $matchType) {
@@ -39,13 +40,16 @@ struct AddRuleSheet: View {
                             Text("Wi-Fi or Mobile").tag("wifi_mobile")
                         }
                     case .ssidExact:
-                        TextField("SSID", text: $matchValue)
+                        TextField("SSID", text: $matchValue, prompt: Text("SSID"))
+                            .pvcsPlaceholderOnly()
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     case .ssidPattern:
-                        TextField("Pattern (e.g. Cafe*)", text: $matchValue)
+                        TextField("Pattern (e.g. Cafe*)", text: $matchValue, prompt: Text("Pattern (e.g. Cafe*)"))
+                            .pvcsPlaceholderOnly()
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     case .bssid:
-                        TextField("MAC (AA:BB:CC:DD:EE:FF)", text: $matchValue)
+                        TextField("MAC (AA:BB:CC:DD:EE:FF)", text: $matchValue, prompt: Text("MAC (AA:BB:CC:DD:EE:FF)"))
+                            .pvcsPlaceholderOnly()
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     case .any:
                         EmptyView()
@@ -54,8 +58,8 @@ struct AddRuleSheet: View {
                     Text("Match")
                 } footer: {
                     if matchType == .ssidExact || matchType == .ssidPattern || matchType == .bssid {
-                        Text("Wi-Fi name / BSSID rules need Location permission so iOS can read the network name — allow it when prompted (or in Settings ▸ Privacy ▸ Location). Without it these rules can’t match.")
-                            .font(.caption2)
+                        Text(pvcsSystemName(loc("Wi-Fi name / BSSID rules need Location permission so iOS can read the network name — allow it when prompted (or in Settings ▸ Privacy ▸ Location). Without it these rules can’t match.")))
+                            .font(PrivycsFont.caption2)
                     }
                 }
                 Section("Action") {

@@ -14,11 +14,13 @@ struct GatewaySettingsView: View {
     var body: some View {
         Form {
             Section {
-                TextField("https://gateway.example.com", text: $url)
+                TextField("https://gateway.example.com", text: $url, prompt: Text(verbatim: "https://gateway.example.com"))
+                    .pvcsPlaceholderOnly()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
-                SecureField("API key", text: $apiKey)
+                SecureField("API key", text: $apiKey, prompt: Text("API key"))
+                    .pvcsPlaceholderOnly()
                     .textInputAutocapitalization(.never)
             } footer: {
                 Text("Your per-user API key from the gateway's user settings. Sent as a Bearer token.")
@@ -33,12 +35,13 @@ struct GatewaySettingsView: View {
                         if verifying { Spacer(); ProgressView() }
                     }
                 }
+                .pvcsRowButton()
                 .disabled(verifying || url.isEmpty || apiKey.isEmpty)
 
                 if let result {
                     Label(result, systemImage: ok ? "checkmark.circle.fill" : "xmark.circle.fill")
                         .foregroundStyle(ok ? PrivycsColor.connected : PrivycsColor.error)
-                        .font(.callout)
+                        .font(PrivycsFont.callout)
                 }
             }
         }

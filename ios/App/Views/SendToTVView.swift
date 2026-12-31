@@ -32,6 +32,7 @@ struct SendToTVView: View {
                     Button {
                         status = nil; showScanner = true
                     } label: { Label(loc("Scan the code on your Apple TV"), systemImage: "qrcode.viewfinder") }
+                        .pvcsRowButton()
                 } footer: {
                     Text(loc("On the Apple TV open Configs → Add / restore. Scan the code it shows."))
                 }
@@ -39,7 +40,8 @@ struct SendToTVView: View {
                 Section(loc("Apple TV")) {
                     Label(target?.host ?? "", systemImage: "appletv")
                     Button(loc("Scan a different code")) { target = nil; pin = "" }
-                        .font(.callout)
+                        .font(PrivycsFont.callout)
+                        .pvcsRowButton()
                 }
                 Section {
                     Picker(loc("What to send"), selection: $mode) {
@@ -62,8 +64,10 @@ struct SendToTVView: View {
                         } label: {
                             Label(fileName ?? loc("Choose a file…"), systemImage: "doc.badge.plus")
                         }
+                        .pvcsRowButton()
                     } else {
-                        SecureField(loc("Backup passphrase"), text: $passphrase)
+                        SecureField(loc("Backup passphrase"), text: $passphrase, prompt: Text(loc("Backup passphrase")))
+                            .pvcsPlaceholderOnly()
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     }
                 }
@@ -74,6 +78,7 @@ struct SendToTVView: View {
                         if busy { ProgressView() }
                         else { Label(loc("Send to Apple TV"), systemImage: "paperplane.fill") }
                     }
+                    .pvcsRowButton()
                     .disabled(busy || !canSend)
                 }
             }
@@ -81,7 +86,7 @@ struct SendToTVView: View {
                 Section {
                     Label(status, systemImage: isError ? "xmark.circle.fill" : "checkmark.circle.fill")
                         .foregroundStyle(isError ? PrivycsColor.error : PrivycsColor.connected)
-                        .font(.callout)
+                        .font(PrivycsFont.callout)
                 }
             }
         }

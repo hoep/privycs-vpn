@@ -37,7 +37,7 @@ struct LogsView: View {
                                 Task { await reload() }
                             } label: {
                                 Label("Load earlier entries", systemImage: "arrow.up.circle")
-                                    .font(.caption)
+                                    .font(PrivycsFont.caption)
                             }
                             .buttonStyle(.borderless)
                             .frame(maxWidth: .infinity)

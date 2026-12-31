@@ -26,7 +26,7 @@ struct PrivycsVPNApp: App {
                 // Design-system default typeface: Inter as the inherited
                 // app font (Text/labels without an explicit .font pick it
                 // up). Explicit per-view fonts use PrivycsFont.inter/.mono.
-                .font(PrivycsFont.inter(17))
+                .font(PrivycsFont.base)
                 #if os(macOS)
                 // iPhone-proportioned but FREELY RESIZABLE window. NOTE: an
                 // earlier .windowResizability(.contentSize) collapsed the window
@@ -35,6 +35,9 @@ struct PrivycsVPNApp: App {
                 .frame(minWidth: 380, minHeight: 600)
                 #endif
                 .task {
+                    #if os(macOS) && DEBUG
+                    if ScreenshotRun.requested { await ScreenshotRun.run(); return }
+                    #endif
                     await appState.bootstrap()
                 }
                 .preferredColorScheme(appState.colorScheme)

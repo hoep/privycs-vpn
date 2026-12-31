@@ -18,7 +18,8 @@ struct BackupView: View {
     var body: some View {
         Form {
             Section {
-                SecureField("Passphrase", text: $password)
+                SecureField("Passphrase", text: $password, prompt: Text("Passphrase"))
+                    .pvcsPlaceholderOnly()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             } header: {
@@ -31,10 +32,12 @@ struct BackupView: View {
                 Button {
                     Task { await doExport() }
                 } label: { Label("Create encrypted backup", systemImage: "square.and.arrow.up") }
+                    .pvcsRowButton()
                     .disabled(password.count < 4 || busy)
                 if let url = exportURL {
                     if #available(iOS 16, *) {
                         ShareLink(item: url) { Label("Share backup file", systemImage: "paperplane") }
+                            .pvcsRowButton()
                     } else {
                         Button { showShare = true } label: {
                             Label("Share backup file", systemImage: "paperplane")
@@ -48,6 +51,7 @@ struct BackupView: View {
                 Button {
                     showImporter = true
                 } label: { Label("Restore from backup", systemImage: "square.and.arrow.down") }
+                    .pvcsRowButton()
                     .disabled(password.count < 4 || busy)
             }
 
@@ -55,7 +59,7 @@ struct BackupView: View {
                 Section {
                     Label(message, systemImage: isError ? "xmark.circle.fill" : "checkmark.circle.fill")
                         .foregroundStyle(isError ? PrivycsColor.error : PrivycsColor.connected)
-                        .font(.callout)
+                        .font(PrivycsFont.callout)
                 }
             }
         }

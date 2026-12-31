@@ -11,11 +11,13 @@ struct ProtocolFailoverView: View {
     @State private var order: [VpnProtocol] = []
 
     var body: some View {
-        List {
+        CardList {
             Section {
                 ForEach(order) { proto in
                     HStack(spacing: 12) {
+                        #if !os(macOS)
                         Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)
+                        #endif
                         Image(proto.assetName)
                             .renderingMode(.template)
                             .resizable().scaledToFit()
@@ -23,16 +25,24 @@ struct ProtocolFailoverView: View {
                             .foregroundStyle(proto.brandColor)
                         Text(proto.displayName)
                         Spacer()
+                        #if os(macOS)
+                        MoveButtons(index: order.firstIndex(of: proto) ?? 0, count: order.count, move: move)
+                        #endif
                     }
                 }
                 .onMove(perform: move)
             } header: {
+                #if os(macOS)
+                Text("Order")
+                #else
                 Text("Drag to reorder")
+                #endif
             } footer: {
                 Text("When a connection holds several protocols and you haven't pinned one, the app connects with the first protocol in this list that the connection has. Default: AmneziaWG → WireGuard → OpenVPN → IPSec.")
             }
             Section {
                 Button("Reset to default") { setOrder(VpnProtocol.defaultFailoverOrder) }
+                    .pvcsRowButton()
             }
         }
         .navigationTitle("Protocol Failover")
@@ -54,7 +64,7 @@ struct ProtocolFailoverView: View {
         return out
     }
 
-    private func move(from: IndexSet, to: Int) {
+    private func move(_ from: IndexSet, _ to: Int) {
         order.move(fromOffsets: from, toOffset: to)
         persist()
     }

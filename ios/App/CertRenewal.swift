@@ -199,8 +199,8 @@ struct CertNoticesView: View {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(PrivycsColor.error)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "\(n.name) (\(n.proto.displayName))").font(.system(size: 13, weight: .semibold))
-                    Text(verbatim: CertRenewal.text(n)).font(.system(size: 13))
+                    Text(verbatim: "\(n.name) (\(n.proto.displayName))").font(PrivycsFont.ui(13, .semibold))
+                    Text(verbatim: CertRenewal.text(n)).font(PrivycsFont.ui(13))
                 }
                 .foregroundStyle(PrivycsColor.onSurface)
                 Spacer()

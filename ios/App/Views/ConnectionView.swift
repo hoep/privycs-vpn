@@ -109,12 +109,12 @@ struct ConnectionView: View {
             VStack(spacing: 8) {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     Label(pausedLabel, systemImage: "pause.circle.fill")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(PrivycsFont.ui(14, .medium))
                         .foregroundStyle(PrivycsColor.warning)
                 }
                 Button { Task { await appState.resume() } } label: {
                     Label("Resume now", systemImage: "play.fill")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(PrivycsFont.ui(14, .semibold))
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(PrivycsColor.teal)
@@ -125,7 +125,7 @@ struct ConnectionView: View {
         } else if status.connected {
             Button { showPauseSheet = true } label: {
                 Label("Pause", systemImage: "pause.circle")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(PrivycsFont.ui(14, .medium))
             }
             .buttonStyle(.bordered)
             .tint(.secondary)
@@ -151,20 +151,20 @@ struct ConnectionView: View {
                 if let p = appState.selectedPool {
                     Image(systemName: "circle.grid.3x3.fill").foregroundStyle(PrivycsColor.accent)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(p.name).font(.system(size: 15, weight: .semibold))
+                        Text(p.name).font(PrivycsFont.ui(15, .semibold))
                         Text("\(p.policy.displayName) · \(p.members.count) servers")
-                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                            .font(PrivycsFont.ui(11)).foregroundStyle(.secondary)
                     }
                 } else if let c = appState.selectedConnection {
                     Image(systemName: "shield.lefthalf.filled").foregroundStyle(PrivycsColor.accent)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(c.name).font(.system(size: 15, weight: .semibold))
+                        Text(c.name).font(PrivycsFont.ui(15, .semibold))
                         // All protocols this connection holds (not just the
                         // active one) — small brand-tinted logos.
                         protocolLogos(for: c)
                     }
                 } else {
-                    Text("Select connection").font(.system(size: 15))
+                    Text("Select connection").font(PrivycsFont.ui(15))
                 }
                 Spacer()
                 Image(systemName: "chevron.up.chevron.down")
@@ -239,7 +239,7 @@ struct ConnectionView: View {
 
     private func pickerHeader(_ t: String) -> some View {
         Text(t.uppercased())
-            .font(.system(size: 11, weight: .semibold))
+            .font(PrivycsFont.ui(11, .semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 16)
             .padding(.top, 6).padding(.bottom, 2)
@@ -253,9 +253,9 @@ struct ConnectionView: View {
                     .overlay(Circle().stroke(accent.opacity(0.5), lineWidth: 1))
                     .frame(width: 10, height: 10)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 14, weight: .medium))
+                    Text(title).font(PrivycsFont.ui(14, .medium))
                     if !subtitle.isEmpty {
-                        Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text(subtitle).font(PrivycsFont.ui(11)).foregroundStyle(.secondary)
                     }
                 }
                 Spacer()
@@ -394,7 +394,7 @@ struct ConnectionView: View {
             return flag.isEmpty ? joined : flag + "  " + joined
         }()
         if !loc.isEmpty {
-            Text(loc).font(.system(size: 13)).foregroundStyle(.secondary)
+            Text(loc).font(PrivycsFont.ui(13)).foregroundStyle(.secondary)
         }
     }
 
@@ -442,7 +442,7 @@ struct ConnectionView: View {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
         return HStack(alignment: .top) {
-            Text(label).font(.system(size: 13)).foregroundStyle(.secondary)
+            Text(label).font(PrivycsFont.ui(13)).foregroundStyle(.secondary)
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 ForEach(parts, id: \.self) { part in
@@ -458,7 +458,7 @@ struct ConnectionView: View {
     private func errorCard(_ msg: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(PrivycsColor.error)
-            Text(msg).font(.system(size: 13)).foregroundStyle(PrivycsColor.onSurface)
+            Text(msg).font(PrivycsFont.ui(13)).foregroundStyle(PrivycsColor.onSurface)
             Spacer()
         }
         .padding(14)
@@ -472,10 +472,10 @@ struct ConnectionView: View {
                 .scaledToFit()
                 .frame(width: 96, height: 96)
             Text("Welcome to Privycs VPN")
-                .font(.system(size: 20, weight: .semibold))
+                .font(PrivycsFont.ui(20, .semibold))
                 .foregroundStyle(PrivycsColor.onSurface)
             Text("Import a configuration to get started.")
-                .font(.system(size: 14)).foregroundStyle(.secondary)
+                .font(PrivycsFont.ui(14)).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
         .padding(.top, 80)
@@ -528,16 +528,16 @@ struct MultiConfigPickerSheet: View {
 
     var body: some View {
         AdaptiveNavStack {
-            List {
+            CardList {
                 if let c = appState.selectedConnection {
                     ForEach(configs(of: c)) { cfg in
                         HStack(spacing: 10) {
                             ProtocolBadge(proto: cfg.protocol)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(cfg.nickname.isEmpty ? cfg.filename : cfg.nickname)
-                                    .font(.system(size: 14, weight: .medium))
+                                    .font(PrivycsFont.ui(14, .medium))
                                 if !cfg.serverAddress.isEmpty {
-                                    Text(cfg.serverAddress).font(.system(size: 11))
+                                    Text(cfg.serverAddress).font(PrivycsFont.ui(11))
                                         .foregroundStyle(.secondary)
                                 }
                             }

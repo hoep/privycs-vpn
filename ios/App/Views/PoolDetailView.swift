@@ -43,12 +43,14 @@ struct PoolDetailView: View {
                     )
                     .foregroundStyle(PrivycsColor.accent)
                 }
+                .pvcsRowButton()
                 .disabled(pool.members.isEmpty)
 
                 if pool.members.contains(where: { $0.config.wantsLogin }) {
                     Button {
                         appState.editLogin(connectionID: "pool:\(pool.id)", configID: "")
                     } label: { Label("Change user name and password", systemImage: "key") }
+                        .pvcsRowButton()
                 }
 
                 if let mem = appState.activePoolMember, appState.activePool?.id == pool.id {
@@ -56,7 +58,7 @@ struct PoolDetailView: View {
                         Text("Current member").foregroundStyle(.secondary)
                         Spacer()
                         Text("\(mem.name) \(mem.country.uppercased())")
-                            .font(.system(size: 13))
+                            .font(PrivycsFont.ui(13))
                     }
                 }
             }
@@ -91,7 +93,8 @@ struct PoolDetailView: View {
                 if splitMode != .off {
                     // axis: .vertical (growing field) is iOS 16+; TextEditor on 15.
                     if #available(iOS 16, *) {
-                        TextField("Bypass CIDRs (comma-separated)", text: $splitCidrText, axis: .vertical)
+                        TextField("Bypass CIDRs (comma-separated)", text: $splitCidrText, prompt: Text("Bypass CIDRs (comma-separated)"), axis: .vertical)
+                            .pvcsPlaceholderOnly()
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .font(PrivycsFont.mono(13))
@@ -141,16 +144,16 @@ struct PoolDetailView: View {
                    let active = pool.members.first(where: { $0.id == activeID }) {
                     HStack {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                        Text(active.name).font(.body)
+                        Text(active.name).font(PrivycsFont.body)
                         Spacer()
-                        Text(flagLabel(active.country)).font(.caption).foregroundStyle(.secondary)
+                        Text(flagLabel(active.country)).font(PrivycsFont.caption).foregroundStyle(.secondary)
                     }
                 }
                 ForEach(pool.members.filter { $0.id != pool.activeMemberID }) { m in
                     HStack {
                         Text(m.name)
                         Spacer()
-                        Text(flagLabel(m.country)).font(.caption).foregroundStyle(.secondary)
+                        Text(flagLabel(m.country)).font(PrivycsFont.caption).foregroundStyle(.secondary)
                     }
                 }
             }

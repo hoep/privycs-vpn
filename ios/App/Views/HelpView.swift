@@ -3,7 +3,7 @@ import SwiftUI
 struct HelpView: View {
     var body: some View {
         AdaptiveNavStack {
-            List {
+            CardList {
                 Section("Documentation") {
                     NavigationLink {
                         MarkdownDocView(

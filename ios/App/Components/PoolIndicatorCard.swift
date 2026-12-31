@@ -31,9 +31,9 @@ struct PoolIndicatorCard: View {
                 Image(systemName: "circle.grid.3x3.fill")
                     .foregroundStyle(PrivycsColor.accent)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(poolName).font(.system(size: 14, weight: .semibold))
+                    Text(poolName).font(PrivycsFont.ui(14, .semibold))
                         .foregroundStyle(PrivycsColor.onSurface)
-                    Text(policy.displayName).font(.system(size: 11))
+                    Text(policy.displayName).font(PrivycsFont.ui(11))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -41,7 +41,7 @@ struct PoolIndicatorCard: View {
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(countdown).font(PrivycsFont.mono(13, .semibold))
                             .foregroundStyle(PrivycsColor.accent)
-                        Text("next rotation").font(.system(size: 9)).foregroundStyle(.secondary)
+                        Text("next rotation").font(PrivycsFont.ui(9)).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -53,16 +53,16 @@ struct PoolIndicatorCard: View {
                     .font(.system(size: 13))
                     .foregroundStyle(PrivycsColor.connected)
                 Text(memberName.isEmpty ? "—" : memberName)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(PrivycsFont.ui(13, .medium))
                     .foregroundStyle(PrivycsColor.onSurface)
                 if !memberCountry.isEmpty {
                     Text(memberCountry.uppercased())
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .font(PrivycsFont.ui(11)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button(action: onRotateNow) {
                     Label("Rotate", systemImage: "arrow.triangle.2.circlepath")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(PrivycsFont.ui(12, .medium))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(PrivycsColor.accent)

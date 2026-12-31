@@ -20,6 +20,11 @@ on:
       - 'engine/**'
       - '.github/workflows/ios-build.yml'
   workflow_dispatch:
+    inputs:
+      mac_only:
+        description: 'Only build the Mac app and take its screenshots'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -187,6 +192,7 @@ jobs:
         run: xcodegen generate
 
       - name: Build iOS app (no signing)
+        if: ${{ !inputs.mac_only }}
         working-directory: ios
         run: |
           xcodebuild build \
@@ -198,6 +204,7 @@ jobs:
             LIBRARY_SEARCH_PATHS='$(inherited) /tmp/wg-out'
 
       - name: Build tvOS app (no signing)
+        if: ${{ !inputs.mac_only }}
         working-directory: ios
         run: |
           set -o pipefail
@@ -218,9 +225,34 @@ jobs:
             -scheme PrivycsVPNmacOS \
             -configuration Debug \
             -destination 'generic/platform=macOS' \
+            -derivedDataPath /tmp/dd-mac \
             ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO \
             LIBRARY_SEARCH_PATHS='$(inherited) /tmp/wg-out-macos'
+
+      # The app renders its own screens with made-up data (macOS/ScreenshotRun.swift).
+      # A failure here says nothing about the code compiling, so it only warns.
+      - name: Take screenshots of the Mac app
+        continue-on-error: true
+        run: |
+          APP=$(find /tmp/dd-mac/Build/Products -maxdepth 2 -name '*.app' | head -1)
+          BIN="$APP/Contents/MacOS/$(defaults read "$APP/Contents/Info" CFBundleExecutable)"
+          PVCS_SHOTS=/tmp/mac-shots "$BIN" > /tmp/mac-shots.log 2>&1 &
+          PID=$!
+          for _ in $(seq 90); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+          kill $PID 2>/dev/null || true
+          tail -20 /tmp/mac-shots.log
+          ls -la /tmp/mac-shots
+          [ "$(ls /tmp/mac-shots | wc -l)" -ge 32 ]
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mac-screenshots
+          path: /tmp/mac-shots
+          if-no-files-found: ignore
+          retention-days: 14
 
       # Release archive (unsigned) — runs Release config's VALIDATE_PRODUCT, the
       # stricter Mach-O / platform-load-command validation the real ios-release
@@ -228,6 +260,7 @@ jobs:
       # carries an iOS platform load command a tvOS archive may reject) on the
       # PR, WITHOUT a release tag / TestFlight upload.
       - name: Archive tvOS (Release, unsigned — VALIDATE_PRODUCT check)
+        if: ${{ !inputs.mac_only }}
         working-directory: ios
         run: |
           set -o pipefail

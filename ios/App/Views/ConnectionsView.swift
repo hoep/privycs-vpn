@@ -11,6 +11,7 @@ struct ConnectionsView: View {
     @State private var addProtocolFor: SavedConnection?
     @State private var editConnFor: SavedConnection?
     @State private var editConfigFor: EditConfigTarget?
+    @State private var confirmDelete: SavedConnection?
 
     /// Identifiable wrapper so a (connection, config) pair can drive a
     /// `.sheet(item:)` for the raw-config editor.
@@ -22,13 +23,18 @@ struct ConnectionsView: View {
 
     var body: some View {
         AdaptiveNavStack {
-            List {
+            CardList {
                 if !appState.pools.isEmpty {
                     Section("Pools") {
                         ForEach(appState.pools) { pool in
                             NavigationLink {
                                 PoolDetailView(pool: pool).environmentObject(appState)
                             } label: { poolRow(pool) }
+                            .pvcsDeleteMenu {
+                                if let i = appState.pools.firstIndex(where: { $0.id == pool.id }) {
+                                    deletePools(at: IndexSet(integer: i))
+                                }
+                            }
                         }
                         .onDelete(perform: deletePools)
                     }
@@ -36,16 +42,22 @@ struct ConnectionsView: View {
                 Section("Connections") {
                     if appState.connections.isEmpty {
                         Text("No configs yet. Use the Add tab to import.")
-                            .foregroundStyle(.secondary).font(.callout)
+                            .foregroundStyle(.secondary).font(PrivycsFont.callout)
                     } else {
                         ForEach(appState.connections) { conn in
                             connectionRow(conn)
+                                .pvcsDeleteMenu { confirmDelete = conn }
                         }
                         .onDelete(perform: deleteConnections)
                     }
                 }
             }
             .navigationTitle("Configs")
+            .confirmationDialog(confirmDelete?.name ?? "", isPresented: Binding(
+                get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }
+            ), presenting: confirmDelete) { conn in
+                Button("Delete", role: .destructive) { delete(conn) }
+            }
             .sheet(item: $addProtocolFor) { conn in
                 AddProtocolSheet(connection: conn).environmentObject(appState)
             }
@@ -63,13 +75,13 @@ struct ConnectionsView: View {
         HStack(spacing: 10) {
             Image(systemName: "circle.grid.3x3.fill").foregroundStyle(PrivycsColor.accent)
             VStack(alignment: .leading, spacing: 2) {
-                Text(pool.name).font(.body)
+                Text(pool.name).font(PrivycsFont.body)
                 Text("\(pool.policy.displayName) · \(pool.members.count) servers")
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(PrivycsFont.caption2).foregroundStyle(.secondary)
             }
             if appState.activePool?.id == pool.id {
                 Spacer()
-                Text("Active").font(.caption2.weight(.semibold)).foregroundStyle(PrivycsColor.accent)
+                Text("Active").font(PrivycsFont.caption2.weight(.semibold)).foregroundStyle(PrivycsColor.accent)
             }
         }
     }
@@ -77,15 +89,22 @@ struct ConnectionsView: View {
     private func connectionRow(_ conn: SavedConnection) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(conn.name).font(.body)
+                Text(conn.name).font(PrivycsFont.body)
                 if !conn.dnsOverride.isEmpty {
-                    Image(systemName: "lock.shield").font(.caption2).foregroundStyle(PrivycsColor.accent)
+                    Image(systemName: "lock.shield").font(PrivycsFont.caption2).foregroundStyle(PrivycsColor.accent)
                 }
                 Spacer()
                 Button { editConnFor = conn } label: {
-                    Image(systemName: "pencil").font(.caption)
+                    Image(systemName: "pencil").font(PrivycsFont.caption)
                 }
                 .buttonStyle(.borderless).foregroundStyle(.secondary)
+                #if os(macOS)
+                Button(role: .destructive) { confirmDelete = conn } label: {
+                    Image(systemName: "trash").font(PrivycsFont.caption)
+                }
+                .buttonStyle(.borderless).foregroundStyle(.secondary)
+                .accessibilityLabel(Text("Delete"))
+                #endif
             }
             // ONE badge PER CONFIG (Android ConnectionsScreen parity) —
             // protocol logo + server endpoint host, so a connection holding
@@ -146,7 +165,7 @@ struct ConnectionsView: View {
             let withIP = conn.protocols.filter { !$0.localAddress.isEmpty }
             if !withIP.isEmpty {
                 Text(withIP.map { "\($0.protocol.shortLabel): \($0.localAddress)" }.joined(separator: " · "))
-                    .font(.caption2.monospaced()).foregroundStyle(.secondary)
+                    .font(PrivycsFont.caption2Mono).foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.middle)
             }
         }
@@ -174,6 +193,12 @@ struct ConnectionsView: View {
             return String(s[s.index(after: s.startIndex)..<close])
         }
         return s.split(separator: ":").first.map(String.init) ?? s
+    }
+
+    private func delete(_ conn: SavedConnection) {
+        if let i = appState.connections.firstIndex(where: { $0.id == conn.id }) {
+            deleteConnections(at: IndexSet(integer: i))
+        }
     }
 
     private func deleteConnections(at offsets: IndexSet) {
@@ -237,7 +262,7 @@ struct AddProtocolSheet: View {
 
     var body: some View {
         AdaptiveNavStack {
-            List {
+            CardList {
                 Section {
                     Button {
                         showFileImporter = true
@@ -351,7 +376,8 @@ struct EditConnectionSheet: View {
         AdaptiveNavStack {
             Form {
                 Section("Name") {
-                    TextField("Name", text: $name)
+                    TextField("Name", text: $name, prompt: Text("Name"))
+                        .pvcsPlaceholderOnly()
                 }
                 Section {
                     DnsField(value: $dns)
@@ -421,7 +447,7 @@ struct EditProtocolConfigSheet: View {
                     .textInputAutocapitalization(.never)
                     .padding(8)
                 if let error {
-                    Text(error).font(.caption).foregroundStyle(PrivycsColor.error)
+                    Text(error).font(PrivycsFont.caption).foregroundStyle(PrivycsColor.error)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal)
                 }
             }

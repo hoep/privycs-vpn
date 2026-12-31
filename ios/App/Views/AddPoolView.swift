@@ -24,7 +24,8 @@ struct AddPoolView: View {
         AdaptiveNavStack {
             Form {
                 Section("Name") {
-                    TextField("Pool name", text: $name)
+                    TextField("Pool name", text: $name, prompt: Text("Pool name"))
+                        .pvcsPlaceholderOnly()
                 }
                 Section("Selection policy") {
                     Picker("Policy", selection: $policy) {
@@ -36,10 +37,10 @@ struct AddPoolView: View {
                 Section {
                     if configs.isEmpty {
                         Text("No configs found — cancel and tap “Create a VPN pool” again.")
-                            .foregroundColor(.secondary).font(.caption)
+                            .foregroundColor(.secondary).font(PrivycsFont.caption)
                     } else {
                         ForEach(configs, id: \.filename) { c in
-                            Label(c.filename, systemImage: "doc").font(.caption)
+                            Label(c.filename, systemImage: "doc").font(PrivycsFont.caption)
                         }
                     }
                 } header: {
@@ -49,7 +50,7 @@ struct AddPoolView: View {
                 }
                 if let msg = errorMessage {
                     Section {
-                        Text(msg).foregroundStyle(.red).font(.caption)
+                        Text(msg).foregroundStyle(.red).font(PrivycsFont.caption)
                     }
                 }
             }

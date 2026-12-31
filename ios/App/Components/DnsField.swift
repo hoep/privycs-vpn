@@ -21,7 +21,8 @@ struct DnsField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                TextField("e.g. 1.1.1.1, 9.9.9.9", text: $value)
+                TextField("e.g. 1.1.1.1, 9.9.9.9", text: $value, prompt: Text("e.g. 1.1.1.1, 9.9.9.9"))
+                    .pvcsPlaceholderOnly()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .font(PrivycsFont.mono(14))
@@ -44,7 +45,7 @@ struct DnsField: View {
 
             if let d = detected {
                 Text("Preset: \(d.label) · \(d.note)")
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(PrivycsFont.caption2).foregroundStyle(.secondary)
             }
 
             HStack(spacing: 10) {
@@ -54,7 +55,7 @@ struct DnsField: View {
                     if testing {
                         ProgressView().controlSize(.mini)
                     } else {
-                        Label("Test DNS", systemImage: "bolt.horizontal.circle").font(.caption)
+                        Label("Test DNS", systemImage: "bolt.horizontal.circle").font(PrivycsFont.caption)
                     }
                 }
                 .buttonStyle(.bordered)
@@ -62,7 +63,7 @@ struct DnsField: View {
 
                 if let r = testResult {
                     Text(r)
-                        .font(.caption2.monospaced())
+                        .font(PrivycsFont.caption2Mono)
                         .foregroundStyle(testOK ? PrivycsColor.connected : PrivycsColor.error)
                         .lineLimit(2)
                 }

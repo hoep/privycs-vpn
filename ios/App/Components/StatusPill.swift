@@ -28,7 +28,7 @@ struct StatusPill: View {
                 .fill(color)
                 .frame(width: 9, height: 9)
             Text(label)
-                .font(.system(size: 13, weight: .medium))
+                .font(PrivycsFont.ui(13, .medium))
                 .foregroundStyle(PrivycsColor.onSurface)
         }
         .padding(.horizontal, 13)

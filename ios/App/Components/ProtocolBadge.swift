@@ -36,16 +36,16 @@ struct ProtocolBadge: View {
             // Full brand name on the Connect screen (Android parity).
             if showName {
                 Text(proto.displayName)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(PrivycsFont.ui(13, .medium))
             }
             if count > 1 {
                 Text("×\(count)")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(PrivycsFont.ui(11, .bold))
                     .foregroundStyle(tint.opacity(0.85))
             }
             if let endpoint, !endpoint.isEmpty, !compact {
                 Text(endpoint)
-                    .font(.system(size: 11))
+                    .font(PrivycsFont.ui(11))
                     .foregroundStyle(tint.opacity(0.7))
                     .lineLimit(1)
             }

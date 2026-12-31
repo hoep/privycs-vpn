@@ -19,7 +19,7 @@ struct ManualPauseSheet: View {
 
     var body: some View {
         AdaptiveNavStack {
-            List {
+            CardList {
                 Section {
                     ForEach(presets, id: \.label) { preset in
                         Button {

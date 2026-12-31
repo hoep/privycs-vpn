@@ -9,7 +9,9 @@ struct RootView: View {
     @EnvironmentObject private var appState: AppState
     @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.horizontalSizeClass) private var hSize
-    @State private var tab: Tab = .connect
+    @State private var tab: Tab
+
+    init(tab: Tab = .connect) { _tab = State(initialValue: tab) }
 
     enum Tab: Hashable, CaseIterable {
         case connect, connections, add, settings, help
@@ -81,16 +83,8 @@ struct RootView: View {
     #if os(macOS)
     private var macTabView: some View {
         VStack(spacing: 0) {
-            // MAS look-alike (one source of truth): native macOS renders a
-            // default Form as gray boxed "settings" fields and Lists with mac
-            // chrome — unlike iOS's grouped insets. .formStyle(.grouped) +
-            // .listStyle(.inset) propagate via the environment to EVERY child
-            // Form/List (across all screens + their pushed destinations), so the
-            // whole app gets the iPhone-style grouped look from here. Tune in one
-            // place after device verification.
+            // The grouped look of forms comes from AdaptiveNavStack.
             screen(for: tab)
-                .formStyle(.grouped)
-                .listStyle(.inset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
             HStack(spacing: 0) {
@@ -102,7 +96,7 @@ struct RootView: View {
                             Image(systemName: t.systemImage)
                                 .font(.system(size: 18))
                             Text(t.titleKey)
-                                .font(.system(size: 10))
+                                .font(PrivycsFont.inter(11, tab == t ? .semibold : .regular))
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 7)
@@ -110,6 +104,7 @@ struct RootView: View {
                         .foregroundStyle(tab == t ? PrivycsColor.accent : PrivycsColor.onSurfaceVariant)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(tab == t ? .isSelected : [])
                 }
             }
             .background(PrivycsColor.surface)

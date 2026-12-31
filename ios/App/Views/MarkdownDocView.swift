@@ -71,12 +71,12 @@ struct MDBlock: Identifiable {
                 .padding(.top, 6)
         case .paragraph(let s):
             Text(MDBlock.inline(s))
-                .font(.system(size: 15))
+                .font(PrivycsFont.ui(15))
                 .fixedSize(horizontal: false, vertical: true)
         case .bullet(let s):
             HStack(alignment: .top, spacing: 8) {
                 Text("•")
-                Text(MDBlock.inline(s)).font(.system(size: 15))
+                Text(MDBlock.inline(s)).font(PrivycsFont.ui(15))
             }
             .fixedSize(horizontal: false, vertical: true)
         case .code(let s):
@@ -91,7 +91,7 @@ struct MDBlock: Identifiable {
                     HStack(alignment: .top, spacing: 8) {
                         ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
                             Text(MDBlock.inline(cell))
-                                .font(.system(size: 13))
+                                .font(PrivycsFont.ui(13))
                                 .fontWeight(idx == 0 ? .semibold : .regular)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }

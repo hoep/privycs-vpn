@@ -33,6 +33,110 @@ extension ToolbarItemPlacement {
     }
 }
 
+// MARK: - Form fields
+
+extension View {
+    /// For a text field whose title is only its placeholder. A macOS form
+    /// prints the title as a label in front of the field, which squeezed the
+    /// narrow MTU fields into three lines. Pass the text as `prompt:` as well,
+    /// so it still shows inside the empty field.
+    @ViewBuilder func pvcsPlaceholderOnly() -> some View {
+        #if os(macOS)
+        self.labelsHidden()
+        #else
+        self
+        #endif
+    }
+}
+
+/// Texts written for iOS that apply to the Mac as well name the right system.
+func pvcsSystemName(_ s: String) -> String {
+    #if os(macOS)
+    return s.replacingOccurrences(of: "iOS", with: "macOS")
+    #else
+    return s
+    #endif
+}
+
+// MARK: - Cards, rows and sheets
+
+/// Static content in sections. On iOS a `List`; on macOS a grouped `Form`,
+/// because a Mac `List` has none of the rounded cards the settings show.
+struct CardList<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        #if os(macOS)
+        Form { content() }
+        #else
+        List { content() }
+        #endif
+    }
+}
+
+#if os(macOS)
+/// A button that is a whole row of a card, as on iOS, instead of a small grey
+/// push button at the edge.
+struct RowButtonStyle: ButtonStyle {
+    private struct Row: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var enabled
+        @State private var hovering = false
+        var body: some View {
+            configuration.label
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .foregroundStyle(!enabled ? AnyShapeStyle(.tertiary)
+                    : AnyShapeStyle(configuration.role == .destructive ? PrivycsColor.error : PrivycsColor.accent))
+                .opacity(configuration.isPressed ? 0.5 : (hovering && enabled ? 0.8 : 1))
+                .onHover { hovering = $0 }
+        }
+    }
+    func makeBody(configuration: Configuration) -> some View { Row(configuration: configuration) }
+}
+#endif
+
+#if os(macOS)
+/// Up and down buttons for a sorted list; a grouped form has no drag to reorder.
+/// Takes the same arguments as `onMove`.
+struct MoveButtons: View {
+    let index: Int
+    let count: Int
+    let move: (IndexSet, Int) -> Void
+    var body: some View {
+        HStack(spacing: 6) {
+            Button { move(IndexSet(integer: index), index - 1) } label: { Image(systemName: "chevron.up") }
+                .disabled(index <= 0)
+                .accessibilityLabel(Text("Move up"))
+            Button { move(IndexSet(integer: index), index + 2) } label: { Image(systemName: "chevron.down") }
+                .disabled(index >= count - 1)
+                .accessibilityLabel(Text("Move down"))
+        }
+        .buttonStyle(.borderless)
+    }
+}
+#endif
+
+extension View {
+    @ViewBuilder func pvcsRowButton() -> some View {
+        #if os(macOS)
+        self.buttonStyle(RowButtonStyle())
+        #else
+        self
+        #endif
+    }
+
+    /// Delete by context menu on macOS, where a grouped form has no swipe.
+    @ViewBuilder func pvcsDeleteMenu(_ delete: @escaping () -> Void) -> some View {
+        #if os(macOS)
+        self.contextMenu {
+            Button(role: .destructive, action: delete) { Label("Delete", systemImage: "trash") }
+        }
+        #else
+        self
+        #endif
+    }
+}
+
 #if os(macOS)
 // MARK: - macOS shims for iOS-only SwiftUI modifiers
 //

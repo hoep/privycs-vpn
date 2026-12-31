@@ -19,17 +19,17 @@ struct TransferStatsCard: View {
                 Image(systemName: icon)
                 Text(title)
             }
-            .font(.system(size: 12, weight: .medium))
+            .font(PrivycsFont.ui(12, .medium))
             .foregroundStyle(PrivycsColor.onSurfaceVariant)
 
             Text(formatBytes(totalBytes))
-                .font(.system(size: 20, weight: .bold))
+                .font(PrivycsFont.ui(20, .bold))
                 .foregroundStyle(PrivycsColor.onSurface)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
 
             Text(formatSpeed(speedBytesPerSec))
-                .font(.system(size: 11))
+                .font(PrivycsFont.ui(11))
                 .foregroundStyle(tint)
 
             SpeedSparkline(samples: history, tint: tint)

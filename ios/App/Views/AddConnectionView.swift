@@ -22,7 +22,7 @@ struct AddConnectionView: View {
 
     var body: some View {
         AdaptiveNavStack {
-            List {
+            CardList {
                 Section {
                     Button {
                         importingForPool = false   // guard against a stale pool flag from a cancelled pick
@@ -30,16 +30,19 @@ struct AddConnectionView: View {
                     } label: {
                         Label("Import from file", systemImage: "doc.badge.plus")
                     }
+                    .pvcsRowButton()
                     Button {
                         showQRScanner = true
                     } label: {
                         Label("Scan QR code", systemImage: "qrcode.viewfinder")
                     }
+                    .pvcsRowButton()
                     Button {
                         showGatewaySheet = true
                     } label: {
                         Label("Pull from Privycs Gateway", systemImage: "cloud.bolt")
                     }
+                    .pvcsRowButton()
                     .disabled(appState.gatewayClient == nil)
                 } header: {
                     Text("Single connection")
@@ -61,6 +64,7 @@ struct AddConnectionView: View {
                     } label: {
                         Label("Create a VPN pool", systemImage: "circle.grid.3x3.fill")
                     }
+                    .pvcsRowButton()
                 } header: {
                     Text("VPN pool")
                 } footer: {
@@ -70,7 +74,7 @@ struct AddConnectionView: View {
                     Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(PrivycsColor.connected) }
                 }
                 if let err = importErrorMessage {
-                    Section { Text(err).foregroundStyle(.red).font(.caption) }
+                    Section { Text(err).foregroundStyle(.red).font(PrivycsFont.caption) }
                 }
             }
             .navigationTitle("Add Config")
@@ -210,11 +214,11 @@ struct GatewayConfigSheet: View {
 
     var body: some View {
         AdaptiveNavStack {
-            List {
+            CardList {
                 if loading {
                     HStack { Spacer(); ProgressView(); Spacer() }
                 } else if let error {
-                    Text(error).foregroundStyle(.red).font(.callout)
+                    Text(error).foregroundStyle(.red).font(PrivycsFont.callout)
                 } else if entries.isEmpty {
                     Text("No remote configs found.").foregroundStyle(.secondary)
                 } else if shownEntries.isEmpty {
@@ -227,13 +231,13 @@ struct GatewayConfigSheet: View {
                             HStack(spacing: 10) {
                                 ProtocolBadge(proto: entry.protocol)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(entry.name).font(.system(size: 14, weight: .medium))
+                                    Text(entry.name).font(PrivycsFont.ui(14, .medium))
                                         .foregroundStyle(PrivycsColor.onSurface)
                                     // Interface + assigned VPN IP (Android parity).
                                     let detail = [entry.interfaceName, entry.vpnIP]
                                         .filter { !$0.isEmpty }.joined(separator: " · ")
                                     if !detail.isEmpty {
-                                        Text(detail).font(.system(size: 11))
+                                        Text(detail).font(PrivycsFont.ui(11))
                                             .foregroundStyle(.secondary)
                                     }
                                 }

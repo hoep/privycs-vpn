@@ -27,7 +27,7 @@ struct TunnelHealthPill: View {
         HStack(spacing: 6) {
             Circle().fill(color).frame(width: 7, height: 7)
             Text(label)
-                .font(.system(size: 11, weight: .medium))
+                .font(PrivycsFont.ui(11, .medium))
                 .foregroundStyle(color)
         }
         .padding(.horizontal, 10)

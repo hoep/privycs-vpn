@@ -19,16 +19,17 @@ struct LicenseKeyImportSheet: View {
                     // Multi-line growing TextField (axis:/lineLimit-range) is
                     // iOS 16+; fall back to a TextEditor on iOS 15.
                     if #available(iOS 16, *) {
-                        TextField("Paste your license key", text: $keyText, axis: .vertical)
+                        TextField("Paste your license key", text: $keyText, prompt: Text("Paste your license key"), axis: .vertical)
+                            .pvcsPlaceholderOnly()
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .lineLimit(4...12)
-                            .font(.caption.monospaced())
+                            .font(PrivycsFont.captionMono)
                     } else {
                         TextEditor(text: $keyText)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                            .font(.caption.monospaced())
+                            .font(PrivycsFont.captionMono)
                             .frame(minHeight: 96)
                     }
                 } footer: {
@@ -39,7 +40,7 @@ struct LicenseKeyImportSheet: View {
                     Section {
                         Text(result)
                             .foregroundStyle(isError ? .red : .green)
-                            .font(.callout)
+                            .font(PrivycsFont.callout)
                     }
                 }
             }

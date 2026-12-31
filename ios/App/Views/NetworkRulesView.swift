@@ -2,6 +2,8 @@ import SwiftUI
 import PrivycsCore
 #if canImport(UIKit)
 import UIKit
+#else
+import AppKit
 #endif
 
 /// On-Demand & Network Rules screen. Mirror der Android v1.0.5.73+
@@ -22,17 +24,17 @@ struct NetworkRulesView: View {
     }
 
     var body: some View {
-        List {
+        CardList {
             if hasWiFiNameRules && !locationAuthorized {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Location needed for Wi-Fi rules", systemImage: "exclamationmark.triangle.fill")
-                            .font(.subheadline.weight(.semibold))
+                            .font(PrivycsFont.ui(15, .semibold))
                             .foregroundStyle(PrivycsColor.error)
-                        Text("Your rules match on a Wi-Fi network name (SSID/BSSID). iOS only reveals the Wi-Fi name when Location is allowed — without it these rules can never match and the VPN won't follow them. Grant Location to enable Wi-Fi-name rules.")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Text(pvcsSystemName(loc("Your rules match on a Wi-Fi network name (SSID/BSSID). iOS only reveals the Wi-Fi name when Location is allowed — without it these rules can never match and the VPN won't follow them. Grant Location to enable Wi-Fi-name rules.")))
+                            .font(PrivycsFont.caption).foregroundStyle(.secondary)
                         Button("Open Settings") { openLocationSettings() }
-                            .font(.callout.weight(.semibold))
+                            .font(PrivycsFont.callout.weight(.semibold))
                     }
                     .padding(.vertical, 2)
                 }
@@ -57,10 +59,15 @@ struct NetworkRulesView: View {
                 if appState.rules.isEmpty {
                     Text("No rules yet. Tap + to add.")
                         .foregroundStyle(.secondary)
-                        .font(.callout)
+                        .font(PrivycsFont.callout)
                 } else {
                     ForEach(appState.rules) { rule in
                         ruleRow(rule)
+                            .pvcsDeleteMenu {
+                                if let i = appState.rules.firstIndex(where: { $0.id == rule.id }) {
+                                    deleteRules(IndexSet(integer: i))
+                                }
+                            }
                     }
                     .onMove(perform: moveRules)
                     .onDelete(perform: deleteRules)
@@ -101,14 +108,18 @@ struct NetworkRulesView: View {
         if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
         }
+        #else
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
+            NSWorkspace.shared.open(url)
+        }
         #endif
     }
 
     private func ruleRow(_ rule: NetworkRule) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(ruleName(rule)).font(.body)
-                Text(actionLabel(rule)).font(.caption2).foregroundStyle(.secondary)
+                Text(ruleName(rule)).font(PrivycsFont.body)
+                Text(actionLabel(rule)).font(PrivycsFont.caption2).foregroundStyle(.secondary)
             }
             Spacer()
             Toggle("", isOn: Binding(
@@ -116,6 +127,15 @@ struct NetworkRulesView: View {
                 set: { newVal in toggleRule(rule, enabled: newVal) }
             ))
             .labelsHidden()
+            #if os(macOS)
+            let index = appState.rules.firstIndex { $0.id == rule.id } ?? 0
+            MoveButtons(index: index, count: appState.rules.count, move: moveRules)
+            Button(role: .destructive) { deleteRules(IndexSet(integer: index)) } label: {
+                Image(systemName: "trash").foregroundStyle(PrivycsColor.error)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(Text("Delete"))
+            #endif
         }
     }
 
@@ -139,13 +159,13 @@ struct NetworkRulesView: View {
         )
         return VStack(alignment: .leading, spacing: 8) {
             Label(networkLabel(appState.networkState), systemImage: networkIcon(appState.networkState))
-                .font(.callout)
+                .font(PrivycsFont.callout)
             Label(masterEnabled ? "Auto-tunnel: On" : "Auto-tunnel: Off", systemImage: "switch.2")
-                .font(.callout)
+                .font(PrivycsFont.callout)
                 .foregroundStyle(masterEnabled ? .primary : .secondary)
             Divider()
             Label(decisionLabel(result, master: masterEnabled), systemImage: "arrow.forward.circle")
-                .font(.callout.weight(.medium))
+                .font(PrivycsFont.callout.weight(.medium))
                 .foregroundStyle(.tint)
         }
         .padding(.vertical, 4)
@@ -223,7 +243,7 @@ struct NetworkRulesView: View {
         return loc("Rule matches — engine acts: \(action)")
     }
 
-    private func moveRules(from source: IndexSet, to dest: Int) {
+    private func moveRules(_ source: IndexSet, _ dest: Int) {
         var rules = appState.rules
         rules.move(fromOffsets: source, toOffset: dest)
         appState.rules = rules

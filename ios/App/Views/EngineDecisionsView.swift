@@ -16,7 +16,7 @@ struct EngineDecisionsView: View {
         Form {
             Section {
                 Text("Let the engine choose and recover the best protocol for the current network.")
-                    .font(.subheadline)
+                    .font(PrivycsFont.subheadline)
                     .foregroundStyle(.secondary)
             }
 
@@ -32,10 +32,10 @@ struct EngineDecisionsView: View {
                                 .foregroundStyle(.secondary)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(decisionText(d))
-                                    .font(.callout)
+                                    .font(PrivycsFont.callout)
                                 if let reason = reasonText(d) {
                                     Text(reason)
-                                        .font(.caption)
+                                        .font(PrivycsFont.caption)
                                         .foregroundStyle(.secondary)
                                 }
                             }

@@ -13,7 +13,15 @@ struct AdaptiveNavStack<Content: View>: View {
         // macOS (14.0 floor) always has NavigationStack; the `.stack`
         // NavigationView style below is unavailable on macOS, so take the
         // modern path unconditionally.
+        // The look of every Mac screen and sheet is set here once. The size is
+        // for sheets: a form reports no size of its own and would collapse.
         NavigationStack { content() }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(PrivycsColor.background)
+            .tint(PrivycsColor.accent)
+            .font(PrivycsFont.base)
+            .frame(minWidth: 380, idealWidth: 440, minHeight: 360, idealHeight: 520)
         #else
         if #available(iOS 16, tvOS 16, *) {
             NavigationStack { content() }

@@ -12,6 +12,7 @@ import PrivycsCore
 struct QRScannerView: View {
     let onScan: (String) -> Void
     @State private var pasted = ""
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 16) {
@@ -19,10 +20,10 @@ struct QRScannerView: View {
                 .font(.system(size: 48))
                 .foregroundStyle(PrivycsColor.accent)
             Text(loc("Paste the QR code link or contents"))
-                .font(.headline)
+                .font(PrivycsFont.inter(15, .semibold))
                 .multilineTextAlignment(.center)
             Text(loc("On Mac, copy the enrollment link or config from your phone and paste it here."))
-                .font(.caption)
+                .font(PrivycsFont.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             TextEditor(text: $pasted)
@@ -30,15 +31,21 @@ struct QRScannerView: View {
                 .frame(minHeight: 90)
                 .overlay(RoundedRectangle(cornerRadius: 8)
                     .stroke(PrivycsColor.outline, lineWidth: 1))
-            Button(loc("Use")) {
-                let v = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !v.isEmpty { onScan(v) }
+            HStack {
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Spacer()
+                Button(loc("Use")) {
+                    let v = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !v.isEmpty { onScan(v) }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(minWidth: 380, maxWidth: .infinity, minHeight: 340, maxHeight: .infinity)
+        .tint(PrivycsColor.accent)
         .background(PrivycsColor.background)
     }
 }

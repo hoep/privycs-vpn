@@ -141,7 +141,7 @@ struct MtuField: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(label(key))
-                    .font(.system(size: 14, weight: .medium))
+                    .font(PrivycsFont.inter(14, .medium))
                     .foregroundStyle(supported ? PrivycsColor.onSurface
                                                : PrivycsColor.onSurfaceVariant)
                 // The reason sits in the row that raises the question,
@@ -149,7 +149,7 @@ struct MtuField: View {
                 // protocol again to be understood.
                 if !supported {
                     Text(loc("not available on this platform — IPSec runs through the system VPN stack, which exposes no MTU setting"))
-                        .font(.caption2)
+                        .font(PrivycsFont.caption2)
                         .foregroundStyle(PrivycsColor.onSurfaceVariant)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -180,14 +180,17 @@ struct MtuField: View {
                     drafts[key] = String(typed.filter(\.isNumber).prefix(5))
                     commit()
                 }
-            ))
+            ), prompt: Text(loc("inherit")))
+            .pvcsPlaceholderOnly()
+            .textFieldStyle(.plain)
+            .lineLimit(1)
             .font(PrivycsFont.mono(14))
             .multilineTextAlignment(.trailing)
             .autocorrectionDisabled()
             // On macOS this resolves to the no-op shim in
             // PlatformCompat, exactly as in GatewaySettingsView.
             .keyboardType(.numberPad)
-            .frame(width: 58)
+            .frame(width: 68)
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
             .background(
@@ -224,13 +227,13 @@ struct MtuField: View {
         if anyOutOfRange {
             Text(String(format: loc("Value must be between %d and %d. Out-of-range entries are ignored."),
                         MtuOverride.min, MtuOverride.max))
-                .font(.caption2)
+                .font(PrivycsFont.caption2)
                 .foregroundStyle(PrivycsColor.error)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
             Text(String(format: loc("%d–%d · empty inherits the server's value"),
                         MtuOverride.min, MtuOverride.max))
-                .font(.caption2)
+                .font(PrivycsFont.caption2)
                 .foregroundStyle(PrivycsColor.onSurfaceVariant)
         }
     }
@@ -245,10 +248,10 @@ struct MtuField: View {
                     if probing {
                         HStack(spacing: 6) {
                             ProgressView().controlSize(.mini)
-                            Text(loc("Measuring…")).font(.caption)
+                            Text(loc("Measuring…")).font(PrivycsFont.caption)
                         }
                     } else {
-                        Label(loc("Detect MTU"), systemImage: "ruler").font(.caption)
+                        Label(loc("Detect MTU"), systemImage: "ruler").font(PrivycsFont.caption)
                     }
                 }
                 .buttonStyle(.bordered)
@@ -257,7 +260,7 @@ struct MtuField: View {
 
                 if !connected {
                     Text(loc("Connect first — the measurement runs through the live tunnel."))
-                        .font(.caption2)
+                        .font(PrivycsFont.caption2)
                         .foregroundStyle(PrivycsColor.onSurfaceVariant)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -280,18 +283,18 @@ struct MtuField: View {
                 if r.success {
                     Text(String(format: loc("Largest packet that passes: %d bytes (measured through %@)."),
                                 r.mtu, label(r.protocolKey)))
-                        .font(.caption2)
+                        .font(PrivycsFont.caption2)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text(MtuField.reasonText(r.reason))
-                        .font(.caption2)
+                        .font(PrivycsFont.caption2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
             if r.success, r.limitedByInterface {
                 Text(loc("This is the current tunnel MTU, so the path may well carry more. Raise the value and measure again to find the ceiling."))
-                    .font(.caption2)
+                    .font(PrivycsFont.caption2)
                     .foregroundStyle(PrivycsColor.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -301,7 +304,7 @@ struct MtuField: View {
                     drafts[r.protocolKey] = String(r.mtu)
                     commit()
                 }
-                .font(.caption)
+                .font(PrivycsFont.caption)
                 .buttonStyle(.bordered)
                 .tint(PrivycsColor.accent)
             }
