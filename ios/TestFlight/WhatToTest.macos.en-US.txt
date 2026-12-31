@@ -1,3 +1,11 @@
+v1.1.6.3 — FIX: WireGuard, AmneziaWG and OpenVPN never connected on the Mac.
+
+WHAT TO TEST
+1) Connect with WireGuard, AmneziaWG and OpenVPN. macOS asks once to allow the
+   VPN configuration. Open a website, check the traffic counter, disconnect.
+2) If it does not connect: Settings > Logs, and send us the last lines.
+3) Switch between protocols, and let the Mac sleep and wake up while connected.
+
 v1.1.6.2 — Desktop backups can be restored, and the interface is reworked.
 
 WHAT TO TEST
