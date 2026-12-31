@@ -10,8 +10,13 @@ import Foundation
 /// + unit-testing on Linux; the caller wraps the returned dict in an
 /// `NETunnelProviderProtocol` on Apple platforms.
 public enum TunnelProviderConfig {
-    /// The packet-tunnel extension's bundle identifier (iOS + the tvOS port).
-    public static let bundleIdentifier = "com.privycs.vpn.tunnel"
+    /// The packet-tunnel extension inside the running app. The Mac App Store app
+    /// has its own bundle id (com.privycs.macvpn), so this must not be a fixed
+    /// string: with the wrong one the system finds no extension and no tunnel
+    /// ever starts. Only valid in the app itself, not in a widget.
+    public static var bundleIdentifier: String {
+        (Bundle.main.bundleIdentifier ?? "com.privycs.vpn") + ".tunnel"
+    }
 
     /// Build the provider-configuration dictionary. `killSwitch` is bridged as
     /// an NSNumber-compatible Bool; all others are Strings.

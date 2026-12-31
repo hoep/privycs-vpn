@@ -230,6 +230,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             LIBRARY_SEARCH_PATHS='$(inherited) /tmp/wg-out-macos'
 
+      # The app starts "<own bundle id>.tunnel". If the embedded extension is
+      # called anything else, everything compiles but no VPN ever connects.
+      - name: Check the tunnel extension's identifier
+        run: |
+          APP=$(find /tmp/dd-mac/Build/Products -maxdepth 2 -name '*.app' | head -1)
+          WANT="$(defaults read "$APP/Contents/Info" CFBundleIdentifier).tunnel"
+          GOT=$(for e in "$APP"/Contents/PlugIns/*.appex; do defaults read "$e/Contents/Info" CFBundleIdentifier; done)
+          echo "app starts: $WANT"; echo "embedded:   $GOT"
+          echo "$GOT" | grep -qxF "$WANT"
+
       # The app renders its own screens with made-up data (macOS/ScreenshotRun.swift).
       # A failure here says nothing about the code compiling, so it only warns.
       - name: Take screenshots of the Mac app

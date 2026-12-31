@@ -568,7 +568,7 @@ final class VPNTunnelManager: ObservableObject {
         let mgrs = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
         let mgr = mgrs.first { $0.localizedDescription == mgrName } ?? NETunnelProviderManager()
         let proto = NETunnelProviderProtocol()
-        proto.providerBundleIdentifier = "com.privycs.vpn.tunnel"
+        proto.providerBundleIdentifier = TunnelProviderConfig.bundleIdentifier
         proto.serverAddress = config.serverAddress
         proto.providerConfiguration = TunnelProviderConfig.make(
             protocolRaw: config.protocol.rawValue,
@@ -636,7 +636,7 @@ final class VPNTunnelManager: ObservableObject {
         let mgrs = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
         let mgr = mgrs.first { $0.localizedDescription == mgrName } ?? NETunnelProviderManager()
         let proto = NETunnelProviderProtocol()
-        proto.providerBundleIdentifier = "com.privycs.vpn.tunnel"
+        proto.providerBundleIdentifier = TunnelProviderConfig.bundleIdentifier
         proto.serverAddress = config.serverAddress
         proto.providerConfiguration = TunnelProviderConfig.make(
             protocolRaw: config.protocol.rawValue,
@@ -828,7 +828,7 @@ final class VPNTunnelManager: ObservableObject {
                     connectionName: connection.name, protocolRaw: cfg.protocol.rawValue)
                 let m = mgrs.first { $0.localizedDescription == name } ?? NETunnelProviderManager()
                 let p = NETunnelProviderProtocol()
-                p.providerBundleIdentifier = "com.privycs.vpn.tunnel"
+                p.providerBundleIdentifier = TunnelProviderConfig.bundleIdentifier
                 p.serverAddress = cfg.serverAddress
                 p.providerConfiguration = TunnelProviderConfig.make(
                     protocolRaw: cfg.protocol.rawValue, configContent: cfg.configContent,
