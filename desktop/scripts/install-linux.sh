@@ -106,6 +106,15 @@ else die "unsupported distro: need apt, dnf, pacman or zypper. Install deps manu
 fi
 log "Detected package manager: $PM"
 
+# ---- detect architecture --------------------------------------------------
+# dpkg knows best: a Raspberry Pi can run a 32-bit system on a 64-bit kernel.
+if [ "$PM" = apt ]; then ARCH="$(dpkg --print-architecture)"; else ARCH="$(uname -m)"; fi
+case "$ARCH" in
+  amd64|x86_64)  ARCH=amd64 ;;
+  arm64|aarch64) ARCH=arm64 ;;
+  *) [ "$DO_APP" = 0 ] || die "Privycs VPN is available for 64-bit x86 and ARM systems, not for $ARCH" ;;
+esac
+
 # ---- install VPN + runtime dependencies -----------------------------------
 install_deps() {
   log "Installing VPN protocol tools + GUI runtime libraries…"
@@ -113,15 +122,12 @@ install_deps() {
     apt)
       export DEBIAN_FRONTEND=noninteractive
       apt-get update -y
-      # webkit 4.1 (newer) with a 4.0 fallback for older releases (20.04).
-      local webkit="libwebkit2gtk-4.1-0"
-      apt-cache show "$webkit" >/dev/null 2>&1 || webkit="libwebkit2gtk-4.0-37"
       # resolvconf provides the `resolvconf` command wg-quick needs to apply the
       # DNS= lines from Privycs WireGuard configs — without it the whole WG DNS
       # stack silently fails to set the tunnel resolver.
       apt-get install -y \
         wireguard-tools openvpn strongswan strongswan-swanctl libcharon-extra-plugins resolvconf \
-        libgtk-3-0 "$webkit" libayatana-appindicator3-1 || \
+        libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 || \
         warn "some packages failed to install — check the output above"
       ;;
     dnf)
@@ -276,6 +282,11 @@ install_amneziawg() {
 # URL of a release file: on the mirror if one is set, else the GitHub release.
 file_url() { echo "${DOWNLOAD_BASE:-$GITHUB_RELEASES/download/v$VERSION}/$1"; }
 
+download_failed() {
+  [ "$ARCH" = arm64 ] && warn "ARM packages exist from version 1.1.5.136 on; this is $VERSION."
+  die "download failed from ${DOWNLOAD_BASE:-$GITHUB_RELEASES}"
+}
+
 resolve_version() {
   [ -n "$VERSION" ] && return 0
   log "Resolving latest version…"
@@ -315,7 +326,7 @@ resolve_version() {
       *)   warn "Unexpected HTTP $code from $DOWNLOAD_BASE/latest_version_linux.txt" ;;
     esac
     warn "Alternatives:"
-    warn "  • install a locally-downloaded package:  --deb ./privycs-vpn-linux-amd64-<ver>.deb"
+    warn "  • install a locally-downloaded package:  --deb ./privycs-vpn-linux-<arch>-<ver>.deb"
     warn "  • point at another host:                 PRIVYCS_DOWNLOAD_BASE=https://host"
     die "could not determine the latest version"
   fi
@@ -331,9 +342,9 @@ install_app_apt() {
   else
     resolve_version
     deb="$(mktemp --suffix=.deb)"
-    log "Downloading privycs-vpn-linux-amd64-$VERSION.deb…"
-    curl -fSL $CURL_AUTH -o "$deb" "$(file_url "privycs-vpn-linux-amd64-$VERSION.deb")" \
-      || die "download failed from ${DOWNLOAD_BASE:-$GITHUB_RELEASES}"
+    log "Downloading privycs-vpn-linux-$ARCH-$VERSION.deb…"
+    curl -fSL $CURL_AUTH -o "$deb" "$(file_url "privycs-vpn-linux-$ARCH-$VERSION.deb")" \
+      || download_failed
   fi
   log "Installing the .deb (pulls any remaining recommends)…"
   apt-get install -y "$deb"
@@ -348,9 +359,9 @@ install_app_rpm() {
   else
     resolve_version
     rpm="$(mktemp --suffix=.rpm)"
-    log "Downloading privycs-vpn-linux-amd64-$VERSION.rpm…"
-    curl -fSL $CURL_AUTH -o "$rpm" "$(file_url "privycs-vpn-linux-amd64-$VERSION.rpm")" \
-      || die "download failed from ${DOWNLOAD_BASE:-$GITHUB_RELEASES}"
+    log "Downloading privycs-vpn-linux-$ARCH-$VERSION.rpm…"
+    curl -fSL $CURL_AUTH -o "$rpm" "$(file_url "privycs-vpn-linux-$ARCH-$VERSION.rpm")" \
+      || download_failed
   fi
   log "Installing the .rpm (resolves deps + recommends)…"
   if [ "$PM" = dnf ]; then
@@ -367,9 +378,9 @@ install_app_rpm() {
 
 install_app_binary() {
   resolve_version
-  log "Downloading standalone binary privycs-vpn-linux-amd64-$VERSION…"
-  curl -fSL $CURL_AUTH -o /usr/local/bin/privycs-vpn "$(file_url "privycs-vpn-linux-amd64-$VERSION")" \
-    || die "download failed from ${DOWNLOAD_BASE:-$GITHUB_RELEASES}"
+  log "Downloading standalone binary privycs-vpn-linux-$ARCH-$VERSION…"
+  curl -fSL $CURL_AUTH -o /usr/local/bin/privycs-vpn "$(file_url "privycs-vpn-linux-$ARCH-$VERSION")" \
+    || download_failed
   chmod 0755 /usr/local/bin/privycs-vpn
   # Desktop launcher entry (the .deb ships this; for rpm/arch/suse we write it).
   cat > /usr/share/applications/privycs-vpn.desktop <<'DESK'

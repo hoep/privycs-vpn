@@ -55,6 +55,11 @@ The standalone **privycs-vpn-windows-amd64-\<version>.exe** is also available if
 
 ### Linux
 
+The packages come for two processor types: `amd64` (Intel/AMD) and `arm64`
+(64-bit ARM, such as a Raspberry Pi with a 64-bit system). Below, `<arch>`
+stands for one of them. They need Ubuntu 22.04, Debian 12 or newer, or a
+comparable distribution.
+
 **Recommended — one-line installer (the closest thing to a Windows `setup.exe`):**
 
 ```bash
@@ -62,7 +67,7 @@ curl -fsSL https://raw.githubusercontent.com/hoep/privycs-vpn/main/desktop/scrip
 ```
 
 This detects your distribution (Debian/Ubuntu, Fedora/RHEL, Arch, openSUSE),
-installs the app **and** the VPN protocol tools it needs — **WireGuard,
+picks the right package for your processor, installs the app **and** the VPN protocol tools it needs — **WireGuard,
 OpenVPN and strongSwan/IPSec** — then adds a desktop launcher entry.
 
 **AmneziaWG** is opt-in (it has no package in the default repos). Pick one:
@@ -85,7 +90,7 @@ the userspace backend, so once the module is installed it is used automatically.
 
 ```bash
 # apt pulls in the VPN tools (declared as Recommends) automatically:
-sudo apt install ./privycs-vpn-linux-amd64-<version>.deb
+sudo apt install ./privycs-vpn-linux-<arch>-<version>.deb
 ```
 
 The package installs to `/usr/local/bin/privycs-vpn` with a desktop entry and
@@ -97,10 +102,10 @@ recommended VPN tools — use `apt install ./…deb`, or install them by hand.)
 
 ```bash
 # dnf resolves the GUI libraries and pulls the recommended VPN tools:
-sudo dnf install ./privycs-vpn-linux-amd64-<version>.rpm
+sudo dnf install ./privycs-vpn-linux-<arch>-<version>.rpm
 
 # openSUSE:
-sudo zypper install --allow-unsigned-rpm ./privycs-vpn-linux-amd64-<version>.rpm
+sudo zypper install --allow-unsigned-rpm ./privycs-vpn-linux-<arch>-<version>.rpm
 ```
 
 The `.rpm` installs to the same `/usr/local/bin/privycs-vpn` and requires the
@@ -112,8 +117,8 @@ without a signature check.
 **Binary (any distribution):**
 
 ```bash
-chmod +x privycs-vpn-linux-amd64-<version>
-sudo mv privycs-vpn-linux-amd64-<version> /usr/local/bin/privycs-vpn
+chmod +x privycs-vpn-linux-<arch>-<version>
+sudo mv privycs-vpn-linux-<arch>-<version> /usr/local/bin/privycs-vpn
 # then install the VPN tools your protocols need, e.g. on Debian/Ubuntu:
 sudo apt install wireguard-tools openvpn strongswan strongswan-swanctl
 ```
@@ -131,8 +136,6 @@ sudo apt install wireguard-tools openvpn strongswan strongswan-swanctl
 ```bash
 sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1
 ```
-
-On older distributions (Ubuntu 20.04 or earlier), use `libwebkit2gtk-4.0-37` instead of `libwebkit2gtk-4.1-0`.
 
 ### AmneziaWG protocol on Linux (extra userland required)
 
@@ -642,6 +645,8 @@ All files are stored with restricted permissions (owner read/write only).
 
 The Desktop Client shares its version-space with the Android Client. Tags are unified (`v0.9.10.X` covers both clients).
 
+- **v1.1.5.136** *(all desktop OSes)* — **OpenVPN profiles that need a user name and password now work.** Until now such a profile stayed on "Connecting" forever. The app now asks for the login before it connects. Saving it is optional, and you can change it later. If the server rejects it, the app says so and asks again; automatic connections never repeat a rejected login, so your account does not get locked. For a pool you enter it once for all servers. One-time codes (OTP/2FA) are not supported.
+  **Linux: new packages for 64-bit ARM, and the app starts again on a fresh system.** Every release now carries an `arm64` `.deb`, `.rpm` and binary next to `amd64`, and the one-line installer picks the right one. The `amd64` packages needed an old WebKit library (4.0) that the installation did not bring along, so on a freshly installed system the app did not start. Both now use WebKit 4.1, and every build is installed and started on Ubuntu, Debian and Fedora before it is released.
 - **v1.1.5.135** *(all desktop OSes)* — **Certificate warnings no longer stay after the problem is solved.** When you replaced, re-imported or deleted a profile, the warning about its expired certificate could remain for up to an hour although the connection worked again. It now goes away right after the change. If a connection holds several profiles of the same protocol, the warning also names the one it is about.
 - **v1.1.5.134** *(all desktop OSes)* — **The app now fetches renewed certificates by itself.** OpenVPN and IPSec profiles contain a certificate with an end date; once it has passed, the server silently refuses the connection. The gateway renews certificates 30 days ahead, but until now you had to import the new profile yourself. For profiles pulled from your Privycs gateway the app now does this on its own (a Pro feature; gateway version 0.9.6.144 or newer). Only the certificate and its key are replaced, all your settings stay, and a running connection is not interrupted: the new certificate is used from the next connect. If the gateway cannot be reached or refuses, the old profile stays and the app tells you why. **For everyone:** the app warns 7 days before a certificate ends, and an expired one is now reported with its date instead of a timeout.
 - **v1.1.5.128** *(Linux and Windows; macOS rebuilt)* — **Post-quantum protection for IPSec now works on Linux too — and Windows finally says why it cannot.** v1.1.5.127 brought this to macOS; this completes the picture for the other two systems. When your gateway marks an IPSec interface as quantum-safe, it issues a pre-shared key (RFC 8784) that is mixed into the key exchange, so traffic recorded today cannot be unlocked later by a quantum computer. The server *requires* that key and turns any client without it away. **On Linux the key is now used.** Linux runs IPSec through strongSwan, which has supported this for years — the app simply never wrote the key into its configuration, so a quantum-safe interface could not connect. It is now announced in the connection and supplied as a separate, owner-only readable file; the connection also refuses to fall back to a non-protected handshake, so a mistake fails visibly rather than quietly connecting you without the protection you asked for. A changed key is picked up on the next connect, and deleting the connection removes the key. **One thing to know on Linux:** installing the update replaces the app but leaves the already-running background service in place, and that service is what writes the key. If you connect to a quantum-safe interface before restarting it, the app now tells you so and gives you the command (`sudo systemctl restart privycs-vpn-helper`) instead of failing with something that looks like a certificate error. **On Windows it cannot work, and you now get told that instead of a login error.** Windows' built-in IKEv2 client has no way to use such a key at all — this is a limitation of the operating system's VPN stack, not a setting we can turn on. Previously the app set the connection up anyway and the attempt failed with a generic authentication error that pointed at your certificate. It now stops before setting anything up and names the real reason, suggesting a Mac, iPhone, iPad, Android device or Linux machine for that interface. **A note on older release notes:** v0.9.14.46–47 claimed this plumbing existed on Linux and Windows. It did not; Linux has it as of this build and Windows cannot have it. **Ordinary IPSec connections are untouched on all three systems**, and nothing changes for WireGuard, AmneziaWG or OpenVPN.

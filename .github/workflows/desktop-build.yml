@@ -8,10 +8,13 @@ on:
     branches: [main]
     paths:
       - 'desktop/**'
+      - '.github/workflows/desktop-build.yml'
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
       - 'desktop/**'
+      - '.github/workflows/desktop-build.yml'
 
 # Least-privilege workflow token — build only needs to read source.
 # v0.9.14.10 hardening per Aikido finding "Overly Broad Permissions".
@@ -52,7 +55,12 @@ jobs:
             BASE_SHA="HEAD~1"
           fi
 
-          CHANGED=$(git diff --name-only "$BASE_SHA" HEAD -- desktop/)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "linux=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CHANGED=$(git diff --name-only "$BASE_SHA" HEAD -- desktop/ .github/workflows/desktop-build.yml)
           if [ -z "$CHANGED" ]; then
             echo "linux=false" >> "$GITHUB_OUTPUT"
             exit 0
@@ -71,8 +79,15 @@ jobs:
   build-linux:
     needs: check-changes
     if: needs.check-changes.outputs.linux_changed == 'true'
-    name: Build Linux
-    runs-on: ubuntu-22.04
+    name: Build Linux (${{ matrix.arch }})
+    strategy:
+      # One architecture failing must not take the other out of a release.
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-22.04 }
+          - { arch: arm64, runner: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.runner }}
     defaults:
       run:
         working-directory: desktop
@@ -95,7 +110,7 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
 
       - name: Install Wails CLI
         # Pinned to v2.11.0: v2.12.0 regressed the build ordering (bindings gen
@@ -110,13 +125,29 @@ jobs:
       - name: Fetch GeoLite2 Country MMDB
         run: go run scripts/fetchgeoip/main.go
 
-      - name: Build desktop app
-        run: ~/go/bin/wails build
+      - name: Install nfpm
+        # Pinned: v2.47.0+ requires a newer Go than this job runs.
+        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.46.0
 
-      - name: Upload binary
+      - name: Build app and packages
+        run: bash scripts/package-linux.sh 0.0.1
+
+      - name: Install and start the packages on clean systems
+        run: |
+          pids=()
+          for t in ubuntu:22.04=deb ubuntu:24.04=deb debian:12=deb debian:13=deb fedora:latest=rpm; do
+            docker run --rm -v "$PWD:/w:ro" "${t%=*}" bash /w/scripts/smoke-linux.sh \
+              "/w/build/bin/privycs-vpn-linux-${{ matrix.arch }}.${t#*=}" 2>&1 | sed "s/^/[${t%=*}] /" &
+            pids+=($!)
+          done
+          rc=0
+          for p in "${pids[@]}"; do wait "$p" || rc=1; done
+          exit $rc
+
+      - name: Upload packages
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: privycs-vpn-linux-amd64
-          path: desktop/build/bin/privycs-vpn
+          name: privycs-vpn-linux-${{ matrix.arch }}
+          path: desktop/build/bin/privycs-vpn-linux-*
           retention-days: 14
-          if-no-files-found: ignore
+          if-no-files-found: error

@@ -80,7 +80,7 @@ jobs:
           #   a rebuild. Adds a few wasted minutes when only an
           #   _other.go file changed but avoids breakage.
           MACOS_RE='(_darwin\.go$|_macos(\.go|_[^/]*\.go)$|^desktop/build/darwin/|^desktop/latest_version_macos\.txt$)'
-          LINUX_RE='(_linux\.go$|_linux_[^/]*\.go$|_unix\.go$|^desktop/build/linux/|^desktop/latest_version_linux\.txt$|^desktop/nfpm\.yaml$|^desktop/build/postinstall\.sh$|^desktop/build/postremove\.sh$|^desktop/scripts/install-linux\.sh$)'
+          LINUX_RE='(_linux\.go$|_linux_[^/]*\.go$|_unix\.go$|^desktop/build/linux/|^desktop/latest_version_linux\.txt$|^desktop/nfpm\.yaml$|^desktop/build/postinstall\.sh$|^desktop/build/postremove\.sh$|^desktop/scripts/[a-z]+-linux\.sh$)'
           WINDOWS_RE='(_windows\.go$|_windows_[^/]*\.go$|_win\.go$|^desktop/build/windows/|^desktop/latest_version_windows\.txt$)'
           # _unix.go targets non-Windows = Linux + macOS, so it also
           # counts as a macOS trigger.
@@ -120,7 +120,14 @@ jobs:
   build-linux:
     needs: check-changes
     if: needs.check-changes.outputs.linux_changed == 'true'
-    runs-on: ubuntu-22.04
+    strategy:
+      # One architecture failing must not take the other out of a release.
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-22.04 }
+          - { arch: arm64, runner: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -136,7 +143,7 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
       - name: Install Wails CLI
         run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
       - name: Install frontend dependencies
@@ -145,8 +152,10 @@ jobs:
       - name: Fetch GeoLite2 Country MMDB
         working-directory: desktop
         run: go run scripts/fetchgeoip/main.go
-      - name: Build desktop app
-        working-directory: desktop
+      - name: Install nfpm
+        # Pinned: v2.47.0+ requires a newer Go than this job runs.
+        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.46.0
+      - name: Build app and packages
         env:
           # Pro-tier license verifier — embed the ed25519 public key
           # whose private half lives in the gateway env (LemonSqueezy
@@ -156,68 +165,27 @@ jobs:
           # keys") — fail-closed.
           LICENSE_PUBLIC_KEY_HEX: ${{ secrets.LICENSE_PUBLIC_KEY_HEX }}
         run: |
-          VERSION="${GITHUB_REF#refs/tags/}"
-          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF" ]; then VERSION="dev"; fi
-          ~/go/bin/wails build -ldflags "-X main.AppVersion=$VERSION -X main.licensePublicKeyHex=$LICENSE_PUBLIC_KEY_HEX"
-      - name: Prepare artifacts
+          VERSION=0.0.1
+          case "$GITHUB_REF" in refs/tags/v*) VERSION="${GITHUB_REF#refs/tags/v}" ;; esac
+          bash desktop/scripts/package-linux.sh "$VERSION"
+      - name: Install and start the packages on clean systems
+        working-directory: desktop
         run: |
-          mv desktop/build/bin/privycs-vpn desktop/build/bin/privycs-vpn-linux-amd64
-          chmod +x desktop/build/bin/privycs-vpn-linux-amd64
-          cd desktop/build/bin && sha256sum privycs-vpn-linux-amd64 > privycs-vpn-linux-amd64.sha256
-      - name: Build .deb + .rpm packages
-        run: |
-          # Pinned: nfpm v2.47.0+ requires Go >= 1.26.4, but this job runs
-          # Go 1.25 with GOTOOLCHAIN=local (no auto-upgrade), so @latest fails
-          # to install. v2.46.0 is the last release that builds on Go 1.25.
-          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.46.0
-          cd desktop
-          cp build/bin/privycs-vpn-linux-amd64 build/bin/privycs-vpn
-          VERSION="${GITHUB_REF#refs/tags/}"
-          VERSION="${VERSION#v}"
-          if [ -z "$VERSION" ] || echo "$VERSION" | grep -q '/'; then VERSION="0.0.1"; fi
-          VERSION=$(echo "$VERSION" | tr -d '+')
-          export VERSION
-
-          # The .rpm expresses its GUI deps as SONAMEs (see nfpm.yaml overrides.rpm),
-          # because rpm package names differ across Fedora/openSUSE and from Debian's.
-          # Those sonames are the ones THIS binary links — assert it, so a runner or
-          # toolchain bump that changes the webkit ABI (4.0 -> 4.1, .so.37 -> ...)
-          # fails the build here instead of shipping an rpm that no distro can
-          # satisfy. Single source of truth: the sonames are read back out of
-          # nfpm.yaml, never duplicated.
-          NEEDED="$(objdump -p build/bin/privycs-vpn-linux-amd64 | awk '/NEEDED/{print $2}')"
-          for so in $(grep -oE 'lib[a-zA-Z0-9._-]+\.so\.[0-9]+' nfpm.yaml | sort -u); do
-            if ! printf '%s\n' "$NEEDED" | grep -qxF "$so"; then
-              echo "::error::nfpm.yaml requires soname '$so' but the binary does not NEED it."
-              echo "Binary NEEDED libs:"; printf '  %s\n' $NEEDED
-              exit 1
-            fi
-            echo "soname ok: $so"
+          pids=()
+          for t in ubuntu:22.04=deb ubuntu:24.04=deb debian:12=deb debian:13=deb fedora:latest=rpm; do
+            docker run --rm -v "$PWD:/w:ro" "${t%=*}" bash /w/scripts/smoke-linux.sh \
+              "/w/build/bin/privycs-vpn-linux-${{ matrix.arch }}.${t#*=}" 2>&1 | sed "s/^/[${t%=*}] /" &
+            pids+=($!)
           done
-
-          ~/go/bin/nfpm package --packager deb --target build/bin/
-          mv build/bin/*.deb build/bin/privycs-vpn-linux-amd64.deb 2>/dev/null || true
-          if [ -f build/bin/privycs-vpn-linux-amd64.deb ]; then
-            (cd build/bin && sha256sum privycs-vpn-linux-amd64.deb > privycs-vpn-linux-amd64.deb.sha256)
-          fi
-
-          ~/go/bin/nfpm package --packager rpm --target build/bin/
-          mv build/bin/*.rpm build/bin/privycs-vpn-linux-amd64.rpm 2>/dev/null || true
-          if [ -f build/bin/privycs-vpn-linux-amd64.rpm ]; then
-            (cd build/bin && sha256sum privycs-vpn-linux-amd64.rpm > privycs-vpn-linux-amd64.rpm.sha256)
-          fi
+          rc=0
+          for p in "${pids[@]}"; do wait "$p" || rc=1; done
+          exit $rc
       - name: Upload artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: privycs-vpn-linux-amd64
-          path: |
-            desktop/build/bin/privycs-vpn-linux-amd64
-            desktop/build/bin/privycs-vpn-linux-amd64.sha256
-            desktop/build/bin/privycs-vpn-linux-amd64.deb
-            desktop/build/bin/privycs-vpn-linux-amd64.deb.sha256
-            desktop/build/bin/privycs-vpn-linux-amd64.rpm
-            desktop/build/bin/privycs-vpn-linux-amd64.rpm.sha256
-          if-no-files-found: ignore
+          name: privycs-vpn-linux-${{ matrix.arch }}
+          path: desktop/build/bin/privycs-vpn-linux-*
+          if-no-files-found: error
 
   build-macos:
     needs: check-changes
@@ -739,7 +707,7 @@ jobs:
           # (privycs-vpn-linux-amd64-1.2.3.4.deb) AND the legacy version-less
           # ones from releases made before versioned naming — so propagation
           # keeps working across the transition.
-          LINUX_RE='privycs-vpn-linux-amd64(-[0-9][0-9.]*)?(\.sha256|\.deb(\.sha256)?|\.rpm(\.sha256)?)?$'
+          LINUX_RE='privycs-vpn-linux-(amd64|arm64)(-[0-9][0-9.]*)?(\.sha256|\.deb(\.sha256)?|\.rpm(\.sha256)?)?$'
           MACOS_RE='privycs-vpn-darwin-(amd64|arm64)(-[0-9][0-9.]*)?\.(zip|dmg)(\.sha256)?$'
           WINDOWS_RE='privycs-vpn-windows-amd64(-setup)?(-[0-9][0-9.]*)?\.exe(\.sha256)?$'
 
@@ -815,7 +783,7 @@ jobs:
             if [ -n "$PREV" ]; then
               echo "Linux: propagating from $PREV"
               gh release download "$PREV" --repo "$REPO" --dir /tmp/desktop-assets \
-                --pattern "privycs-vpn-linux-amd64*" \
+                --pattern "privycs-vpn-linux-*" \
                 || true
             else
               echo "Linux: no prior release with Linux assets — skipping propagation"

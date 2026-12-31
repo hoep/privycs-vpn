@@ -1,5 +1,5 @@
 name: privycs-vpn
-arch: amd64
+arch: "${ARCH}"
 platform: linux
 version: "${VERSION}"
 maintainer: "Privycs <info@privycs.com>"
@@ -22,7 +22,7 @@ contents:
 
 depends:
   - libgtk-3-0
-  - libwebkit2gtk-4.0-0 | libwebkit2gtk-4.1-0
+  - libwebkit2gtk-4.1-0
   - libayatana-appindicator3-1
 
 # VPN protocol userland. Recommends (not Depends) so `apt install ./pkg.deb`
@@ -47,10 +47,9 @@ scripts:
 # too. So the hard runtime deps are expressed as SONAMEs instead: every rpm that
 # ships a library auto-Provides its soname in exactly this
 # `lib.so.N()(64bit)` form, so one string resolves on both distros without
-# guessing package names. The sonames are the ones the ubuntu-22.04 build links
-# (libwebkit2gtk-4.0-dev → .so.37); a CI step asserts the built binary really
-# NEEDs each of them, so a soname drift (e.g. a runner bump to webkit 4.1) fails
-# the build instead of shipping an uninstallable rpm.
+# guessing package names. scripts/package-linux.sh asserts the built binary
+# really NEEDs each of them, so a soname drift fails the build instead of
+# shipping an uninstallable rpm.
 #
 # recommends are soft and the installer (scripts/install-linux.sh) pulls the VPN
 # tools itself via dnf/zypper, so they carry the plain Fedora names purely as a
@@ -60,7 +59,7 @@ overrides:
   rpm:
     depends:
       - "libgtk-3.so.0()(64bit)"
-      - "libwebkit2gtk-4.0.so.37()(64bit)"
+      - "libwebkit2gtk-4.1.so.0()(64bit)"
     recommends:
       # The tray/appindicator library is loaded via dlopen at runtime, NOT
       # linked — it is absent from the binary's NEEDED list (the CI soname

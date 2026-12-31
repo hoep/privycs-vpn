@@ -111,7 +111,7 @@ management server, for users running their own infrastructure.
 Stable releases are on the
 **[GitHub Releases page](https://github.com/hoep/privycs-vpn/releases/latest)**
 — signed Android APK (ARMv8 / ARMv7 / x86_64) and Desktop builds for
-Linux, macOS and Windows.
+Linux (x86-64 and ARM64), macOS and Windows.
 
 The Apple apps (iOS / iPadOS / macOS / tvOS) are feature-complete and go
 out through **TestFlight**. Apple has granted the Network Extension

@@ -73,7 +73,7 @@ echo "Note: prerendered SEO HTML refreshes on the next full privycs/deploy-web.s
 # Linux installer + version pointer → the public downloads area.
 #
 # The installer resolves "latest" by fetching <base>/latest_version_linux.txt,
-# then downloads <base>/privycs-vpn-linux-amd64-<ver>.deb. Both the script and
+# then downloads <base>/privycs-vpn-linux-<arch>-<ver>.deb. Both the script and
 # the version file live in THIS repo, so publishing them from here keeps the
 # deployed copies from drifting. The binaries themselves are mirrored from the
 # GitHub release by the gateway-side deploy — untouched here.
@@ -101,7 +101,7 @@ else
     echo "  ✓ install-linux-client.sh"
 
     # The version pointer is a CONTRACT: the installer reads it, then fetches
-    # privycs-vpn-linux-amd64-<ver>.deb. Advertising a version whose artefacts
+    # privycs-vpn-linux-<arch>-<ver>.deb. Advertising a version whose artefacts
     # aren't there yet gives the user a hard 404 — which is exactly what happened
     # when this script bumped the pointer (from the repo, at release time) while
     # the binaries were still being mirrored by the slower gateway-side job.
@@ -111,11 +111,12 @@ else
     if [ -z "$VER" ]; then
         echo "  !! $VERSION_SRC unreadable — pointer not advanced."
     else
-        if [ ! -f "$DL_DEST/privycs-vpn-linux-amd64-$VER.deb" ]; then
+        if [ ! -f "$DL_DEST/privycs-vpn-linux-amd64-$VER.deb" ] ||
+           [ ! -f "$DL_DEST/privycs-vpn-linux-arm64-$VER.deb" ]; then
             echo "  … Linux artefacts for $VER not present — mirroring from release v$VER"
             tmp="$(mktemp -d)"
             if gh release download "v$VER" --repo hoep/privycs-vpn --dir "$tmp" \
-                   --pattern "privycs-vpn-linux-amd64-*" >/dev/null 2>&1; then
+                   --pattern "privycs-vpn-linux-*" >/dev/null 2>&1; then
                 for f in "$tmp"/*; do
                     b="$(basename "$f")"
                     sudo cp "$f" "$DL_DEST/$b"

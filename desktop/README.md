@@ -106,8 +106,7 @@ privileged helper service.
 - Go 1.23+
 - Node.js 20+
 - Wails CLI — `go install github.com/wailsapp/wails/v2/cmd/wails@latest`
-- Linux — `libgtk-3-dev` and `libwebkit2gtk-4.1-dev` (Debian 13+) or
-  `libwebkit2gtk-4.0-dev` (older)
+- Linux — `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`
 - Protocol tools available on `PATH` — `wg`/`wg-quick`, `openvpn`,
   `swanctl`
 
@@ -121,8 +120,7 @@ wails build        # full app build  -> ./build/bin/privycs-vpn
 wails dev          # hot-reload development mode
 ```
 
-On Debian 13 (Trixie), which ships `libwebkit2gtk-4.1`, add the build
-tag: `wails build -tags webkit2_41`.
+On Linux add the build tag for WebKitGTK 4.1: `wails build -tags webkit2_41`.
 
 Release builds for all three desktop platforms are produced by CI; a
 local `wails build` is only needed for development.
