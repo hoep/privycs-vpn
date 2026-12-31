@@ -291,7 +291,7 @@ fun ConnectionsScreen(
                             )
                             return@TextButton
                         }
-                        connectionRepo.addOrUpdate(editConn.id, editConn.name, rebuilt)
+                        connectionRepo.addOrUpdate(editConn.id, editConn.name, rebuilt.copy(id = editPc.id))
                         editProtocolTarget = null
                         editProtocolDraft = ""
                         editProtocolError = null
@@ -674,7 +674,10 @@ fun ConnectionsScreen(
                             onEditConfig = { configId ->
                                 connection.getConfigById(configId)?.let { pc ->
                                     editProtocolTarget = connection to pc
-                                    editProtocolDraft = pc.configContent
+                                    // Saved credentials have their own dialog.
+                                    editProtocolDraft = if (pc.protocol == VpnProtocol.OPENVPN) {
+                                        com.privycs.vpn.config.OvpnCredentials.split(pc.configContent).first
+                                    } else pc.configContent
                                     editProtocolError = null
                                 }
                             }
@@ -952,6 +955,15 @@ private fun ConnectionCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+
+                connection.protocols.firstOrNull {
+                    com.privycs.vpn.ui.components.wantsLogin(it.protocol, it.configContent)
+                }?.let { cfg ->
+                    com.privycs.vpn.ui.components.EditCredentialsButton(
+                        poolId = null, connectionId = connection.id, configId = cfg.id,
+                        name = connection.name, content = cfg.configContent, size = 32.dp,
+                    )
                 }
 
                 // Rename button

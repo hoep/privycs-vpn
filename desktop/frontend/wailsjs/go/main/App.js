@@ -26,6 +26,10 @@ export function BootstrapState() {
   return window['go']['main']['App']['BootstrapState']();
 }
 
+export function CancelCredentials() {
+  return window['go']['main']['App']['CancelCredentials']();
+}
+
 export function CancelPause() {
   return window['go']['main']['App']['CancelPause']();
 }
@@ -242,6 +246,10 @@ export function RenamePoolMember(arg1, arg2, arg3) {
   return window['go']['main']['App']['RenamePoolMember'](arg1, arg2, arg3);
 }
 
+export function RequestCredentials(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RequestCredentials'](arg1, arg2, arg3);
+}
+
 export function ResetPoolUnreachable(arg1) {
   return window['go']['main']['App']['ResetPoolUnreachable'](arg1);
 }
@@ -270,6 +278,10 @@ export function SetConnectionMtuOverride(arg1, arg2) {
   return window['go']['main']['App']['SetConnectionMtuOverride'](arg1, arg2);
 }
 
+export function SetCredentials(arg1, arg2, arg3, arg4, arg5, arg6) {
+  return window['go']['main']['App']['SetCredentials'](arg1, arg2, arg3, arg4, arg5, arg6);
+}
+
 export function SetGlobalMtuOverride(arg1) {
   return window['go']['main']['App']['SetGlobalMtuOverride'](arg1);
 }
@@ -284,6 +296,10 @@ export function SetNetworkRulesOrder(arg1) {
 
 export function SetProtocol(arg1) {
   return window['go']['main']['App']['SetProtocol'](arg1);
+}
+
+export function ShowNotification(arg1, arg2) {
+  return window['go']['main']['App']['ShowNotification'](arg1, arg2);
 }
 
 export function Status() {

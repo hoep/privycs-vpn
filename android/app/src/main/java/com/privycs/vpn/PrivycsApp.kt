@@ -17,7 +17,6 @@ import com.privycs.vpn.data.SelfIpDetector
 import com.privycs.vpn.data.SettingsRepository
 import com.privycs.vpn.data.models.VpnProtocol
 import de.blinkt.openvpn.VpnProfile
-import de.blinkt.openvpn.core.ConfigParser
 import de.blinkt.openvpn.core.PrivycsStatusListenerBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +29,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import org.strongswan.android.logic.StrongSwanApplication
-import java.io.StringReader
 import java.util.UUID
 
 // Extends StrongSwanApplication so super.onCreate() and the class's static
@@ -147,6 +145,7 @@ class PrivycsApp : StrongSwanApplication() {
      *  every process (a cheap encrypted on-disk read). */
     lateinit var entitlementRepository: com.privycs.vpn.data.EntitlementRepository
         private set
+    val ovpnLogin = com.privycs.vpn.service.OvpnLogin()
     lateinit var certRenewer: com.privycs.vpn.certs.CertRenewer
         private set
 
@@ -540,13 +539,8 @@ class PrivycsApp : StrongSwanApplication() {
             for (conn in connections) {
                 val ovpnCfg = conn.getProtocol(VpnProtocol.OPENVPN) ?: continue
                 try {
-                    val parser = ConfigParser()
-                    parser.parseConfig(StringReader(ovpnCfg.configContent))
-                    val profile: VpnProfile = parser.convertProfile()
-                    profile.mName = conn.name
-                    profile.mUsername = null
-                    profile.mPassword = null
-                    profile.mAuthenticationType = VpnProfile.TYPE_CERTIFICATES
+                    val profile: VpnProfile = com.privycs.vpn.service.OpenVpnTunnel
+                        .parseProfile(ovpnCfg.configContent, conn.name).first
                     // Stable UUID: use the VpnConnection.id verbatim (already
                     // a UUID string). Must match what OpenVpnTunnel.connect
                     // uses via forceProfileUuid at connect time.

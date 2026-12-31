@@ -1,5 +1,6 @@
 package com.privycs.vpn.data
 
+import com.privycs.vpn.config.OvpnCredentials
 import android.content.Context
 import com.privycs.vpn.data.models.ConnectionRegistry
 import com.privycs.vpn.data.models.ProtocolConfig
@@ -139,7 +140,9 @@ class ConnectionRepository(private val context: Context) {
             existingIndex = conn.protocols.indexOfFirst {
                 it.protocol == protocolConfig.protocol &&
                     it.filename == protocolConfig.filename &&
-                    it.configContent == protocolConfig.configContent
+                    (it.configContent == protocolConfig.configContent ||
+                        it.protocol == VpnProtocol.OPENVPN &&
+                        OvpnCredentials.same(it.configContent, protocolConfig.configContent))
             }
         }
         if (existingIndex >= 0) {
@@ -150,6 +153,9 @@ class ConnectionRepository(private val context: Context) {
             conn.protocols[existingIndex] = withId.copy(
                 id = keep.id,
                 nickname = keep.nickname,
+                configContent = if (withId.protocol == VpnProtocol.OPENVPN) {
+                    OvpnCredentials.keep(keep.configContent, withId.configContent)
+                } else withId.configContent,
             )
         } else {
             // Genuinely new config. If it shares a (protocol,

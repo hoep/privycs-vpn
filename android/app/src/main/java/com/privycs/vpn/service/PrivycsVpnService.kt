@@ -947,6 +947,13 @@ class PrivycsVpnService : VpnService() {
             }
         }
 
+        override fun credentialsMissing(member: com.privycs.vpn.data.models.PoolMember): Boolean = try {
+            withCredentials("pool:${member.id}", "", member.config.configContent, ask = true)
+            false
+        } catch (_: CredentialsException) {
+            true
+        }
+
         override suspend fun bringDown(): Boolean = try {
             // Direct teardown WITHOUT stopSelf. Earlier version
             // called handleDisconnect() which at line 1250-1251
@@ -1070,7 +1077,9 @@ class PrivycsVpnService : VpnService() {
                             .isMemberUnreachable(pool.id, m.id)
                     ) unreachableCount++
                 }
-                val msg = if (unreachableCount == pool.members.size) {
+                val msg = if (credentialsRequested(pool.id)) {
+                    getString(R.string.credentials_missing)
+                } else if (unreachableCount == pool.members.size) {
                     "Pool ${pool.name}: all members marked unreachable - tap Reset on the pool detail to retry"
                 } else {
                     "Pool ${pool.name}: no member could connect (${pool.members.size - unreachableCount} eligible, all failed)"
@@ -1083,6 +1092,9 @@ class PrivycsVpnService : VpnService() {
             onPoolMemberConnected(pool, picked, isRotation = false)
         }
     }
+
+    private fun credentialsRequested(poolId: String) =
+        PrivycsApp.instance.ovpnLogin.request.value?.poolId == poolId
 
     private fun handlePoolPreWarm(poolId: String) {
         scope.launch {
@@ -1125,7 +1137,10 @@ class PrivycsVpnService : VpnService() {
                 // service alive to act on it.
                 PrivycsLogger.e(TAG, "pool ${pool.name}: rotation - all attempts failed")
                 tunnelMutex.withLock { teardownAllProtocols() }
-                broadcastPoolError("Pool ${pool.name}: rotation failed - all members in scope unreachable")
+                broadcastPoolError(
+                    if (credentialsRequested(pool.id)) getString(R.string.credentials_missing)
+                    else "Pool ${pool.name}: rotation failed - all members in scope unreachable",
+                )
             }
         }
     }
@@ -1608,7 +1623,13 @@ class PrivycsVpnService : VpnService() {
                         when (proto) {
                             VpnProtocol.WIREGUARD -> connectWireGuard(attemptContent, awg = false)
                             VpnProtocol.AMNEZIAWG -> connectWireGuard(attemptContent, awg = true)
-                            VpnProtocol.OPENVPN -> connectOpenVpn(attemptContent)
+                            VpnProtocol.OPENVPN -> {
+                                attemptContent = withCredentials(
+                                    connectionId, attemptConfigId, attemptContent,
+                                    ask = attemptConfigId == originalConfigId,
+                                )
+                                connectOpenVpn(attemptContent, attemptConfigId)
+                            }
                             VpnProtocol.IPSEC -> connectIpSec(attemptContent)
                         }
                         // v0.9.15.41: verifyTunnelTraffic-Block AUSKOMMENTIERT.
@@ -1660,7 +1681,11 @@ class PrivycsVpnService : VpnService() {
                         com.privycs.vpn.engine.EngineShadow.recordOutcome(proto, success = false)
                         triedIds.add(attemptConfigId)
                         // The date explains more than a later attempt's timeout.
-                        if (lastError !is CertificateExpiredException) lastError = e
+                        if (lastError !is CertificateExpiredException &&
+                            (e !is CredentialsException || lastError == null)
+                        ) lastError = e
+                        // The user chose this profile and is being asked now.
+                        if (e is CredentialsException && attemptConfigId == originalConfigId) break
                         if (e !is CertificateExpiredException) renewCertificateAfterFailure(connectionId)
                         // Each failed attempt may have left native
                         // state behind (half-up GoBackend, dangling
@@ -2217,7 +2242,53 @@ class PrivycsVpnService : VpnService() {
         app.appScope.launch { app.certRenewer.check(connectionId, force = true) }
     }
 
-    private suspend fun connectOpenVpn(configContent: String) {
+    /** A connect the user is waiting for. Widget and tile count, but are not looking at the app. */
+    private fun connectIsAutomatic() = when (com.privycs.vpn.util.ConnectCoordinator.currentConnectingSource()) {
+        com.privycs.vpn.util.ConnectCoordinator.IntentSource.USER,
+        com.privycs.vpn.util.ConnectCoordinator.IntentSource.WIDGET,
+        com.privycs.vpn.util.ConnectCoordinator.IntentSource.TILE -> false
+        else -> true
+    }
+
+    /** Opens the credentials dialog; returns the message for the status. */
+    private fun askForCredentials(connectionId: String, configId: String, username: String, rejected: Boolean): String {
+        val app = PrivycsApp.instance
+        val pool = if (connectionId.startsWith("pool:")) app.poolRepository.get(app.poolRepository.activeId) else null
+        val request = OvpnLogin.Request(
+            poolId = pool?.id,
+            connectionId = connectionId,
+            configId = configId,
+            name = pool?.name ?: currentConnectionName,
+            username = username,
+            rejected = rejected,
+        )
+        app.ovpnLogin.ask(request, connectIsAutomatic())
+        if (com.privycs.vpn.util.ConnectCoordinator.currentConnectingSource() !=
+            com.privycs.vpn.util.ConnectCoordinator.IntentSource.USER
+        ) {
+            com.privycs.vpn.util.EventNotifier.credentialsNeeded(applicationContext, request.name)
+        }
+        return getString(if (rejected) R.string.credentials_rejected else R.string.credentials_missing)
+    }
+
+    private fun loginKey(connectionId: String, configId: String) =
+        if (connectionId.startsWith("pool:")) PrivycsApp.instance.poolRepository.activeId else configId
+
+    /**
+     * Without the login the server never answers, so look first. A failover
+     * candidate is skipped without asking.
+     */
+    private fun withCredentials(connectionId: String, configId: String, content: String, ask: Boolean): String {
+        val login = PrivycsApp.instance.ovpnLogin
+        val key = loginKey(connectionId, configId)
+        val filled = login.fill(key, VpnProtocol.OPENVPN, content)
+        val rejected = login.problem(key, VpnProtocol.OPENVPN, filled, connectIsAutomatic()) ?: return filled
+        if (!ask) throw CredentialsException(getString(R.string.credentials_missing))
+        val username = com.privycs.vpn.config.OvpnCredentials.split(filled).second.user
+        throw CredentialsException(askForCredentials(connectionId, configId, username, rejected))
+    }
+
+    private suspend fun connectOpenVpn(configContent: String, configId: String) {
         // OpenVPN is owned by ics-openvpn's OpenVPNService which runs in the
         // :openvpn process and calls VpnService.Builder() internally. Our
         // own VpnService instance does NOT establish a tun fd for OpenVPN -
@@ -2238,7 +2309,11 @@ class PrivycsVpnService : VpnService() {
         tunnel.onStateChanged = { s ->
             val connected = s == OpenVpnTunnel.State.CONNECTED
             if (connected) cameUp = true
-            if (!cameUp && (s == OpenVpnTunnel.State.FAILED || s == OpenVpnTunnel.State.DISCONNECTED)) {
+            if (s == OpenVpnTunnel.State.FAILED && tunnel.loginRejected) {
+                val auth = com.privycs.vpn.config.OvpnCredentials.split(configContent).second
+                PrivycsApp.instance.ovpnLogin.rejected(loginKey(currentConnectionId, configId), auth)
+                askForCredentials(currentConnectionId, configId, auth.user, rejected = true)
+            } else if (!cameUp && (s == OpenVpnTunnel.State.FAILED || s == OpenVpnTunnel.State.DISCONNECTED)) {
                 renewCertificateAfterFailure(currentConnectionId)
             }
             manager.updateStatus(tunnel.getStatus(currentConnectionName, currentConnectionId))

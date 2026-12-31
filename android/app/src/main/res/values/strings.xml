@@ -752,4 +752,17 @@
     <string name="cert_notice_access_denied">The certificate (expiry: %1$s) could not be renewed: the gateway denied access. Ask your administrator.</string>
     <string name="cert_notice_not_found">The certificate (expiry: %1$s) could not be renewed: this device no longer exists on the gateway. Ask your administrator.</string>
     <string name="cert_notice_dismiss">Dismiss</string>
+    <!-- OpenVPN user name and password -->
+    <string name="credentials_title">OpenVPN sign-in</string>
+    <string name="credentials_intro">“%1$s” needs a user name and password.</string>
+    <string name="credentials_intro_pool">The servers in “%1$s” need a user name and password.</string>
+    <string name="credentials_username">User name</string>
+    <string name="credentials_password">Password</string>
+    <string name="credentials_save">Save</string>
+    <string name="credentials_connect">Connect</string>
+    <string name="credentials_edit">Change user name and password</string>
+    <string name="credentials_save_failed">Could not save. Please try again.</string>
+    <string name="credentials_notification">“%1$s” needs a user name and password to connect.</string>
+    <string name="credentials_missing">User name and password are needed for this connection.</string>
+    <string name="credentials_rejected">The server rejected the user name or password.</string>
 </resources>

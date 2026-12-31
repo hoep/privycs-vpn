@@ -14,6 +14,8 @@ export function AddNetworkRule(arg1:main.NetworkRule):Promise<void>;
 
 export function BootstrapState():Promise<main.BootstrapStateInfo>;
 
+export function CancelCredentials():Promise<void>;
+
 export function CancelPause():Promise<void>;
 
 export function ClearLogs():Promise<void>;
@@ -122,6 +124,8 @@ export function RenameConnection(arg1:string,arg2:string):Promise<void>;
 
 export function RenamePoolMember(arg1:string,arg2:string,arg3:string):Promise<void>;
 
+export function RequestCredentials(arg1:string,arg2:string,arg3:string):Promise<boolean>;
+
 export function ResetPoolUnreachable(arg1:string):Promise<number>;
 
 export function SaveActiveConfigContent(arg1:string):Promise<void>;
@@ -136,6 +140,8 @@ export function SetConnectionDnsOverride(arg1:string,arg2:string):Promise<void>;
 
 export function SetConnectionMtuOverride(arg1:string,arg2:Record<string, number>):Promise<void>;
 
+export function SetCredentials(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:boolean):Promise<void>;
+
 export function SetGlobalMtuOverride(arg1:Record<string, number>):Promise<void>;
 
 export function SetKillSwitch(arg1:boolean):Promise<void>;
@@ -143,6 +149,8 @@ export function SetKillSwitch(arg1:boolean):Promise<void>;
 export function SetNetworkRulesOrder(arg1:Array<string>):Promise<void>;
 
 export function SetProtocol(arg1:string):Promise<void>;
+
+export function ShowNotification(arg1:string,arg2:string):Promise<void>;
 
 export function Status():Promise<main.StatusResponse>;
 

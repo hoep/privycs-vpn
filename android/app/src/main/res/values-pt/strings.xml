@@ -730,4 +730,17 @@
     <string name="cert_notice_access_denied">Não foi possível renovar o certificado (validade: %1$s): o gateway recusou o acesso. Contacte o seu administrador.</string>
     <string name="cert_notice_not_found">Não foi possível renovar o certificado (validade: %1$s): este dispositivo já não existe no gateway. Contacte o seu administrador.</string>
     <string name="cert_notice_dismiss">Ocultar</string>
+    <!-- OpenVPN user name and password -->
+    <string name="credentials_title">Início de sessão OpenVPN</string>
+    <string name="credentials_intro">“%1$s” precisa de um nome de utilizador e de uma palavra-passe.</string>
+    <string name="credentials_intro_pool">Os servidores em “%1$s” precisam de um nome de utilizador e de uma palavra-passe.</string>
+    <string name="credentials_username">Nome de utilizador</string>
+    <string name="credentials_password">Palavra-passe</string>
+    <string name="credentials_save">Guardar</string>
+    <string name="credentials_connect">Ligar</string>
+    <string name="credentials_edit">Alterar nome de utilizador e palavra-passe</string>
+    <string name="credentials_save_failed">Não foi possível guardar. Tenta novamente.</string>
+    <string name="credentials_notification">“%1$s” precisa de nome de utilizador e palavra-passe para se ligar.</string>
+    <string name="credentials_missing">Esta ligação precisa de um nome de utilizador e de uma palavra-passe.</string>
+    <string name="credentials_rejected">O servidor rejeitou o nome de utilizador ou a palavra-passe.</string>
 </resources>

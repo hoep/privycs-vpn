@@ -200,7 +200,23 @@
     "not_found": "Impossibile rinnovare il certificato (scadenza: {date}): questo dispositivo non esiste più sul gateway. Contatta il tuo amministratore.",
     "dismiss": "Nascondi"
   },
+  "credentials": {
+    "title": "Accesso OpenVPN",
+    "intro": "“{name}” richiede nome utente e password.",
+    "intro-pool": "I server in “{name}” richiedono nome utente e password.",
+    "username": "Nome utente",
+    "password": "Password",
+    "save": "Salva",
+    "connect": "Connetti",
+    "apply": "Applica",
+    "cancel": "Annulla",
+    "edit": "Modifica nome utente e password",
+    "save-failed": "Salvataggio non riuscito. Riprova.",
+    "notification": "“{name}” richiede nome utente e password per connettersi."
+  },
   "errors": {
+    "credentials_missing": "Questa connessione richiede nome utente e password.",
+    "credentials_rejected": "Il server ha rifiutato il nome utente o la password.",
     "certificate_expired": "Il certificato è scaduto il {date}. Serve un nuovo profilo.",
     "ppk_helper_outdated": "La protezione post-quantistica (PPK) richiede un servizio di supporto più recente di quello attualmente in esecuzione. Riavvialo con: sudo systemctl restart privycs-vpn-helper",
     "ppk_profile_invalid": "La chiave post-quantistica (PPK) di questo profilo è incompleta o non valida: reimporta il profilo dal tuo gateway.",

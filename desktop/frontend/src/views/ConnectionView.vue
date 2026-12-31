@@ -1522,7 +1522,8 @@ async function dispatchConnect() {
     try {
       await poolStore.pickAndConnect()
     } catch (e: any) {
-      vpn.error = e?.toString() || t('connect.error.pool-connect-failed')
+      if (String(e).includes('credentials_')) vpn.showConnectError(e)
+      else vpn.error = e?.toString() || t('connect.error.pool-connect-failed')
     }
   } else {
     await vpn.connect()

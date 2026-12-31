@@ -247,6 +247,18 @@ Instead of manually importing configuration files, you can connect the Desktop C
 
 The API key only grants access to configurations assigned to your user account. Private keys are decrypted server-side and transmitted over TLS. No admin privileges required.
 
+### OpenVPN User Name and Password
+
+Some OpenVPN profiles need a user name and password (`auth-user-pass`), with or without a client certificate. The app asks for them before it connects:
+
+- **Saving is optional.** With **Save** on, they are kept in the app's encrypted storage. With it off, they are only remembered until the app ends.
+- **Change them later:** with the key icon (**Change user name and password**) next to the connection, or at the top of the pool page.
+- **Wrong password:** the app says so and asks again.
+- **Pools:** you enter them once for all servers in the pool.
+- **Automatic connections:** if no login is saved, you get a notification. A login the server has rejected is not repeated automatically, so your account does not get locked.
+
+One-time codes (OTP/2FA) are not supported.
+
 ### Certificate Renewal
 
 OpenVPN and IPSec profiles contain a client certificate with an end date. The gateway issues a new one 30 days before that date, and the app fetches it by itself:

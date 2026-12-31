@@ -730,4 +730,17 @@
     <string name="cert_notice_access_denied">Das Zertifikat (Ablauf: %1$s) konnte nicht erneuert werden: Das Gateway hat den Zugriff verweigert. Wende dich an deinen Administrator.</string>
     <string name="cert_notice_not_found">Das Zertifikat (Ablauf: %1$s) konnte nicht erneuert werden: Dieses Gerät gibt es auf dem Gateway nicht mehr. Wende dich an deinen Administrator.</string>
     <string name="cert_notice_dismiss">Ausblenden</string>
+    <!-- OpenVPN user name and password -->
+    <string name="credentials_title">OpenVPN-Anmeldung</string>
+    <string name="credentials_intro">„%1$s“ braucht einen Benutzernamen und ein Passwort.</string>
+    <string name="credentials_intro_pool">Die Server in „%1$s“ brauchen einen Benutzernamen und ein Passwort.</string>
+    <string name="credentials_username">Benutzername</string>
+    <string name="credentials_password">Passwort</string>
+    <string name="credentials_save">Speichern</string>
+    <string name="credentials_connect">Verbinden</string>
+    <string name="credentials_edit">Benutzername und Passwort ändern</string>
+    <string name="credentials_save_failed">Speichern fehlgeschlagen. Bitte versuche es noch einmal.</string>
+    <string name="credentials_notification">„%1$s“ braucht zum Verbinden Benutzername und Passwort.</string>
+    <string name="credentials_missing">Für diese Verbindung werden Benutzername und Passwort benötigt.</string>
+    <string name="credentials_rejected">Der Server hat Benutzername oder Passwort abgelehnt.</string>
 </resources>

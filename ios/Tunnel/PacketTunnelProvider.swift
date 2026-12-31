@@ -3,6 +3,9 @@ import PrivycsCore
 #if os(iOS)
 import WidgetKit   // not available to the tvOS tunnel target
 #endif
+#if canImport(OpenVPNAdapter)
+import UserNotifications
+#endif
 import os
 
 /// Apple Network Extension PacketTunnelProvider. Eines davon pro
@@ -101,8 +104,12 @@ public final class PrivycsPacketTunnelProvider: NEPacketTunnelProvider {
 
         Task {
             do {
-                let config = proto == .openvpn
-                    ? try await Self.withValidCertificate(providerConfig) : providerConfig
+                var config = providerConfig
+                #if canImport(OpenVPNAdapter)
+                if proto == .openvpn {
+                    config = try Self.withLogin(await Self.withValidCertificate(providerConfig), options: options)
+                }
+                #endif
                 try await bridge.start(providerConfig: config)
                 self.connectedAtEpoch = Int64(Date().timeIntervalSince1970)
                 self.startStatsReporting()
@@ -128,7 +135,11 @@ public final class PrivycsPacketTunnelProvider: NEPacketTunnelProvider {
               let configID = providerConfig["config_id"] as? String else { return providerConfig }
         // Not readable while the device is locked; then the system's copy has to do.
         let stored = try? await ConnectionRepository().configContent(connectionID: connectionID, configID: configID)
-        let content = CertProfile.newest(.openvpn, system: system, stored: stored)
+        var content = CertProfile.newest(.openvpn, system: system, stored: stored)
+        // The login may have been changed since, too.
+        if let login = stored.map({ OvpnCredentials.split($0).auth }), !login.user.isEmpty {
+            content = OvpnCredentials.with(content, user: login.user, pass: login.pass)
+        }
         if let end = CertProfile.expiredSince(.openvpn, content) {
             throw TunnelError.nativeFault(CertProfile.expiredError(end))
         }
@@ -136,6 +147,40 @@ public final class PrivycsPacketTunnelProvider: NEPacketTunnelProvider {
         config["config_content"] = content
         return config
     }
+
+    #if canImport(OpenVPNAdapter)
+    /// Takes the login out of the profile and hands it over separately. The
+    /// app passes it when it starts the tunnel; on-demand and the widget do
+    /// not, and depend on a saved one.
+    private static func withLogin(_ providerConfig: [String: Any], options: [String: NSObject]?) throws -> [String: Any] {
+        let (bare, auth) = OvpnCredentials.split(providerConfig["config_content"] as? String ?? "")
+        guard auth.needed else { return providerConfig }
+        let connectionID = providerConfig["connection_id"] as? String ?? ""
+        let configID = providerConfig["config_id"] as? String ?? ""
+        let key = OvpnLoginState.key(connectionID: connectionID, configID: configID)
+        let given = options?["ovpn_user"] as? String
+        let user = given ?? auth.user
+        if user.isEmpty || (given == nil && OvpnLoginState.isRefused(key)) {
+            if OvpnLoginState.shouldNotify(key) { notify(providerConfig["login_notice"] as? String) }
+            throw TunnelError.nativeFault(OvpnCredentials.errorText(
+                .init(rejected: !user.isEmpty, connectionID: connectionID, configID: configID)))
+        }
+        var config = providerConfig
+        config["config_content"] = bare
+        config["ovpn_user"] = user
+        config["ovpn_pass"] = given == nil ? auth.pass : (options?["ovpn_pass"] as? String ?? "")
+        return config
+    }
+
+    private static func notify(_ text: String?) {
+        guard let text, !text.isEmpty else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Privycs VPN"
+        content.body = text
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: "ovpn-login", content: content, trigger: nil))
+    }
+    #endif
 
     /// 1s loop publishing the bridge's live stats to the App Group.
     private func startStatsReporting() {

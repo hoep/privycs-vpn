@@ -55,6 +55,11 @@ struct RootView: View {
         // language changes so every LocalizedStringKey re-resolves via the
         // swizzled bundle — no restart needed.
         .id(lang.code)
+        .sheet(item: $appState.credentialRequest) { request in
+            CredentialsSheet(request: request)
+                .environmentObject(appState)
+                .preferredColorScheme(appState.colorScheme)
+        }
         .environment(\.locale, lang.code.isEmpty
             ? Locale.autoupdatingCurrent : Locale(identifier: lang.code))
     }

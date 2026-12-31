@@ -730,4 +730,17 @@
     <string name="cert_notice_access_denied">Impossibile rinnovare il certificato (scadenza: %1$s): il gateway ha negato l’accesso. Contatta il tuo amministratore.</string>
     <string name="cert_notice_not_found">Impossibile rinnovare il certificato (scadenza: %1$s): questo dispositivo non esiste più sul gateway. Contatta il tuo amministratore.</string>
     <string name="cert_notice_dismiss">Nascondi</string>
+    <!-- OpenVPN user name and password -->
+    <string name="credentials_title">Accesso OpenVPN</string>
+    <string name="credentials_intro">“%1$s” richiede nome utente e password.</string>
+    <string name="credentials_intro_pool">I server in “%1$s” richiedono nome utente e password.</string>
+    <string name="credentials_username">Nome utente</string>
+    <string name="credentials_password">Password</string>
+    <string name="credentials_save">Salva</string>
+    <string name="credentials_connect">Connetti</string>
+    <string name="credentials_edit">Modifica nome utente e password</string>
+    <string name="credentials_save_failed">Salvataggio non riuscito. Riprova.</string>
+    <string name="credentials_notification">“%1$s” richiede nome utente e password per connettersi.</string>
+    <string name="credentials_missing">Questa connessione richiede nome utente e password.</string>
+    <string name="credentials_rejected">Il server ha rifiutato il nome utente o la password.</string>
 </resources>

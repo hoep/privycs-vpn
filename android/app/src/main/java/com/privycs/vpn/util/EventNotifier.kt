@@ -48,6 +48,7 @@ object EventNotifier {
     private const val ID_DIAGNOSTICS = 1003
     private const val ID_TUNNEL_DEGRADED = 1004
     private const val ID_CERTIFICATE = 1005
+    private const val ID_CREDENTIALS = 1006
 
     // NOTE: Android locks a channel's importance to user control
     // after first creation — these levels only apply to fresh
@@ -197,6 +198,17 @@ object EventNotifier {
     )
 
     fun tunnelDegradedCleared(ctx: Context) = cancel(ctx, ID_TUNNEL_DEGRADED)
+
+    /** An automatic connect needs OpenVPN credentials. */
+    fun credentialsNeeded(ctx: Context, name: String) = post(
+        ctx,
+        ID_CREDENTIALS,
+        CHANNEL_SECURITY,
+        ctx.getString(R.string.credentials_title),
+        ctx.getString(R.string.credentials_notification, name),
+    )
+
+    fun credentialsCleared(ctx: Context) = cancel(ctx, ID_CREDENTIALS)
 
     /**
      * Certificates that need the user. Told once per change: a notification the

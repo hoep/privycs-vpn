@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -73,6 +74,12 @@ type OpenVPNProtocol struct {
 	// again. Pre-v1.0 plaintext configs stay in-place (no runtime
 	// copy needed) — prepareRuntimeConfig short-circuits in that case.
 	runtimeConfigPath string
+
+	// User name and password of the staged profile, if it wants them. They
+	// are not in the file; see openvpn_credentials.go.
+	auth         ovpnAuth
+	stopLogin    context.CancelFunc
+	authRejected atomic.Bool
 }
 
 // NewOpenVPNProtocol creates a new OpenVPN protocol handler
@@ -227,6 +234,21 @@ func (o *OpenVPNProtocol) Up(ctx context.Context) error {
 
 	log.Printf("Starting OpenVPN via %s", ovpnExe)
 
+	mgmtPort := ovpnMgmtPort
+	o.authRejected.Store(false)
+	o.endLogin()
+	if o.auth.needed {
+		if o.auth.user == "" {
+			return errCredentialsMissing
+		}
+		if mgmtPort, err = freeManagementPort(); err != nil {
+			return fmt.Errorf("openvpn management port: %w", err)
+		}
+		loginCtx, cancel := context.WithCancel(context.Background())
+		o.stopLogin = cancel
+		go answerOvpnLogin(loginCtx, mgmtPort, o.auth.user, o.auth.pass, func() { o.authRejected.Store(true) })
+	}
+
 	if runtime.GOOS == "windows" {
 		// Windows: try privileged helper first (no UAC prompt).
 		client := NewHelperClient()
@@ -238,7 +260,7 @@ func (o *OpenVPNProtocol) Up(ctx context.Context) error {
 				"log_path":    logPath,
 				"pid_path":    pidPath,
 				"mgmt_host":   ovpnMgmtHost,
-				"mgmt_port":   ovpnMgmtPort,
+				"mgmt_port":   mgmtPort,
 			})
 			if err == nil {
 				if resp.Success {
@@ -256,7 +278,7 @@ func (o *OpenVPNProtocol) Up(ctx context.Context) error {
 		// NRPT on Windows instead of netsh (avoids DNS bugs).
 		psCmd := fmt.Sprintf(
 			"Start-Process -FilePath '%s' -ArgumentList '--config','%s','--log','%s','--management','%s','%s' -Verb RunAs -WindowStyle Hidden",
-			escapePowerShellString(ovpnExe), escapePowerShellString(cfgPath), escapePowerShellString(logPath), ovpnMgmtHost, ovpnMgmtPort)
+			escapePowerShellString(ovpnExe), escapePowerShellString(cfgPath), escapePowerShellString(logPath), ovpnMgmtHost, mgmtPort)
 		o.cmd = execHiddenContext(ctx, "powershell", "-NoProfile", "-Command", psCmd)
 	} else {
 		// Linux/macOS: try privileged helper first (no sudo/password prompts)
@@ -269,7 +291,7 @@ func (o *OpenVPNProtocol) Up(ctx context.Context) error {
 				"log_path":    logPath,
 				"pid_path":    pidPath,
 				"mgmt_host":   ovpnMgmtHost,
-				"mgmt_port":   ovpnMgmtPort,
+				"mgmt_port":   mgmtPort,
 			})
 			if err == nil {
 				if resp.Success {
@@ -288,7 +310,7 @@ func (o *OpenVPNProtocol) Up(ctx context.Context) error {
 			"--daemon",
 			"--log", logPath,
 			"--writepid", pidPath,
-			"--management", ovpnMgmtHost, ovpnMgmtPort,
+			"--management", ovpnMgmtHost, mgmtPort,
 		)
 	}
 
@@ -301,8 +323,16 @@ func (o *OpenVPNProtocol) Up(ctx context.Context) error {
 	return nil
 }
 
+func (o *OpenVPNProtocol) endLogin() {
+	if o.stopLogin != nil {
+		o.stopLogin()
+		o.stopLogin = nil
+	}
+}
+
 func (o *OpenVPNProtocol) Down(ctx context.Context) error {
 	log.Println("Stopping OpenVPN...")
+	defer o.endLogin()
 
 	// Reset connectedAt FIRST — the status fallback uses this to report
 	// "still connected" even when the process is gone. Must be cleared
@@ -816,6 +846,16 @@ func parseBypassNetworksFromOvpn(content string) []string {
 
 func (o *OpenVPNProtocol) Configure(cfg []byte) error {
 	os.MkdirAll(filepath.Dir(o.configPath), 0700)
+
+	bare, auth := splitOvpnAuth(string(cfg))
+	if auth.needed && !auth.fromFile() {
+		// OpenVPN asks on the management connection instead of a terminal
+		// it does not have.
+		o.auth = auth
+		cfg = []byte("management-query-passwords\n" + bare)
+	} else {
+		o.auth = ovpnAuth{}
+	}
 
 	if err := EncryptedWriteFile(o.configPath, cfg, 0600); err != nil {
 		return fmt.Errorf("failed to write OpenVPN config: %w", err)

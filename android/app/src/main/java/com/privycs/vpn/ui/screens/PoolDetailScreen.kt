@@ -81,6 +81,14 @@ fun PoolDetailScreen(
                     }
                 },
                 actions = {
+                    pool.members.firstOrNull {
+                        com.privycs.vpn.ui.components.wantsLogin(it.config.protocol, it.config.configContent)
+                    }?.let { m ->
+                        com.privycs.vpn.ui.components.EditCredentialsButton(
+                            poolId = pool.id, connectionId = "", configId = "",
+                            name = pool.name, content = m.config.configContent,
+                        )
+                    }
                     IconButton(onClick = onEdit) {
                         Icon(
                             Icons.Filled.Settings,

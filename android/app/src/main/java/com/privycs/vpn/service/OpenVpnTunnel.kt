@@ -6,6 +6,9 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.net.VpnService
 import android.os.IBinder
+import com.privycs.vpn.R
+import com.privycs.vpn.config.OvpnAuth
+import com.privycs.vpn.config.OvpnCredentials
 import com.privycs.vpn.data.models.VpnProtocol
 import com.privycs.vpn.data.models.VpnStatus
 import com.privycs.vpn.util.PrivycsLogger
@@ -15,6 +18,7 @@ import de.blinkt.openvpn.core.ConnectionStatus
 import de.blinkt.openvpn.core.IOpenVPNServiceInternal
 import de.blinkt.openvpn.core.LogItem
 import de.blinkt.openvpn.core.OpenVPNService
+import de.blinkt.openvpn.core.PasswordCache
 import de.blinkt.openvpn.core.ProfileManager
 import de.blinkt.openvpn.core.VPNLaunchHelper
 import de.blinkt.openvpn.core.VpnStatus as OvpnVpnStatus
@@ -87,6 +91,25 @@ class OpenVpnTunnel(private val context: Context) {
     private var localAddress: String = ""
     private var lastErrorMessage: String = ""
 
+    /** Set while the profile logs in with a user name and password. */
+    @Volatile
+    private var login: OvpnAuth? = null
+
+    /** The server did not accept them. */
+    @Volatile
+    var loginRejected = false
+        private set
+
+    /**
+     * Hands the password over in memory: a VpnProfile is written to disk
+     * unencrypted. The library forgets it once used, so it is offered again
+     * whenever it may ask.
+     */
+    private fun offerPassword(password: String?) {
+        val uuid = profile?.uuidString ?: return
+        PasswordCache.setCachedPassword(uuid, PasswordCache.AUTHPASSWORD, password)
+    }
+
     /** Invoked whenever [state] transitions. Used by PrivycsVpnService to
      *  forward status into VpnServiceManager + update the notification. */
     var onStateChanged: ((State) -> Unit)? = null
@@ -127,7 +150,14 @@ class OpenVpnTunnel(private val context: Context) {
             level: ConnectionStatus?,
             intent: Intent?
         ) {
-            val newState = mapLevel(level)
+            val auth = login
+            // The library has no password and nobody to ask, or the server
+            // refused it. Not for "need 'Private Key'".
+            val refused = auth != null && (level == ConnectionStatus.LEVEL_AUTH_FAILED ||
+                level == ConnectionStatus.LEVEL_WAITING_FOR_USER_INPUT && logmessage == "need Auth")
+            if (refused) loginRejected = true
+            val newState = if (refused) State.FAILED else mapLevel(level)
+            if (auth != null && !loginRejected && newState != State.CONNECTED) offerPassword(auth.pass)
             if (newState != null && newState != state) {
                 if (suppressInitialDisconnectedReplay &&
                     (newState == State.DISCONNECTED || newState == State.FAILED) &&
@@ -154,6 +184,7 @@ class OpenVpnTunnel(private val context: Context) {
                     if (level == ConnectionStatus.LEVEL_AUTH_FAILED) {
                         lastErrorMessage = logmessage ?: "Authentication failed"
                     }
+                    if (refused) lastErrorMessage = context.getString(R.string.credentials_rejected)
                     // v0.9.15.47: release any disconnect() that's
                     // waiting for the authoritative teardown signal.
                     // No-op if no disconnect is in flight.
@@ -255,8 +286,8 @@ class OpenVpnTunnel(private val context: Context) {
         }
         onStateChanged?.invoke(state)
 
-        val parsedProfile = try {
-            parseOvpn(ovpnContent, name)
+        val (parsedProfile, auth) = try {
+            parseProfile(ovpnContent, name)
         } catch (e: Exception) {
             PrivycsLogger.e(TAG, "Failed to parse .ovpn config", e)
             state = State.FAILED
@@ -279,6 +310,11 @@ class OpenVpnTunnel(private val context: Context) {
         }
 
         profile = parsedProfile
+        loginRejected = false
+        login = auth.takeIf { it.needed }?.also {
+            parsedProfile.mUsername = it.user
+            offerPassword(it.pass)
+        }
         remoteEndpoint = parsedProfile.mConnections?.firstOrNull()?.let {
             "${it.mServerName}:${it.mServerPort}"
         } ?: ""
@@ -464,6 +500,8 @@ class OpenVpnTunnel(private val context: Context) {
     }
 
     private fun cleanupListeners() {
+        if (login != null) offerPassword(null)
+        login = null
         OvpnVpnStatus.removeStateListener(stateListener)
         OvpnVpnStatus.removeByteCountListener(byteCountListener)
         OvpnVpnStatus.removeLogListener(logListener)
@@ -694,27 +732,6 @@ class OpenVpnTunnel(private val context: Context) {
     }
 
     /**
-     * Parse .ovpn content into an ics-openvpn VpnProfile. Handles all the
-     * inline blocks (<ca>, <cert>, <key>, <tls-auth>, <tls-crypt>) and
-     * `remote` / `proto` / `cipher` / `auth` directives natively - the
-     * gateway's .ovpn output feeds in unchanged.
-     *
-     * Cert-only auth (no user/pass) is the only mode we support today;
-     * setting mAuthenticationType to TYPE_CERTIFICATES short-circuits the
-     * password prompt the upstream app would otherwise show.
-     */
-    private fun parseOvpn(content: String, name: String): VpnProfile {
-        val parser = ConfigParser()
-        parser.parseConfig(StringReader(content))
-        val profile = parser.convertProfile()
-        profile.mName = name
-        profile.mUsername = null
-        profile.mPassword = null
-        profile.mAuthenticationType = VpnProfile.TYPE_CERTIFICATES
-        return profile
-    }
-
-    /**
      * Read the user's split-tunnel preferences (mode + package list) from
      * the shared SharedPreferences bucket "split_tunnel" and translate them
      * into VpnProfile.mAllowedAppsVpn + mAllowedAppsVpnAreDisallowed.
@@ -775,5 +792,27 @@ class OpenVpnTunnel(private val context: Context) {
         // from the underlying OpenVPN process events (TLS / PUSH_REPLY /
         // ping-restart / etc).
         private const val NATIVE_TAG = "OpenVPN"
+
+        /**
+         * Parse .ovpn content into an ics-openvpn VpnProfile. Handles all the
+         * inline blocks (<ca>, <cert>, <key>, <tls-auth>, <tls-crypt>) and
+         * `remote` / `proto` / `cipher` / `auth` directives natively - the
+         * gateway's .ovpn output feeds in unchanged.
+         *
+         * Credentials are returned separately and never part of the profile.
+         * Without them the type is forced to certificates, which
+         * short-circuits the password prompt the upstream app would show.
+         */
+        fun parseProfile(content: String, name: String): Pair<VpnProfile, OvpnAuth> {
+            val (bare, auth) = OvpnCredentials.split(content)
+            val parser = ConfigParser()
+            parser.parseConfig(StringReader(bare))
+            val profile = parser.convertProfile()
+            profile.mName = name
+            profile.mUsername = null
+            profile.mPassword = null
+            if (!auth.needed) profile.mAuthenticationType = VpnProfile.TYPE_CERTIFICATES
+            return profile to auth
+        }
     }
 }

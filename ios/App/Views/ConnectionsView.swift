@@ -118,6 +118,11 @@ struct ConnectionsView: View {
                                     editConfigFor = EditConfigTarget(connectionID: conn.id, config: cfg)
                                 } label: { Label("Edit \(configLabel(cfg))", systemImage: "pencil") }
                             }
+                            if cfg.wantsLogin {
+                                Button {
+                                    appState.editLogin(connectionID: conn.id, configID: cfg.id)
+                                } label: { Label("Change user name and password", systemImage: "key") }
+                            }
                         }
                         if conn.protocols.count > 1 {
                             Button(role: .destructive) {
@@ -402,7 +407,9 @@ struct EditProtocolConfigSheet: View {
     init(connectionID: String, config: ProtocolConfig) {
         self.connectionID = connectionID
         self.config = config
-        _text = State(initialValue: config.configContent)
+        // Saved credentials have their own dialog; saving puts them back.
+        _text = State(initialValue: config.protocol == .openvpn
+            ? OvpnCredentials.split(config.configContent).bare : config.configContent)
     }
 
     var body: some View {

@@ -12,6 +12,14 @@
       </div>
       <div class="flex items-center gap-2">
         <button
+          v-if="pool?.members?.some((m: any) => wantsLogin(m.config))"
+          @click="editCredentials"
+          class="text-gray-500 hover:text-primary-400"
+          :title="$t('credentials.edit')"
+        >
+          <KeyIcon class="w-5 h-5" />
+        </button>
+        <button
           @click="showSettingsModal = true"
           class="text-gray-500 hover:text-primary-400"
           :title="$t('pool-detail.button.edit-pool-title')"
@@ -548,18 +556,26 @@ import {
   TransitionChild,
 } from '@headlessui/vue'
 import AppSelect from '@/components/AppSelect.vue'
+import { wantsLogin } from '@/util/ovpnLogin'
+import { RequestCredentials } from '../../wailsjs/go/main/App'
 import DnsOverrideField from '@/components/DnsOverrideField.vue'
 import MtuOverrideFields from '@/components/MtuOverrideFields.vue'
 import {
   ArrowLeftIcon,
   Cog6ToothIcon,
   ExclamationTriangleIcon,
+  KeyIcon,
   PencilSquareIcon,
   TrashIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline'
 
 const { t } = useI18n()
+
+async function editCredentials() {
+  await RequestCredentials('pool', pool.value.id, '')
+  await vpn.fetchStatus()
+}
 
 // AppSelect carries string values via Listbox, so the numeric
 // rotation params get a string-typed proxy that converts in/out.

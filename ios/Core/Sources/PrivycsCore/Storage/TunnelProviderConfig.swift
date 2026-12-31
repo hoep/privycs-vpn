@@ -22,7 +22,8 @@ public enum TunnelProviderConfig {
         configId: String,
         dnsOverride: String,
         killSwitch: Bool,
-        mtuOverride: Int = 0
+        mtuOverride: Int = 0,
+        loginNotice: String = ""
     ) -> [String: Any] {
         var dict: [String: Any] = [
             "protocol": protocolRaw,
@@ -40,6 +41,9 @@ public enum TunnelProviderConfig {
         if MtuOverride.isValid(mtuOverride) {
             dict["mtu_override"] = mtuOverride
         }
+        // Translated here because the extension has no translations. Shown when
+        // on-demand needs OpenVPN credentials.
+        if !loginNotice.isEmpty { dict["login_notice"] = loginNotice }
         return dict
     }
 

@@ -200,7 +200,23 @@
     "not_found": "The certificate (expiry: {date}) could not be renewed: this device no longer exists on the gateway. Ask your administrator.",
     "dismiss": "Dismiss"
   },
+  "credentials": {
+    "title": "OpenVPN sign-in",
+    "intro": "“{name}” needs a user name and password.",
+    "intro-pool": "The servers in “{name}” need a user name and password.",
+    "username": "User name",
+    "password": "Password",
+    "save": "Save",
+    "connect": "Connect",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "edit": "Change user name and password",
+    "save-failed": "Could not save. Please try again.",
+    "notification": "“{name}” needs a user name and password to connect."
+  },
   "errors": {
+    "credentials_missing": "User name and password are needed for this connection.",
+    "credentials_rejected": "The server rejected the user name or password.",
     "certificate_expired": "The certificate expired on {date}. A new profile is needed.",
     "ppk_helper_outdated": "Post-quantum protection (PPK) needs a newer privileged helper than the one currently running. Restart it with: sudo systemctl restart privycs-vpn-helper",
     "ppk_profile_invalid": "This profile's post-quantum key (PPK) is incomplete or malformed — re-import the profile from your gateway.",

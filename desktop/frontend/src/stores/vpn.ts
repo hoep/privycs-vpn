@@ -9,7 +9,7 @@ import { i18n } from '../i18n'
 // frontend translates). Matched BEFORE the keyword heuristics below —
 // those are last-resort pattern matching and would otherwise swallow a
 // precise message into a generic one.
-const BACKEND_ERROR_KEYS = ['ppk_requires_macos', 'ppk_unsupported_windows', 'ppk_helper_outdated', 'ppk_profile_invalid'] as const
+const BACKEND_ERROR_KEYS = ['ppk_requires_macos', 'ppk_unsupported_windows', 'ppk_helper_outdated', 'ppk_profile_invalid', 'credentials_missing', 'credentials_rejected'] as const
 
 // Map raw backend errors to user-friendly messages.
 // Backend errors often contain Go stack details that confuse end users.
@@ -261,6 +261,18 @@ export const useVpnStore = defineStore('vpn', () => {
     }
   }
 
+  // For connects that do not run through connect(), such as pools.
+  function showConnectError(e: any) {
+    error.value = friendlyError(e, i18n.global.t('connect.error.pool-connect-failed'))
+  }
+
+  // Refresh without dropping the error of the connect just made.
+  async function fetchStatusQuietly() {
+    const shown = error.value
+    await fetchStatus()
+    if (shown) error.value = shown
+  }
+
   async function disconnect() {
     loading.value = true
     error.value = ''
@@ -347,6 +359,8 @@ export const useVpnStore = defineStore('vpn', () => {
     fetchStatus,
     fetchProtocols,
     connect,
+    showConnectError,
+    fetchStatusQuietly,
     disconnect,
     switchProtocol,
     init,

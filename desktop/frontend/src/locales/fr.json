@@ -200,7 +200,23 @@
     "not_found": "Le certificat (expiration : {date}) n’a pas pu être renouvelé : cet appareil n’existe plus sur la passerelle. Contactez votre administrateur.",
     "dismiss": "Masquer"
   },
+  "credentials": {
+    "title": "Connexion OpenVPN",
+    "intro": "« {name} » demande un nom d’utilisateur et un mot de passe.",
+    "intro-pool": "Les serveurs de « {name} » demandent un nom d’utilisateur et un mot de passe.",
+    "username": "Nom d’utilisateur",
+    "password": "Mot de passe",
+    "save": "Enregistrer",
+    "connect": "Se connecter",
+    "apply": "Appliquer",
+    "cancel": "Annuler",
+    "edit": "Modifier le nom d’utilisateur et le mot de passe",
+    "save-failed": "Échec de l’enregistrement. Réessayez.",
+    "notification": "« {name} » a besoin d’un nom d’utilisateur et d’un mot de passe pour se connecter."
+  },
   "errors": {
+    "credentials_missing": "Cette connexion demande un nom d’utilisateur et un mot de passe.",
+    "credentials_rejected": "Le serveur a refusé le nom d’utilisateur ou le mot de passe.",
     "certificate_expired": "Le certificat a expiré le {date}. Un nouveau profil est nécessaire.",
     "ppk_helper_outdated": "La protection post-quantique (PPK) exige un service d'assistance plus récent que celui en cours d'exécution. Redémarrez-le avec : sudo systemctl restart privycs-vpn-helper",
     "ppk_profile_invalid": "La clé post-quantique (PPK) de ce profil est incomplète ou invalide — réimportez le profil depuis votre passerelle.",

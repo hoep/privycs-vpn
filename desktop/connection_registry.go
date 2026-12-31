@@ -406,7 +406,8 @@ func (r *ConnectionRegistry) AddOrUpdate(connID string, name string, pc *Protoco
 		for i, existing := range conn.Protocols {
 			if existing.Protocol == pc.Protocol &&
 				existing.Filename == pc.Filename &&
-				existing.ConfigContent == pc.ConfigContent {
+				(existing.ConfigContent == pc.ConfigContent ||
+					pc.Protocol == "openvpn" && sameOvpnProfile(existing.ConfigContent, pc.ConfigContent)) {
 				replacedAt = i
 				break
 			}
@@ -417,6 +418,9 @@ func (r *ConnectionRegistry) AddOrUpdate(connID string, name string, pc *Protoco
 		// Preserve stable id+nickname across re-import.
 		pc.ID = keep.ID
 		pc.Nickname = keep.Nickname
+		if pc.Protocol == "openvpn" {
+			pc.ConfigContent = keepOvpnAuth(keep.ConfigContent, pc.ConfigContent)
+		}
 		conn.Protocols[replacedAt] = pc
 	} else {
 		// Genuinely new config. If it shares a (Protocol, Filename)

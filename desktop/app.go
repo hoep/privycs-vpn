@@ -89,6 +89,7 @@ type App struct {
 	// v1.0.0 Pro tier — license-key state, gated by ProGatingEnabled.
 	entitlement *EntitlementRepo
 	certs       *certRenewer
+	credentials credentialStore
 
 	// State
 	connected     bool
@@ -809,6 +810,7 @@ type StatusResponse struct {
 	ConnectionActiveID  string                       `json:"connection_active_config_id,omitempty"`
 	Error               string                       `json:"error,omitempty"`
 	CertificateNotices  []CertificateNotice          `json:"certificate_notices,omitempty"`
+	CredentialRequest   *CredentialRequest           `json:"credential_request,omitempty"`
 }
 
 // ConnectionConfigDescriptor is a denormalised snapshot of a
@@ -991,6 +993,7 @@ func (a *App) Status() *StatusResponse {
 		ConnectionConfigs:   connConfigs,
 		ConnectionActiveID:  connActiveConfigID,
 	}
+	resp.CredentialRequest = a.credentials.current()
 	if a.certs != nil {
 		resp.CertificateNotices = a.certs.Notices()
 	}
@@ -1192,6 +1195,20 @@ func (a *App) connectInternal(protocol string) (*StatusResponse, error) {
 		}
 	}
 
+	// Ask before connecting; without the login the server never answers. No
+	// other profile is tried instead: the user chose this one.
+	if a.activePoolID == "" {
+		if conn := a.connections.Active(); conn != nil {
+			if cfg := conn.GetActiveConfig(); cfg != nil && cfg.Protocol == a.activeProtocol {
+				content := a.credentials.fill(cfg.ID, cfg.Protocol, cfg.ConfigContent)
+				if err := a.credentialError("connection", conn.ID, cfg.ID, conn.Name, cfg.Protocol, content); err != nil {
+					log.Printf("Connect: %s: %v", cfg.ID, err)
+					return nil, err
+				}
+			}
+		}
+	}
+
 	// NOTE: pre-Phase-3 we activated the kill switch BEFORE Up() and
 	// rolled back on Up() failure. The new sinkhole system does NOT
 	// pre-block during connect attempts - if Up() succeeds the
@@ -1230,7 +1247,7 @@ func (a *App) connectInternal(protocol string) (*StatusResponse, error) {
 					tn := tunnelNameForSlot(cfg.ID, conn.Name)
 					setTunnelName(rp, tn)
 					if cerr := rp.Configure(
-						a.applyOverrides([]byte(cfg.ConfigContent), rp.Name()),
+						a.applyOverrides([]byte(a.credentials.fill(cfg.ID, cfg.Protocol, cfg.ConfigContent)), rp.Name()),
 					); cerr != nil {
 						log.Printf("Connect: re-Configure of active %s config failed: %v", cfg.Protocol, cerr)
 					}
@@ -1328,6 +1345,9 @@ func (a *App) connectInternal(protocol string) (*StatusResponse, error) {
 			tunnelUp = true
 			break
 		}
+		if ov, ok := proto.(*OpenVPNProtocol); ok && ov.authRejected.Load() {
+			break
+		}
 		time.Sleep(pollInterval)
 	}
 	a.mu.Lock()
@@ -1339,6 +1359,12 @@ func (a *App) connectInternal(protocol string) (*StatusResponse, error) {
 		a.mu.Unlock()
 		_ = proto.Down(appCtx)
 		a.mu.Lock()
+
+		if ov, ok := proto.(*OpenVPNProtocol); ok && ov.authRejected.Load() {
+			err := a.activeCredentialError()
+			log.Printf("Connect: %v", err)
+			return nil, err
+		}
 
 		a.renewCertAfterFailure()
 
@@ -3051,6 +3077,8 @@ func (a *App) connectActiveTarget() {
 	poolID := a.activePoolID
 	proto := a.activeProtocol
 	a.mu.RUnlock()
+	a.credentials.setAuto(true)
+	defer a.credentials.setAuto(false)
 	if poolID != "" {
 		if err := a.PickAndConnectActivePool(); err != nil {
 			log.Printf("connectActiveTarget: pool connect failed: %v", err)
@@ -3217,6 +3245,8 @@ func (a *App) startPoolRotator() {
 	}
 	a.poolRotator.Start(
 		func(poolID string) {
+			a.credentials.setAuto(true)
+			defer a.credentials.setAuto(false)
 			if err := a.PickAndConnectActivePool(); err != nil {
 				log.Printf("PoolRotator: rotation for %s failed: %v", poolID, err)
 			}
@@ -3354,6 +3384,11 @@ func (a *App) GetActiveConfigContent() (string, error) {
 		return "", fmt.Errorf("no config for active protocol")
 	}
 
+	if cfg.Protocol == "openvpn" {
+		// Saved credentials have their own dialog and stay out of the editor.
+		bare, _ := splitOvpnAuth(cfg.ConfigContent)
+		return bare, nil
+	}
 	return cfg.ConfigContent, nil
 }
 
@@ -3386,6 +3421,9 @@ func (a *App) SaveActiveConfigContent(content string) error {
 
 	// Update the config
 	a.mu.Lock()
+	if cfg.Protocol == "openvpn" {
+		content = keepOvpnAuth(cfg.ConfigContent, content)
+	}
 	cfg.ConfigContent = content
 
 	// Re-configure the protocol handler with new content
@@ -3552,6 +3590,7 @@ func (a *App) statusLocked() *StatusResponse {
 		resp.ConnectionID = conn.ID
 		resp.ConnectionProtocols = conn.AvailableProtocols()
 	}
+	resp.CredentialRequest = a.credentials.current()
 	if a.certs != nil {
 		resp.CertificateNotices = a.certs.Notices()
 	}

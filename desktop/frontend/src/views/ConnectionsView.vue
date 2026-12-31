@@ -230,6 +230,14 @@
             >
               <ArrowsPointingOutIcon class="w-3.5 h-3.5" />
             </button>
+            <button
+              v-if="conn.protocols?.some(wantsLogin)"
+              @click="editCredentials(conn.id)"
+              class="p-1 text-gray-500 hover:text-primary-400 transition-colors"
+              :title="$t('credentials.edit')"
+            >
+              <KeyIcon class="w-3.5 h-3.5" />
+            </button>
             <router-link
               :to="{ path: '/add', query: { connectionId: conn.id } }"
               class="p-1 text-gray-500 hover:text-primary-400 transition-colors"
@@ -425,13 +433,14 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useVpnStore } from '@/stores/vpn'
 import { usePoolStore } from '@/stores/pool'
-import { ListConnections, ActivateConnection, DeleteConnection, RenameConnection, FetchMyProfile, DownloadAndImportConfig, RemoveProtocolFromConnection, ImportConfig, GetSettings, UpdateSettings, SetConnectionDnsOverride, ValidateDnsOverride, SetConnectionMtuOverride } from '../../wailsjs/go/main/App'
+import { ListConnections, ActivateConnection, DeleteConnection, RenameConnection, FetchMyProfile, DownloadAndImportConfig, RemoveProtocolFromConnection, ImportConfig, GetSettings, UpdateSettings, SetConnectionDnsOverride, ValidateDnsOverride, SetConnectionMtuOverride, RequestCredentials } from '../../wailsjs/go/main/App'
 import { LogPrint } from '../../wailsjs/runtime/runtime'
 import ProtocolIcon from '@/components/ProtocolIcon.vue'
 import QrScanModal from '@/components/QrScanModal.vue'
 import DnsOverrideField from '@/components/DnsOverrideField.vue'
 import MtuOverrideFields from '@/components/MtuOverrideFields.vue'
 import { parseQrPayload } from '@/util/qrPayload'
+import { wantsLogin } from '@/util/ovpnLogin'
 import {
   PlusIcon,
   PencilIcon,
@@ -442,6 +451,7 @@ import {
   RectangleStackIcon,
   GlobeAltIcon,
   ArrowsPointingOutIcon,
+  KeyIcon,
 } from '@heroicons/vue/24/outline'
 
 const router = useRouter()
@@ -678,6 +688,11 @@ async function selectProtocol(connId: string, protocol: string) {
   } catch (e: any) {
     actionError.value = t('connections.error.switch-protocol-failed')
   }
+}
+
+async function editCredentials(id: string) {
+  await RequestCredentials('connection', id, '')
+  await vpn.fetchStatus()
 }
 
 async function remove(id: string) {

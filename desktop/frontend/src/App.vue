@@ -41,6 +41,8 @@
          like the app is frozen for a few seconds at cold start. -->
     <AppLoadingToast />
 
+    <CredentialsDialog />
+
     <!-- Bottom Navigation -->
     <nav class="flex items-center justify-around py-2 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700/50">
       <router-link
@@ -65,6 +67,7 @@ import { useVpnStore } from '@/stores/vpn'
 import PoolImportToast from '@/components/PoolImportToast.vue'
 import AppLoadingToast from '@/components/AppLoadingToast.vue'
 import CertificateNotices from '@/components/CertificateNotices.vue'
+import CredentialsDialog from '@/components/CredentialsDialog.vue'
 import {
   ShieldCheckIcon,
   Cog6ToothIcon,

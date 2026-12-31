@@ -653,10 +653,16 @@ func (a *App) connectToPoolMember(m *PoolMember) error {
 	}
 	activePoolID := a.activePoolID
 	var poolSplitTunnel PoolSplitTunnel
+	content := a.credentials.fill(activePoolID, m.Config.Protocol, m.Config.ConfigContent)
+	var credErr error
 	if pool := a.pools.Get(activePoolID); pool != nil {
 		poolSplitTunnel = pool.SplitTunnel
+		credErr = a.credentialError("pool", pool.ID, "", pool.Name, m.Config.Protocol, content)
 	}
 	a.mu.Unlock()
+	if credErr != nil {
+		return credErr
+	}
 
 	// Member-unique tunnel name. setTunnelName mutates proto's
 	// internal ifaceName field; safe outside a.mu because each
@@ -695,13 +701,13 @@ func (a *App) connectToPoolMember(m *PoolMember) error {
 	if preWritten {
 		if wg, ok := proto.(*WireGuardProtocol); ok {
 			if err := wg.AdoptExistingConfig(); err != nil {
-				configErr = proto.Configure(applyAllPatches([]byte(m.Config.ConfigContent)))
+				configErr = proto.Configure(applyAllPatches([]byte(content)))
 			}
 		} else {
-			configErr = proto.Configure(applyAllPatches([]byte(m.Config.ConfigContent)))
+			configErr = proto.Configure(applyAllPatches([]byte(content)))
 		}
 	} else {
-		configErr = proto.Configure(applyAllPatches([]byte(m.Config.ConfigContent)))
+		configErr = proto.Configure(applyAllPatches([]byte(content)))
 	}
 	if configErr != nil {
 		return fmt.Errorf("invalid pool-member config: %w", configErr)
@@ -1151,6 +1157,10 @@ func (a *App) PickAndConnectActivePool() error {
 		connectStart := time.Now()
 		if err := a.connectToPoolMember(member); err != nil {
 			lastErr = err
+			if isCredentialError(err) {
+				// All servers of the pool share the login.
+				break
+			}
 			a.markMemberUnreachable(pool, member, err.Error())
 			log.Printf("Pool %s: connect to %s failed after %dms (%v) - retrying with next member",
 				pool.Name, member.Name, time.Since(connectStart).Milliseconds(), err)

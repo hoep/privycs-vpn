@@ -45,6 +45,12 @@ struct PoolDetailView: View {
                 }
                 .disabled(pool.members.isEmpty)
 
+                if pool.members.contains(where: { $0.config.wantsLogin }) {
+                    Button {
+                        appState.editLogin(connectionID: "pool:\(pool.id)", configID: "")
+                    } label: { Label("Change user name and password", systemImage: "key") }
+                }
+
                 if let mem = appState.activePoolMember, appState.activePool?.id == pool.id {
                     HStack {
                         Text("Current member").foregroundStyle(.secondary)
@@ -162,7 +168,8 @@ struct PoolDetailView: View {
     /// later change can't revert an earlier one (each setter used to start
     /// from the original snapshot and silently drop the other fields).
     private func persist() {
-        var p = pool
+        // The login may have been changed while this page was open.
+        var p = appState.pools.first { $0.id == pool.id } ?? pool
         p.policy = policy
         if rotationInterval == 0 {
             p.rotation = nil

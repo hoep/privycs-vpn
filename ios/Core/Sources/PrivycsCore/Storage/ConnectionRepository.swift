@@ -117,7 +117,8 @@ public actor ConnectionRepository {
                 existingIndex = conn.protocols.firstIndex(where: {
                     $0.protocol == config.protocol &&
                     $0.filename == config.filename &&
-                    $0.configContent == config.configContent
+                    ($0.configContent == config.configContent ||
+                        (config.protocol == .openvpn && OvpnCredentials.same($0.configContent, config.configContent)))
                 })
             }
             if let idx = existingIndex {
@@ -129,7 +130,9 @@ public actor ConnectionRepository {
                     protocol: config.protocol,
                     filename: config.filename,
                     nickname: keep.nickname,
-                    configContent: config.configContent,
+                    configContent: config.protocol == .openvpn
+                        ? OvpnCredentials.keep(keep.configContent, in: config.configContent)
+                        : config.configContent,
                     serverAddress: config.serverAddress
                 )
             } else {

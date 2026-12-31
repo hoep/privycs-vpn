@@ -61,6 +61,9 @@ class PoolConnector(
             splitTunnel: com.privycs.vpn.data.models.PoolSplitTunnel? = null
         ): Boolean
 
+        /** Asks the user for the login if the member cannot connect without. */
+        fun credentialsMissing(member: PoolMember): Boolean
+
         /**
          * Tears down the current tunnel synchronously.
          *
@@ -195,6 +198,13 @@ class PoolConnector(
                 }
             }
             attempted.add(member.id)
+
+            // All servers of the pool share the login: the user is being
+            // asked, and no member is to blame.
+            if (member.config.protocol == VpnProtocol.OPENVPN && tunnelOps.credentialsMissing(member)) {
+                Log.i(tag, "user name and password needed - stopping")
+                return null
+            }
 
             Log.i(tag, "attempt ${attempt + 1}/$MAX_CONNECT_ATTEMPTS member=${member.name}")
 

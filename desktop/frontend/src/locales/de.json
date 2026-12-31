@@ -200,7 +200,23 @@
     "not_found": "Das Zertifikat (Ablauf: {date}) konnte nicht erneuert werden: Dieses Gerät gibt es auf dem Gateway nicht mehr. Wende dich an deinen Administrator.",
     "dismiss": "Ausblenden"
   },
+  "credentials": {
+    "title": "OpenVPN-Anmeldung",
+    "intro": "„{name}“ braucht einen Benutzernamen und ein Passwort.",
+    "intro-pool": "Die Server in „{name}“ brauchen einen Benutzernamen und ein Passwort.",
+    "username": "Benutzername",
+    "password": "Passwort",
+    "save": "Speichern",
+    "connect": "Verbinden",
+    "apply": "Übernehmen",
+    "cancel": "Abbrechen",
+    "edit": "Benutzername und Passwort ändern",
+    "save-failed": "Speichern fehlgeschlagen. Bitte versuche es noch einmal.",
+    "notification": "„{name}“ braucht zum Verbinden Benutzername und Passwort."
+  },
   "errors": {
+    "credentials_missing": "Für diese Verbindung werden Benutzername und Passwort benötigt.",
+    "credentials_rejected": "Der Server hat Benutzername oder Passwort abgelehnt.",
     "certificate_expired": "Das Zertifikat ist am {date} abgelaufen. Es wird ein neues Profil benötigt.",
     "ppk_helper_outdated": "Post-Quanten-Schutz (PPK) braucht einen neueren Hilfsdienst als den gerade laufenden. Starte ihn neu mit: sudo systemctl restart privycs-vpn-helper",
     "ppk_profile_invalid": "Der Post-Quanten-Schlüssel (PPK) dieses Profils ist unvollständig oder fehlerhaft — importiere das Profil erneut von deinem Gateway.",

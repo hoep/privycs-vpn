@@ -164,11 +164,18 @@ func (a *App) tryFailoverProtocol(excludeOriginalConfigID string) (string, error
 			continue
 		}
 
+		content := a.credentials.fill(cfg.ID, cfg.Protocol, cfg.ConfigContent)
+		if _, auth := splitOvpnAuth(content); cfg.Protocol == "openvpn" && auth.missing() {
+			log.Printf("Failover: skip %s — user name and password not saved", label)
+			tried = append(tried, label+"(no-credentials)")
+			continue
+		}
+
 		log.Printf("Failover: trying %s (excluded id=%s, prior tried: %v)", label, excludeOriginalConfigID, tried)
 		wailsRuntime.EventsEmit(a.ctx, "vpn:failover", label)
 
 		setTunnelName(proto, tunnelNameForSlot(cfg.ID, conn.Name))
-		if err := proto.Configure(a.applyDnsOverride([]byte(cfg.ConfigContent), proto.Name())); err != nil {
+		if err := proto.Configure(a.applyDnsOverride([]byte(content), proto.Name())); err != nil {
 			log.Printf("Failover: configure %s failed: %v", label, err)
 			tried = append(tried, label+"(configure-err)")
 			continue

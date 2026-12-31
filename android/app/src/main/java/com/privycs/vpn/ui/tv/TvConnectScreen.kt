@@ -117,6 +117,7 @@ fun TvConnectScreen(
             )
             Spacer(Modifier.height(16.dp))
             com.privycs.vpn.ui.components.CertNotices()
+            com.privycs.vpn.ui.components.CredentialsDialog()
 
             // Regular Compose-foundation LazyColumn: foundation 1.7 (pinned via
             // the Compose BOM) handles D-pad focus + scrolling natively, so we

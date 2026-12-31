@@ -31,6 +31,8 @@ final class VPNTunnelManager: ObservableObject {
     private var activeConnectionID = ""
     private var activeProtocol: VpnProtocol?
     private var isPTPTunnel = false
+    /// OpenVPN logins the user did not want saved, by OvpnLoginState.key.
+    var sessionLogins: [String: (user: String, pass: String)] = [:]
     private var onDemandEnabled = false
     private var dnsOverride = ""
     /// Per-protocol MTU override for the current connect, already
@@ -131,7 +133,7 @@ final class VPNTunnelManager: ObservableObject {
     func connect(_ connection: SavedConnection, onDemand: Bool = false, dnsOverride: String = "",
                  failoverOrder: [VpnProtocol] = [], killSwitch: Bool = true,
                  rules: [NetworkRule] = [], engineOrder: [VpnProtocol]? = nil,
-                 mtuOverride: [String: Int] = [:]) async throws {
+                 mtuOverride: [String: Int] = [:], automatic: Bool = false) async throws {
         // Build the ordered candidate configs for runtime auto-failover.
         //   • engineOrder set (Automatic protocol selection ON) → the engine's
         //     country/roaming/adaptive order, IGNORING the manual activeConfigID.
@@ -175,9 +177,10 @@ final class VPNTunnelManager: ObservableObject {
             let isLast = idx == candidates.count - 1
             do {
                 let config = try await CertRenewal.usable(candidate, connectionID: connection.id)
+                let options = try loginOptions(connection, config, automatic: automatic)
                 let conn: NEVPNConnection = config.protocol == .ipsec
                     ? try await connectViaIKEv2(connection: connection, config: config).connection
-                    : try await connectViaPTP(connection: connection, config: config).connection
+                    : try await connectViaPTP(connection: connection, config: config, options: options).connection
                 // Last/only candidate → fire-and-forget exactly as before (start
                 // returns, the health monitor catches any later drop). With more
                 // candidates left, wait for the tunnel to actually establish and
@@ -201,6 +204,12 @@ final class VPNTunnelManager: ObservableObject {
                     Task { await self.prepareSwitchManagers(c, activeProtocol: ap) }
                     return
                 }
+                if idx == 0, options != nil,
+                   let p = OvpnCredentials.problem(fromError: TunnelStatsStore.read()?.lastError ?? "") {
+                    TunnelStatsStore.clear()
+                    await stopTunnelSessions(reload: false)
+                    throw CredentialsNeeded(problem: p)
+                }
                 PrivycsLog.log("connect: \(config.protocol.rawValue) did not establish — failing over")
                 onConnectFailure?(config.protocol)
                 // The date explains more than a later attempt's timeout.
@@ -209,6 +218,12 @@ final class VPNTunnelManager: ObservableObject {
                 // candidate reloads preferences itself, and a successful connect
                 // reloads once. (Reduces the redundant per-candidate reload.)
                 await stopTunnelSessions(reload: false)
+            } catch let needed as CredentialsNeeded {
+                // The user chose this profile and is asked; no other one is
+                // tried instead. Later candidates are skipped without asking.
+                if idx == 0 { throw needed }
+                PrivycsLog.log("connect: openvpn skipped — user name and password not saved")
+                if lastError == nil { lastError = needed }
             } catch {
                 PrivycsLog.log("connect: \(candidate.protocol.rawValue) start error: \(error.localizedDescription)")
                 onConnectFailure?(candidate.protocol)
@@ -503,21 +518,46 @@ final class VPNTunnelManager: ObservableObject {
     /// needs the manager reloaded before it accepts the start. WG retries up to
     /// 8× (reload → retry). Without this a fresh connect/auto-arm silently fails
     /// — a prime cause of "doesn't connect in doze".
-    private func startTunnelRetrying(_ mgr: NEVPNManager, attempt: Int = 0) async throws {
+    private func startTunnelRetrying(_ mgr: NEVPNManager, options: [String: NSObject]? = nil,
+                                     attempt: Int = 0) async throws {
         do {
-            try mgr.connection.startVPNTunnel()
+            try mgr.connection.startVPNTunnel(options: options)
         } catch let err as NEVPNError where
             (err.code == .configurationStale || err.code == .configurationInvalid) && attempt < 8 {
             PrivycsLog.log("startTunnel stale/invalid (attempt \(attempt)) — reloading + retrying")
             try await mgr.loadFromPreferences()
-            try await startTunnelRetrying(mgr, attempt: attempt + 1)
+            try await startTunnelRetrying(mgr, options: options, attempt: attempt + 1)
         } catch {
             throw error
         }
     }
 
+    /// The login for the tunnel, or nil if the profile needs none. Without it
+    /// the server never answers, so look first.
+    private func loginOptions(_ connection: SavedConnection, _ config: ProtocolConfig,
+                              automatic: Bool) throws -> [String: NSObject]? {
+        guard config.protocol == .openvpn else { return nil }
+        let auth = OvpnCredentials.split(config.configContent).auth
+        guard auth.needed else { return nil }
+        let key = OvpnLoginState.key(connectionID: connection.id, configID: config.id)
+        let login = sessionLogins[key] ?? (user: auth.user, pass: auth.pass)
+        let refused = automatic && OvpnLoginState.isRefused(key)
+        if login.user.isEmpty || refused {
+            throw CredentialsNeeded(problem: .init(rejected: !login.user.isEmpty,
+                                                   connectionID: connection.id, configID: config.id))
+        }
+        OvpnLoginState.reset(key)
+        TunnelStatsStore.clear()   // an old rejection must not count for this start
+        return ["ovpn_user": login.user as NSString, "ovpn_pass": login.pass as NSString]
+    }
+
+    private func loginNotice(_ connection: SavedConnection, _ config: ProtocolConfig) -> String {
+        config.wantsLogin ? loc("“\(connection.name)” needs a user name and password to connect.") : ""
+    }
+
     @discardableResult
-    private func connectViaPTP(connection: SavedConnection, config: ProtocolConfig) async throws -> NETunnelProviderManager {
+    private func connectViaPTP(connection: SavedConnection, config: ProtocolConfig,
+                               options: [String: NSObject]?) async throws -> NETunnelProviderManager {
         // Per-protocol manager: ONE NETunnelProviderManager per (connection,
         // protocol) — named distinctly — so the widget can switch protocols by
         // stop+start (no reconfigure, which the widget extension can't do).
@@ -537,7 +577,8 @@ final class VPNTunnelManager: ObservableObject {
             configId: config.id,
             dnsOverride: dnsOverride,
             killSwitch: killSwitch,
-            mtuOverride: resolvedMTU(for: config.protocol)
+            mtuOverride: resolvedMTU(for: config.protocol),
+            loginNotice: loginNotice(connection, config)
         )
         applyKillSwitch(proto)
         mgr.protocolConfiguration = proto
@@ -553,7 +594,7 @@ final class VPNTunnelManager: ObservableObject {
         }
         try await mgr.saveToPreferences()
         try await mgr.loadFromPreferences()
-        try await startTunnelRetrying(mgr)
+        try await startTunnelRetrying(mgr, options: options)
         return mgr
     }
 
@@ -604,7 +645,8 @@ final class VPNTunnelManager: ObservableObject {
             configId: config.id,
             dnsOverride: dnsOverride,
             killSwitch: killSwitch,
-            mtuOverride: resolvedMTU(for: config.protocol)
+            mtuOverride: resolvedMTU(for: config.protocol),
+            loginNotice: loginNotice(connection, config)
         )
         applyKillSwitch(proto)
         mgr.protocolConfiguration = proto
@@ -792,7 +834,8 @@ final class VPNTunnelManager: ObservableObject {
                     protocolRaw: cfg.protocol.rawValue, configContent: cfg.configContent,
                     connectionId: connection.id, configId: cfg.id,
                     dnsOverride: dnsOverride, killSwitch: killSwitch,
-                    mtuOverride: resolvedMTU(for: cfg.protocol))
+                    mtuOverride: resolvedMTU(for: cfg.protocol),
+                    loginNotice: loginNotice(connection, cfg))
                 applyKillSwitch(p)
                 m.protocolConfiguration = p
                 m.localizedDescription = name

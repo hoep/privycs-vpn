@@ -107,6 +107,10 @@ final class AppState: ObservableObject {
     /// Client certificates that need the user (see CertRenewal).
     @Published var certNotices: [CertRenewer.Notice] = []
     private var certGeneration = 0
+    /// OpenVPN login the user has to enter (see OvpnLogin).
+    @Published var credentialRequest: CredentialRequest?
+    /// Asked and not answered yet.
+    var askedLogins: Set<String> = []
 
     // Active pool context (nil when a single connection is active).
     @Published var activePool: Pool?
@@ -255,7 +259,7 @@ final class AppState: ObservableObject {
         }
     }
 
-    func connectSelected() async {
+    func connectSelected(automatic: Bool = false) async {
         // Re-entrancy guard: a double-tap (or an overlapping rule-driven +
         // manual connect) must not launch two connect walks against the single
         // shared NEVPNManager slot at once. `connecting` is the in-flight latch.
@@ -264,7 +268,7 @@ final class AppState: ObservableObject {
         // A manual connect cancels any active pause.
         pausedUntil = nil; pauseTimer?.cancel(); pauseTimer = nil
         if let pool = selectedPool {
-            await connectPool(pool)
+            await connectPool(pool, automatic: automatic)
         } else if let conn = selectedConnection {
             // A single connection is now active — clear any pool context so
             // the pool indicator card (rotate / next-rotation) disappears.
@@ -279,8 +283,8 @@ final class AppState: ObservableObject {
                                                  failoverOrder: settings.protocolFailoverOrder,
                                                  killSwitch: settings.killSwitchEnabled,
                                                  rules: rules, engineOrder: engineOrder(for: conn),
-                                                 mtuOverride: resolvedMTU(for: conn)) }
-            catch { connectError = error.localizedDescription }
+                                                 mtuOverride: resolvedMTU(for: conn), automatic: automatic) }
+            catch { connectFailed(error, automatic: automatic) }
         }
     }
 
@@ -297,6 +301,7 @@ final class AppState: ObservableObject {
             return
         }
         startHealthMonitor()   // restart → failure counter resets
+        if !connecting { checkLoginProblem() }
         // A timed pause's in-app timer (Task.sleep) does NOT survive iOS
         // suspension/doze, so a pause that elapsed while backgrounded never
         // auto-resumed ("connection stale"). On return to the foreground,
@@ -359,7 +364,7 @@ final class AppState: ObservableObject {
         }
         if connectThis {
             // connectSelected also arms persistent on-demand.
-            if !status.connected, !connecting { await connectSelected() }
+            if !status.connected, !connecting { await connectSelected(automatic: true) }
         } else if matched.matchType == .ssidPattern || matched.matchType == .bssid {
             // INEXPRESSIBLE off-rule (glob SSID / BSSID): on-demand can't encode
             // it, so the armed profile's Connect rules would fight us here →
@@ -497,7 +502,7 @@ final class AppState: ObservableObject {
         return order.isEmpty ? nil : order
     }
 
-    func connectPool(_ pool: Pool) async {
+    func connectPool(_ pool: Pool, automatic: Bool = false) async {
         connecting = true
         defer { connecting = false }
 
@@ -537,7 +542,11 @@ final class AppState: ObservableObject {
                 let synth = synthConnection(for: member, pool: updated)
                 try await tunnelManager.connect(synth, onDemand: settings.networkRulesEnabled,
                                                 dnsOverride: resolvedDNS(for: synth), killSwitch: settings.killSwitchEnabled, rules: rules,
-                                                mtuOverride: resolvedMTU(for: synth))
+                                                mtuOverride: resolvedMTU(for: synth), automatic: automatic)
+            } catch let error as CredentialsNeeded {
+                // All servers of the pool share the login; none is to blame.
+                connectFailed(error, automatic: automatic)
+                return
             } catch {
                 lastError = error.localizedDescription
                 await poolHealth.markUnreachable(pool: pool.id, member: member.id)
@@ -678,8 +687,14 @@ final class AppState: ObservableObject {
         nextRotationAt = updated.rotation?.nextRotationAt ?? 0
         resetSpeedTracking()
         let synth = synthConnection(for: member, pool: updated)
-        try? await tunnelManager.connect(synth, onDemand: settings.networkRulesEnabled, dnsOverride: resolvedDNS(for: synth), killSwitch: settings.killSwitchEnabled, rules: rules,
-                                                mtuOverride: resolvedMTU(for: synth))
+        do {
+            try await tunnelManager.connect(synth, onDemand: settings.networkRulesEnabled, dnsOverride: resolvedDNS(for: synth), killSwitch: settings.killSwitchEnabled, rules: rules,
+                                            mtuOverride: resolvedMTU(for: synth), automatic: true)
+        } catch let error as CredentialsNeeded {
+            connectFailed(error, automatic: true)
+        } catch {
+            // The next rotation tries another member.
+        }
     }
 
     // MARK: - Import + Gateway (Session 5)
@@ -754,7 +769,7 @@ final class AppState: ObservableObject {
                                              killSwitch: settings.killSwitchEnabled,
                                              rules: rules,
                                              mtuOverride: resolvedMTU(for: conn)) }
-        catch { connectError = error.localizedDescription }
+        catch { connectFailed(error, automatic: false) }
     }
 
     /// Remove one protocol config from a connection.
@@ -844,12 +859,14 @@ final class AppState: ObservableObject {
                 self.connecting = true
                 defer { self.connecting = false }
                 self.resetSpeedTracking()
-                try? await self.tunnelManager.connect(conn, onDemand: self.settings.networkRulesEnabled,
+                do { try await self.tunnelManager.connect(conn, onDemand: self.settings.networkRulesEnabled,
                                                       dnsOverride: self.resolvedDNS(for: conn),
                                                       failoverOrder: self.settings.protocolFailoverOrder,
                                                       killSwitch: self.settings.killSwitchEnabled,
                                                       rules: self.rules, engineOrder: self.engineOrder(for: conn),
-                                                      mtuOverride: self.resolvedMTU(for: conn))
+                                                      mtuOverride: self.resolvedMTU(for: conn), automatic: true) }
+                catch let error as CredentialsNeeded { self.connectFailed(error, automatic: true) }
+                catch {}
             }
 
         case .pool:
@@ -857,7 +874,7 @@ final class AppState: ObservableObject {
             await ruleConnect(targetID: "pool:\(id)") {
                 guard let pool = self.pools.first(where: { $0.id == id }) else { return }
                 self.selectedTargetID = "pool:\(id)"
-                await self.connectPool(pool)
+                await self.connectPool(pool, automatic: true)
             }
 
         case .connectActive:
@@ -865,7 +882,7 @@ final class AppState: ObservableObject {
             // (not a pinned target) — Android CONNECT_ACTIVE semantics.
             let key = selectedTargetID.isEmpty ? "active" : selectedTargetID
             await ruleConnect(targetID: key) {
-                await self.connectSelected()
+                await self.connectSelected(automatic: true)
             }
         }
     }
@@ -1139,6 +1156,7 @@ final class AppState: ObservableObject {
         Task {
             for await st in await tunnelManager.observeStatus() {
                 self.status = st
+                if !st.connected, !connecting { checkLoginProblem() }
                 self.ingestSpeedSample(st)
                 self.pushWidgetSnapshot()
                 // Profile sync (Settings → App): on first launch, reflect the

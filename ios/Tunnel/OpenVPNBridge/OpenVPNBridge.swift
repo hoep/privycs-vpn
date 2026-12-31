@@ -57,6 +57,9 @@ public final class OpenVPNBridge: NSObject, TunnelProtocolBridge, @unchecked Sen
     /// OS actually acts on.
     private var mtuOverride = 0
 
+    /// Set when the profile logs in with a user name and password.
+    private var login: (connectionID: String, configID: String)?
+
     /// Seconds to wait for a terminal connect event before failing the start.
     /// Without this the CheckedContinuation only resumes on connected /
     /// disconnected / error — if OpenVPN3 never emits any of those (e.g. it
@@ -143,9 +146,19 @@ public final class OpenVPNBridge: NSObject, TunnelProtocolBridge, @unchecked Sen
 
         let config = OpenVPNConfiguration()
         config.fileContent = configData
+        let user = providerConfig["ovpn_user"] as? String
+        // Without a certificate OpenVPN3 would look for one in a keychain.
+        if user != nil && !OvpnCredentials.hasClientCert(raw) { config.disableClientCert = true }
 
         do {
             _ = try adapter.apply(configuration: config)
+            if let user {
+                let credentials = OpenVPNCredentials()
+                credentials.username = user
+                credentials.password = providerConfig["ovpn_pass"] as? String ?? ""
+                try adapter.provide(credentials: credentials)
+                login = (providerConfig["connection_id"] as? String ?? "", providerConfig["config_id"] as? String ?? "")
+            }
         } catch {
             throw TunnelError.nativeFault("OpenVPN config apply: \(error.localizedDescription)")
         }
@@ -238,6 +251,13 @@ extension OpenVPNBridge: OpenVPNAdapterDelegate {
 
     public func openVPNAdapter(_ adapter: OpenVPNAdapter, handleError error: Error) {
         logger.error("OVPN error: \(error.localizedDescription, privacy: .public)")
+        let e = error as NSError
+        if let login, e.domain == OpenVPNAdapterErrorDomain, e.code == OpenVPNAdapterError.authFailed.rawValue {
+            OvpnLoginState.markRefused(OvpnLoginState.key(connectionID: login.connectionID, configID: login.configID))
+            resumeConnect(.failure(TunnelError.nativeFault(OvpnCredentials.errorText(
+                .init(rejected: true, connectionID: login.connectionID, configID: login.configID)))))
+            return
+        }
         resumeConnect(.failure(error))
     }
 
