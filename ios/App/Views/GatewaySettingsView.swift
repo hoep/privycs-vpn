@@ -14,12 +14,12 @@ struct GatewaySettingsView: View {
     var body: some View {
         Form {
             Section {
-                TextField("https://gateway.example.com", text: $url, prompt: Text(verbatim: "https://gateway.example.com"))
+                TextField("https://gateway.example.com", text: $url, prompt: pvcsPrompt(Text(verbatim: "https://gateway.example.com")))
                     .pvcsPlaceholderOnly()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
-                SecureField("API key", text: $apiKey, prompt: Text("API key"))
+                SecureField("API key", text: $apiKey, prompt: pvcsPrompt(Text("API key")))
                     .pvcsPlaceholderOnly()
                     .textInputAutocapitalization(.never)
             } footer: {
@@ -45,7 +45,7 @@ struct GatewaySettingsView: View {
                 }
             }
         }
-        .navigationTitle("Privycs Gateway")
+        .navigationTitle(loc("Privycs Gateway"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             url = appState.settings.gatewayURL

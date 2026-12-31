@@ -46,7 +46,12 @@ struct ProtocolBadge: View {
             if let endpoint, !endpoint.isEmpty, !compact {
                 Text(endpoint)
                     .font(PrivycsFont.ui(11))
+                    #if os(macOS)
+                    // The dark red of WireGuard is unreadable at this size.
+                    .foregroundStyle(active ? PrivycsColor.onSurface : tint)
+                    #else
                     .foregroundStyle(tint.opacity(0.7))
+                    #endif
                     .lineLimit(1)
             }
         }

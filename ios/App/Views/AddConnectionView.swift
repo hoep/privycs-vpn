@@ -77,7 +77,7 @@ struct AddConnectionView: View {
                     Section { Text(err).foregroundStyle(.red).font(PrivycsFont.caption) }
                 }
             }
-            .navigationTitle("Add Config")
+            .navigationTitle(loc("Add Config"))
             .fileImporter(
                 isPresented: $showFileImporter,
                 allowedContentTypes: [UTType.data],
@@ -263,11 +263,11 @@ struct GatewayConfigSheet: View {
                     }
                 }
             }
-            .navigationTitle("Remote Configs")
+            .navigationTitle(loc("Remote Configs"))
             .navigationBarTitleDisplayMode(.inline)
             // Default placement: a navigation-bar search field on iOS/iPadOS, a
             // toolbar one on the Mac App Store build.
-            .searchable(text: $query, prompt: Text("Search by name or interface"))
+            .searchable(text: $query, prompt: pvcsPrompt(Text("Search by name or interface")))
             .toolbar {
                 ToolbarItem(placement: .pvcsTrailing) { Button("Done") { dismiss() } }
             }

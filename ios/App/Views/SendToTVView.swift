@@ -66,7 +66,7 @@ struct SendToTVView: View {
                         }
                         .pvcsRowButton()
                     } else {
-                        SecureField(loc("Backup passphrase"), text: $passphrase, prompt: Text(loc("Backup passphrase")))
+                        SecureField(loc("Backup passphrase"), text: $passphrase, prompt: pvcsPrompt(Text(loc("Backup passphrase"))))
                             .pvcsPlaceholderOnly()
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     }

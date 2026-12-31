@@ -18,7 +18,7 @@ struct BackupView: View {
     var body: some View {
         Form {
             Section {
-                SecureField("Passphrase", text: $password, prompt: Text("Passphrase"))
+                SecureField("Passphrase", text: $password, prompt: pvcsPrompt(Text("Passphrase")))
                     .pvcsPlaceholderOnly()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -63,7 +63,7 @@ struct BackupView: View {
                 }
             }
         }
-        .navigationTitle("Backup & Restore")
+        .navigationTitle(loc("Backup & Restore"))
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter,
                       allowedContentTypes: [.json, .data],

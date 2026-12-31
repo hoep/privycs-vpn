@@ -24,7 +24,7 @@ struct AddPoolView: View {
         AdaptiveNavStack {
             Form {
                 Section("Name") {
-                    TextField("Pool name", text: $name, prompt: Text("Pool name"))
+                    TextField("Pool name", text: $name, prompt: pvcsPrompt(Text("Pool name")))
                         .pvcsPlaceholderOnly()
                 }
                 Section("Selection policy") {
@@ -54,7 +54,7 @@ struct AddPoolView: View {
                     }
                 }
             }
-            .navigationTitle("New Pool")
+            .navigationTitle(loc("New Pool"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .pvcsTrailing) {

@@ -27,6 +27,7 @@ enum ScreenshotRun {
                 ("add", 820, AnyView(RootView(tab: .add))),
                 ("settings", 2100, AnyView(RootView(tab: .settings))),
                 ("help", 820, AnyView(RootView(tab: .help))),
+                ("welcome", 560, AnyView(RootView(tab: .connect).environmentObject(AppState()))),
                 ("backup", 620, nav(BackupView())),
                 ("gateway", 520, nav(GatewaySettingsView())),
                 ("rules", 760, nav(NetworkRulesView())),
@@ -51,11 +52,12 @@ enum ScreenshotRun {
 
     private static func shoot<V: View>(_ view: V, height: CGFloat, to path: String) async {
         let size = NSSize(width: 440, height: height)
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+        let window = TallWindow(contentRect: NSRect(origin: .zero, size: size),
                               styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: view)
         window.setContentSize(size)
+        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         try? await Task.sleep(nanoseconds: 900_000_000)
         if let frame = window.contentView?.superview,
@@ -64,6 +66,11 @@ enum ScreenshotRun {
             try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
         }
         window.close()
+    }
+
+    /// Not limited to the height of the runner's small screen.
+    private final class TallWindow: NSWindow {
+        override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
     }
 
     private static func sample() -> AppState {

@@ -19,7 +19,7 @@ struct AddRuleSheet: View {
         AdaptiveNavStack {
             Form {
                 Section("Name") {
-                    TextField("Optional", text: $name, prompt: Text("Optional"))
+                    TextField("Optional", text: $name, prompt: pvcsPrompt(Text("Optional")))
                         .pvcsPlaceholderOnly()
                 }
                 Section {
@@ -40,15 +40,15 @@ struct AddRuleSheet: View {
                             Text("Wi-Fi or Mobile").tag("wifi_mobile")
                         }
                     case .ssidExact:
-                        TextField("SSID", text: $matchValue, prompt: Text("SSID"))
+                        TextField("SSID", text: $matchValue, prompt: pvcsPrompt(Text("SSID")))
                             .pvcsPlaceholderOnly()
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     case .ssidPattern:
-                        TextField("Pattern (e.g. Cafe*)", text: $matchValue, prompt: Text("Pattern (e.g. Cafe*)"))
+                        TextField("Pattern (e.g. Cafe*)", text: $matchValue, prompt: pvcsPrompt(Text("Pattern (e.g. Cafe*)")))
                             .pvcsPlaceholderOnly()
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     case .bssid:
-                        TextField("MAC (AA:BB:CC:DD:EE:FF)", text: $matchValue, prompt: Text("MAC (AA:BB:CC:DD:EE:FF)"))
+                        TextField("MAC (AA:BB:CC:DD:EE:FF)", text: $matchValue, prompt: pvcsPrompt(Text("MAC (AA:BB:CC:DD:EE:FF)")))
                             .pvcsPlaceholderOnly()
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     case .any:
@@ -80,7 +80,7 @@ struct AddRuleSheet: View {
                     }
                 }
             }
-            .navigationTitle("New Rule")
+            .navigationTitle(loc("New Rule"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .pvcsTrailing) { Button("Save") { Task { await save() } } }

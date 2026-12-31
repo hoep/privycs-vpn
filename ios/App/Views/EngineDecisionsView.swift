@@ -49,7 +49,7 @@ struct EngineDecisionsView: View {
                 Text("The engine decides the protocol automatically. The manual order is hidden while this is on.")
             }
         }
-        .navigationTitle("Engine decisions")
+        .navigationTitle(loc("Engine decisions"))
         .onAppear { refresh() }
         .onReceive(ticker) { _ in refresh() }
     }

@@ -21,7 +21,7 @@ struct DnsField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                TextField("e.g. 1.1.1.1, 9.9.9.9", text: $value, prompt: Text("e.g. 1.1.1.1, 9.9.9.9"))
+                TextField("e.g. 1.1.1.1, 9.9.9.9", text: $value, prompt: pvcsPrompt(Text("e.g. 1.1.1.1, 9.9.9.9")))
                     .pvcsPlaceholderOnly()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -41,6 +41,11 @@ struct DnsField: View {
                         .font(.system(size: 18))
                         .foregroundStyle(PrivycsColor.accent)
                 }
+                #if os(macOS)
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                #endif
             }
 
             if let d = detected {

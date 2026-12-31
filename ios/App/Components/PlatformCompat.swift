@@ -35,6 +35,15 @@ extension ToolbarItemPlacement {
 
 // MARK: - Form fields
 
+/// A placeholder. macOS can draw it as bright as real input, so it is greyed here.
+func pvcsPrompt(_ text: Text) -> Text {
+    #if os(macOS)
+    return text.foregroundColor(.secondary)
+    #else
+    return text
+    #endif
+}
+
 extension View {
     /// For a text field whose title is only its placeholder. A macOS form
     /// prints the title as a label in front of the field, which squeezed the
@@ -120,6 +129,15 @@ extension View {
     @ViewBuilder func pvcsRowButton() -> some View {
         #if os(macOS)
         self.buttonStyle(RowButtonStyle())
+        #else
+        self
+        #endif
+    }
+
+    /// macOS draws links in system blue whatever the tint is.
+    @ViewBuilder func pvcsLink() -> some View {
+        #if os(macOS)
+        self.foregroundStyle(PrivycsColor.accent)
         #else
         self
         #endif

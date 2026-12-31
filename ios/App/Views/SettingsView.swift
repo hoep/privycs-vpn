@@ -122,7 +122,7 @@ struct SettingsView: View {
                     .onChange(of: tunnelHealthMode) { _ in persistHealth() }
                     if tunnelHealthMode != "off" {
                         LabeledRow("Ping target") {
-                            TextField("1.1.1.1", text: $tunnelHealthTarget, prompt: Text(verbatim: "1.1.1.1"))
+                            TextField("1.1.1.1", text: $tunnelHealthTarget, prompt: pvcsPrompt(Text(verbatim: "1.1.1.1")))
                                 .pvcsPlaceholderOnly()
                                 .multilineTextAlignment(.trailing)
                                 .textInputAutocapitalization(.never)
@@ -197,10 +197,12 @@ struct SettingsView: View {
                 Section("About") {
                     LabeledRow("Version", value: versionString)
                     Link("Privacy Policy", destination: URL(string: "https://www.privycs.com/docs/ios-client-privacy")!)
+                        .pvcsLink()
                     Link("Help", destination: URL(string: "https://www.privycs.com/docs/ios-client")!)
+                        .pvcsLink()
                 }
             }
-            .navigationTitle("Settings")
+            .navigationTitle(loc("Settings"))
             .task(id: crashReportsEnabled) {
                 let reporter = appState.crashReporter
                 let id = crashReportsEnabled ? await reporter.installID() : await reporter.existingInstallID()

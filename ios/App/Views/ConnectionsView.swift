@@ -52,7 +52,7 @@ struct ConnectionsView: View {
                     }
                 }
             }
-            .navigationTitle("Configs")
+            .navigationTitle(loc("Configs"))
             .confirmationDialog(confirmDelete?.name ?? "", isPresented: Binding(
                 get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }
             ), presenting: confirmDelete) { conn in
@@ -166,7 +166,11 @@ struct ConnectionsView: View {
             if !withIP.isEmpty {
                 Text(withIP.map { "\($0.protocol.shortLabel): \($0.localAddress)" }.joined(separator: " · "))
                     .font(PrivycsFont.caption2Mono).foregroundStyle(.secondary)
+                    #if os(macOS)
+                    .fixedSize(horizontal: false, vertical: true)
+                    #else
                     .lineLimit(1).truncationMode(.middle)
+                    #endif
             }
         }
         .padding(.vertical, 2)
@@ -276,7 +280,7 @@ struct AddProtocolSheet: View {
                 }
                 if let note { Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(PrivycsColor.connected) } }
             }
-            .navigationTitle("Add Protocol")
+            .navigationTitle(loc("Add Protocol"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .pvcsTrailing) { Button("Done") { dismiss() } } }
             .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [UTType.data], allowsMultipleSelection: false) { result in
@@ -376,7 +380,7 @@ struct EditConnectionSheet: View {
         AdaptiveNavStack {
             Form {
                 Section("Name") {
-                    TextField("Name", text: $name, prompt: Text("Name"))
+                    TextField("Name", text: $name, prompt: pvcsPrompt(Text("Name")))
                         .pvcsPlaceholderOnly()
                 }
                 Section {
@@ -399,7 +403,7 @@ struct EditConnectionSheet: View {
                     Text("Per-protocol MTU for this connection. Empty inherits the global value.")
                 }
             }
-            .navigationTitle("Edit connection")
+            .navigationTitle(loc("Edit connection"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .pvcsTrailing) { Button("Save") { Task { await save() } } }
@@ -451,7 +455,7 @@ struct EditProtocolConfigSheet: View {
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal)
                 }
             }
-            .navigationTitle("Edit \(config.protocol.shortLabel)")
+            .navigationTitle(loc("Edit \(config.protocol.shortLabel)"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .pvcsTrailing) { Button("Save") { Task { await save() } } }

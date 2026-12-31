@@ -88,7 +88,7 @@ struct ConnectionView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .navigationTitle("app.title")
+            .navigationTitle(loc("app.title"))
             .navigationBarTitleDisplayMode(.inline)
         }
         .sheet(isPresented: $showConfigSheet) {
@@ -554,7 +554,7 @@ struct MultiConfigPickerSheet: View {
                     }
                 }
             }
-            .navigationTitle("Choose protocol")
+            .navigationTitle(loc("Choose protocol"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .pvcsTrailing) {

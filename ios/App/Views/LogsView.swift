@@ -57,7 +57,7 @@ struct LogsView: View {
                 if stickToBottom { withAnimation { proxy.scrollTo("logbottom", anchor: .bottom) } }
             }
         }
-        .navigationTitle("Logs")
+        .navigationTitle(loc("Logs"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .pvcsTrailing) {

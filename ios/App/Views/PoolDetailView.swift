@@ -93,7 +93,7 @@ struct PoolDetailView: View {
                 if splitMode != .off {
                     // axis: .vertical (growing field) is iOS 16+; TextEditor on 15.
                     if #available(iOS 16, *) {
-                        TextField("Bypass CIDRs (comma-separated)", text: $splitCidrText, prompt: Text("Bypass CIDRs (comma-separated)"), axis: .vertical)
+                        TextField("Bypass CIDRs (comma-separated)", text: $splitCidrText, prompt: pvcsPrompt(Text("Bypass CIDRs (comma-separated)")), axis: .vertical)
                             .pvcsPlaceholderOnly()
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()

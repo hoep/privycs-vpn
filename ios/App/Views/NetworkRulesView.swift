@@ -78,7 +78,7 @@ struct NetworkRulesView: View {
                 liveEvalCard
             }
         }
-        .navigationTitle("On-Demand & Network Rules")
+        .navigationTitle(loc("On-Demand & Network Rules"))
         .toolbar {
             #if os(iOS)
             ToolbarItem(placement: .pvcsLeading) { EditButton() }

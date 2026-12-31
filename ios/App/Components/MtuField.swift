@@ -130,7 +130,7 @@ struct MtuField: View {
     private func row(_ key: String) -> some View {
         let proto = VpnProtocol(rawValue: key)
         let supported = MtuOverride.isSupported(key)
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: supported ? .center : .firstTextBaseline, spacing: 10) {
             if let p = proto {
                 Image(p.assetName)
                     .renderingMode(.template)
@@ -180,7 +180,7 @@ struct MtuField: View {
                     drafts[key] = String(typed.filter(\.isNumber).prefix(5))
                     commit()
                 }
-            ), prompt: Text(loc("inherit")))
+            ), prompt: pvcsPrompt(Text(loc("inherit"))))
             .pvcsPlaceholderOnly()
             .textFieldStyle(.plain)
             .lineLimit(1)

@@ -43,7 +43,7 @@ struct ManualPauseSheet: View {
                     Text("The VPN disconnects and stays off — network rules and on-demand are paused too. A timed pause reconnects your current selection automatically.")
                 }
             }
-            .navigationTitle("Pause VPN")
+            .navigationTitle(loc("Pause VPN"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .pvcsLeading) { Button("Cancel") { dismiss() } }

@@ -28,7 +28,10 @@ struct QRScannerView: View {
                 .multilineTextAlignment(.center)
             TextEditor(text: $pasted)
                 .font(PrivycsFont.mono(13))
+                .scrollContentBackground(.hidden)
+                .padding(6)
                 .frame(minHeight: 90)
+                .background(RoundedRectangle(cornerRadius: 8).fill(PrivycsColor.surface))
                 .overlay(RoundedRectangle(cornerRadius: 8)
                     .stroke(PrivycsColor.outline, lineWidth: 1))
             HStack {

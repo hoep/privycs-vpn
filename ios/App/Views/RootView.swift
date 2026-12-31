@@ -120,7 +120,7 @@ struct RootView: View {
             List(Tab.allCases, id: \.self, selection: sidebarSelection) { t in
                 Label(t.titleKey, systemImage: t.systemImage)
             }
-            .navigationTitle("app.title")
+            .navigationTitle(loc("app.title"))
             #if os(iOS)
             .listStyle(.sidebar)
             #endif

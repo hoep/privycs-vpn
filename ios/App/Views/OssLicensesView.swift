@@ -44,8 +44,10 @@ struct OssLicensesView: View {
                     Text("IP to Country Lite by db-ip.com (CC BY 4.0)")
                         .font(PrivycsFont.ui(13))
                     Link("db-ip.com/db/lite.php", destination: URL(string: "https://db-ip.com/db/lite.php")!)
+                        .pvcsLink()
                         .font(PrivycsFont.ui(12))
                     Link("creativecommons.org/licenses/by/4.0", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
+                        .pvcsLink()
                         .font(PrivycsFont.ui(12))
                 }
                 .padding(.vertical, 2)
@@ -59,9 +61,10 @@ struct OssLicensesView: View {
                 Link(destination: URL(string: "https://github.com/hoep/privycs-vpn")!) {
                     Label("github.com/hoep/privycs-vpn", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
+                .pvcsLink()
             }
         }
-        .navigationTitle("Open Source Licenses")
+        .navigationTitle(loc("Open Source Licenses"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

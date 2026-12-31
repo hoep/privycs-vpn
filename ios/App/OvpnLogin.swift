@@ -159,7 +159,7 @@ struct CredentialsSheet: View {
                     }
                 }
             }
-            .navigationTitle("OpenVPN sign-in")
+            .navigationTitle(loc("OpenVPN sign-in"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .pvcsTrailing) {

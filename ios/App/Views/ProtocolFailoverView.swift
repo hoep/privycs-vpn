@@ -45,7 +45,7 @@ struct ProtocolFailoverView: View {
                     .pvcsRowButton()
             }
         }
-        .navigationTitle("Protocol Failover")
+        .navigationTitle(loc("Protocol Failover"))
         .navigationBarTitleDisplayMode(.inline)
         #if os(iOS)
         .toolbar { EditButton() }

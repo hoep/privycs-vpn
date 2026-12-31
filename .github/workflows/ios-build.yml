@@ -243,7 +243,7 @@ jobs:
           kill $PID 2>/dev/null || true
           tail -20 /tmp/mac-shots.log
           ls -la /tmp/mac-shots
-          [ "$(ls /tmp/mac-shots | wc -l)" -ge 32 ]
+          [ "$(ls /tmp/mac-shots | wc -l)" -ge 34 ]
 
       - name: Upload the screenshots
         if: always()
