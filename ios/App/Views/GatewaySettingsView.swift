@@ -15,12 +15,12 @@ struct GatewaySettingsView: View {
         Form {
             Section {
                 TextField("https://gateway.example.com", text: $url, prompt: pvcsPrompt(Text(verbatim: "https://gateway.example.com")))
-                    .pvcsPlaceholderOnly()
+                    .pvcsPlaceholder(Text(verbatim: "https://gateway.example.com"), when: url.isEmpty)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
                 SecureField("API key", text: $apiKey, prompt: pvcsPrompt(Text("API key")))
-                    .pvcsPlaceholderOnly()
+                    .pvcsPlaceholder(Text("API key"), when: apiKey.isEmpty)
                     .textInputAutocapitalization(.never)
             } footer: {
                 Text("Your per-user API key from the gateway's user settings. Sent as a Bearer token.")

@@ -25,7 +25,7 @@ struct AddPoolView: View {
             Form {
                 Section("Name") {
                     TextField("Pool name", text: $name, prompt: pvcsPrompt(Text("Pool name")))
-                        .pvcsPlaceholderOnly()
+                        .pvcsPlaceholder(Text("Pool name"), when: name.isEmpty)
                 }
                 Section("Selection policy") {
                     Picker("Policy", selection: $policy) {

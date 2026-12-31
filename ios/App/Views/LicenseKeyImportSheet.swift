@@ -20,7 +20,7 @@ struct LicenseKeyImportSheet: View {
                     // iOS 16+; fall back to a TextEditor on iOS 15.
                     if #available(iOS 16, *) {
                         TextField("Paste your license key", text: $keyText, prompt: pvcsPrompt(Text("Paste your license key")), axis: .vertical)
-                            .pvcsPlaceholderOnly()
+                            .pvcsPlaceholder(Text("Paste your license key"), when: keyText.isEmpty, alignment: .topLeading)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .lineLimit(4...12)

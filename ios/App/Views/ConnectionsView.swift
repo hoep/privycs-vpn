@@ -381,7 +381,7 @@ struct EditConnectionSheet: View {
             Form {
                 Section("Name") {
                     TextField("Name", text: $name, prompt: pvcsPrompt(Text("Name")))
-                        .pvcsPlaceholderOnly()
+                        .pvcsPlaceholder(Text("Name"), when: name.isEmpty)
                 }
                 Section {
                     DnsField(value: $dns)

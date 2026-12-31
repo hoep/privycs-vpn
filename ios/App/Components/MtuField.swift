@@ -181,8 +181,8 @@ struct MtuField: View {
                     commit()
                 }
             ), prompt: pvcsPrompt(Text(loc("inherit"))))
-            .pvcsPlaceholderOnly()
             .textFieldStyle(.plain)
+            .pvcsPlaceholder(Text(loc("inherit")), when: draft(key).isEmpty, alignment: .trailing)
             .lineLimit(1)
             .font(PrivycsFont.mono(14))
             .multilineTextAlignment(.trailing)

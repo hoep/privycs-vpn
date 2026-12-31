@@ -19,7 +19,7 @@ struct BackupView: View {
         Form {
             Section {
                 SecureField("Passphrase", text: $password, prompt: pvcsPrompt(Text("Passphrase")))
-                    .pvcsPlaceholderOnly()
+                    .pvcsPlaceholder(Text("Passphrase"), when: password.isEmpty)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             } header: {

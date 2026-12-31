@@ -35,10 +35,12 @@ extension ToolbarItemPlacement {
 
 // MARK: - Form fields
 
-/// A placeholder. macOS can draw it as bright as real input, so it is greyed here.
+/// The prompt of a text field. On macOS it stays empty: the system draws prompts
+/// as bright as real input there and ignores their colour and alignment, so
+/// `pvcsPlaceholder` draws the text instead.
 func pvcsPrompt(_ text: Text) -> Text {
     #if os(macOS)
-    return text.foregroundColor(.secondary)
+    return Text(verbatim: "")
     #else
     return text
     #endif
@@ -47,11 +49,19 @@ func pvcsPrompt(_ text: Text) -> Text {
 extension View {
     /// For a text field whose title is only its placeholder. A macOS form
     /// prints the title as a label in front of the field, which squeezed the
-    /// narrow MTU fields into three lines. Pass the text as `prompt:` as well,
-    /// so it still shows inside the empty field.
-    @ViewBuilder func pvcsPlaceholderOnly() -> some View {
+    /// narrow MTU fields into three lines.
+    @ViewBuilder func pvcsPlaceholder(_ text: Text, when empty: Bool,
+                                      alignment: Alignment = .leading) -> some View {
         #if os(macOS)
         self.labelsHidden()
+            .overlay(alignment: alignment) {
+                if empty {
+                    text.foregroundStyle(PrivycsColor.onSurfaceVariant.opacity(0.6))
+                        .lineLimit(1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
         #else
         self
         #endif

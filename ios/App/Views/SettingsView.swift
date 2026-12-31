@@ -123,7 +123,7 @@ struct SettingsView: View {
                     if tunnelHealthMode != "off" {
                         LabeledRow("Ping target") {
                             TextField("1.1.1.1", text: $tunnelHealthTarget, prompt: pvcsPrompt(Text(verbatim: "1.1.1.1")))
-                                .pvcsPlaceholderOnly()
+                                .pvcsPlaceholder(Text(verbatim: "1.1.1.1"), when: tunnelHealthTarget.isEmpty, alignment: .trailing)
                                 .multilineTextAlignment(.trailing)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()

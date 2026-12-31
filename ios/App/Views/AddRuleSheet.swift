@@ -20,7 +20,7 @@ struct AddRuleSheet: View {
             Form {
                 Section("Name") {
                     TextField("Optional", text: $name, prompt: pvcsPrompt(Text("Optional")))
-                        .pvcsPlaceholderOnly()
+                        .pvcsPlaceholder(Text("Optional"), when: name.isEmpty)
                 }
                 Section {
                     Picker("Condition", selection: $matchType) {
@@ -41,15 +41,15 @@ struct AddRuleSheet: View {
                         }
                     case .ssidExact:
                         TextField("SSID", text: $matchValue, prompt: pvcsPrompt(Text("SSID")))
-                            .pvcsPlaceholderOnly()
+                            .pvcsPlaceholder(Text("SSID"), when: matchValue.isEmpty)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     case .ssidPattern:
                         TextField("Pattern (e.g. Cafe*)", text: $matchValue, prompt: pvcsPrompt(Text("Pattern (e.g. Cafe*)")))
-                            .pvcsPlaceholderOnly()
+                            .pvcsPlaceholder(Text("Pattern (e.g. Cafe*)"), when: matchValue.isEmpty)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     case .bssid:
                         TextField("MAC (AA:BB:CC:DD:EE:FF)", text: $matchValue, prompt: pvcsPrompt(Text("MAC (AA:BB:CC:DD:EE:FF)")))
-                            .pvcsPlaceholderOnly()
+                            .pvcsPlaceholder(Text("MAC (AA:BB:CC:DD:EE:FF)"), when: matchValue.isEmpty)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     case .any:
                         EmptyView()

@@ -22,7 +22,7 @@ struct DnsField: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 TextField("e.g. 1.1.1.1, 9.9.9.9", text: $value, prompt: pvcsPrompt(Text("e.g. 1.1.1.1, 9.9.9.9")))
-                    .pvcsPlaceholderOnly()
+                    .pvcsPlaceholder(Text("e.g. 1.1.1.1, 9.9.9.9"), when: value.isEmpty)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .font(PrivycsFont.mono(14))
