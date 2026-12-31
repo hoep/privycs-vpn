@@ -228,31 +228,17 @@ class CloudBackupManager(private val context: Context) {
             )
         }
 
-        val backup = json.decodeFromString(EncryptedBackup.serializer(), backupJson)
-
-        if (backup.version > BACKUP_VERSION) {
-            throw IllegalArgumentException(
-                "Backup version ${backup.version} is not supported. " +
-                "Please update the app to restore this backup."
+        val envelope = json.parseToJsonElement(backupJson).jsonObject
+        val plaintext = if (DesktopBackup.isDesktop(envelope)) {
+            requireKnownVersion(DesktopBackup.version(envelope))
+            DesktopBackup.normalize(
+                json,
+                DesktopBackup.decrypt(envelope, password),
+                PrivycsApp.instance.settingsRepository.getSettingsBlocking(),
             )
+        } else {
+            decryptOwn(password, backupJson)
         }
-
-        val salt = Base64.decode(backup.salt, Base64.NO_WRAP)
-        val iv = Base64.decode(backup.iv, Base64.NO_WRAP)
-        val encryptedData = Base64.decode(backup.data, Base64.NO_WRAP)
-
-        val secretKey = deriveKey(password, salt)
-
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH, iv))
-
-        val decryptedBytes = try {
-            cipher.doFinal(encryptedData)
-        } catch (e: Exception) {
-            throw IllegalArgumentException("Decryption failed. Wrong password or corrupted backup.", e)
-        }
-
-        val plaintext = String(decryptedBytes, Charsets.UTF_8)
 
         // Peek at the top-level JSON to decide whether this is a v2
         // BackupPayload or a v1 bare ConnectionRegistry. Looking at the
@@ -294,6 +280,38 @@ class CloudBackupManager(private val context: Context) {
                 "settingsRestored=${decoded.hasSettings}"
         )
         return decoded
+    }
+
+    private fun requireKnownVersion(version: Int) {
+        if (version > BACKUP_VERSION) {
+            throw IllegalArgumentException(
+                "Backup version $version is not supported. " +
+                "Please update the app to restore this backup."
+            )
+        }
+    }
+
+    private fun decryptOwn(password: String, backupJson: String): String {
+        val backup = json.decodeFromString(EncryptedBackup.serializer(), backupJson)
+
+        requireKnownVersion(backup.version)
+
+        val salt = Base64.decode(backup.salt, Base64.NO_WRAP)
+        val iv = Base64.decode(backup.iv, Base64.NO_WRAP)
+        val encryptedData = Base64.decode(backup.data, Base64.NO_WRAP)
+
+        val secretKey = deriveKey(password, salt)
+
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH, iv))
+
+        val decryptedBytes = try {
+            cipher.doFinal(encryptedData)
+        } catch (e: Exception) {
+            throw IllegalArgumentException("Decryption failed. Wrong password or corrupted backup.", e)
+        }
+
+        return String(decryptedBytes, Charsets.UTF_8)
     }
 
     /**

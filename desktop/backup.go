@@ -160,35 +160,9 @@ func (a *App) ImportBackup(path string, passphrase string) error {
 		return fmt.Errorf("read backup: %w", err)
 	}
 
-	var env backupEnvelope
-	if err := json.Unmarshal(envBytes, &env); err != nil {
-		return fmt.Errorf("parse backup envelope: %w", err)
-	}
-
-	// Accept any backup whose schema we know about. We bumped from v1
-	// to v2 with the Pool feature; older backups must still restore
-	// on newer clients (their Pools field is just absent). Future
-	// versions are rejected so a malformed plaintext does not get
-	// interpreted with the wrong schema.
-	if env.Version < 1 || env.Version > backupVersion {
-		return fmt.Errorf("unsupported backup version %d (this client supports up to %d)", env.Version, backupVersion)
-	}
-	if env.Cipher != "aes-256-gcm" {
-		return fmt.Errorf("unsupported cipher %q", env.Cipher)
-	}
-
-	plainBytes, err := decryptBackup(&env, passphrase)
+	plain, err := a.readBackup(envBytes, passphrase)
 	if err != nil {
-		// Don't leak whether it was a wrong passphrase vs. a corrupted
-		// file — both show as "bad passphrase or corrupted backup".
-		// AEAD failure mode prevents the attacker from learning anything
-		// more specific from a failed decryption.
-		return fmt.Errorf("decrypt backup: wrong passphrase or corrupted file")
-	}
-
-	var plain backupPlaintext
-	if err := json.Unmarshal(plainBytes, &plain); err != nil {
-		return fmt.Errorf("parse backup contents: %w", err)
+		return err
 	}
 
 	// Replace in-memory state and persist to disk. Order matters:
@@ -284,6 +258,57 @@ func (a *App) ImportBackup(path string, passphrase string) error {
 	return nil
 }
 
+// readBackup decrypts a backup of the desktop app or of one of the mobile apps.
+func (a *App) readBackup(raw []byte, passphrase string) (*backupPlaintext, error) {
+	var env backupEnvelope
+	if err := json.Unmarshal(raw, &env); err != nil {
+		return nil, fmt.Errorf("parse backup envelope: %w", err)
+	}
+
+	// Backups of the Android, iOS and Mac App Store apps.
+	if mobile := parseMobileEnvelope(raw); mobile != nil {
+		if mobile.Version < 1 || mobile.Version > backupVersion {
+			return nil, fmt.Errorf("unsupported backup version %d (this client supports up to %d)", mobile.Version, backupVersion)
+		}
+		plainBytes, err := decryptMobileBackup(mobile, passphrase)
+		if err != nil {
+			return nil, fmt.Errorf("decrypt backup: wrong passphrase or corrupted file")
+		}
+		plain, err := parseMobilePayload(plainBytes, a.settings)
+		if err != nil {
+			return nil, fmt.Errorf("parse backup contents: %w", err)
+		}
+		return plain, nil
+	}
+
+	// Accept any backup whose schema we know about. We bumped from v1
+	// to v2 with the Pool feature; older backups must still restore
+	// on newer clients (their Pools field is just absent). Future
+	// versions are rejected so a malformed plaintext does not get
+	// interpreted with the wrong schema.
+	if env.Version < 1 || env.Version > backupVersion {
+		return nil, fmt.Errorf("unsupported backup version %d (this client supports up to %d)", env.Version, backupVersion)
+	}
+	if env.Cipher != "aes-256-gcm" {
+		return nil, fmt.Errorf("unsupported cipher %q", env.Cipher)
+	}
+
+	plainBytes, err := decryptBackup(&env, passphrase)
+	if err != nil {
+		// Don't leak whether it was a wrong passphrase vs. a corrupted
+		// file — both show as "bad passphrase or corrupted backup".
+		// AEAD failure mode prevents the attacker from learning anything
+		// more specific from a failed decryption.
+		return nil, fmt.Errorf("decrypt backup: wrong passphrase or corrupted file")
+	}
+
+	var plain backupPlaintext
+	if err := json.Unmarshal(plainBytes, &plain); err != nil {
+		return nil, fmt.Errorf("parse backup contents: %w", err)
+	}
+	return &plain, nil
+}
+
 // encryptBackup wraps AEAD init + ciphertext assembly.
 func encryptBackup(plaintext []byte, passphrase string) (*backupEnvelope, error) {
 	salt := make([]byte, backupSaltLen)
@@ -321,15 +346,20 @@ func decryptBackup(env *backupEnvelope, passphrase string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	nonce, err := base64.StdEncoding.DecodeString(env.Nonce)
-	if err != nil {
-		return nil, err
-	}
-	ct, err := base64.StdEncoding.DecodeString(env.Ciphertext)
-	if err != nil {
-		return nil, err
-	}
 	key := pbkdf2.Key([]byte(passphrase), salt, backupKDFIterations, backupKeyLen, sha256.New)
+	return openBackup(key, env.Nonce, env.Ciphertext)
+}
+
+// openBackup decrypts base64-encoded AES-256-GCM output.
+func openBackup(key []byte, nonceB64, ciphertextB64 string) ([]byte, error) {
+	nonce, err := base64.StdEncoding.DecodeString(nonceB64)
+	if err != nil {
+		return nil, err
+	}
+	ct, err := base64.StdEncoding.DecodeString(ciphertextB64)
+	if err != nil {
+		return nil, err
+	}
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return nil, err
@@ -337,6 +367,9 @@ func decryptBackup(env *backupEnvelope, passphrase string) ([]byte, error) {
 	aead, err := cipher.NewGCM(block)
 	if err != nil {
 		return nil, err
+	}
+	if len(nonce) != aead.NonceSize() {
+		return nil, fmt.Errorf("bad nonce length %d", len(nonce)) // Open would panic
 	}
 	return aead.Open(nil, nonce, ct, nil)
 }

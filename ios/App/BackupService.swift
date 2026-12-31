@@ -55,6 +55,12 @@ extension AppState {
         // Consent to crash reports is given on each device, never restored.
         var restored = payload.settings
         restored.crashReportsEnabled = settings.crashReportsEnabled
+        if payload.fromDesktop {
+            // The desktop has no failover order, and its kill switch is another
+            // feature (off by default); here "off" would let IPv6 past the VPN.
+            restored.protocolFailoverOrder = settings.protocolFailoverOrder
+            restored.killSwitchEnabled = settings.killSwitchEnabled
+        }
         try? await settingsRepo.save(restored)
 
         // Refresh published state.

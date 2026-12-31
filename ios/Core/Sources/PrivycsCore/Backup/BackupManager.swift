@@ -1,5 +1,8 @@
 import Foundation
 import Crypto
+#if canImport(CommonCrypto)
+import CommonCrypto
+#endif
 
 /// Encrypted backup export/import — byte-compatible with the Android
 /// `CloudBackupManager` so a backup made on one platform restores on the
@@ -7,6 +10,9 @@ import Crypto
 /// derivation; the on-disk JSON envelope is `{salt, iv, data, version}`
 /// (all base64), and `data` = ciphertext‖tag exactly as Java's
 /// `Cipher("AES/GCM/NoPadding")` emits it (the 16-byte GCM tag appended).
+///
+/// The desktop app writes its own envelope (`DesktopEnvelope`) and a payload
+/// that differs in a few places; `decrypt` reads both.
 public enum BackupManager {
     public static let version = 4
     static let iterations = 100_000
@@ -36,6 +42,26 @@ public enum BackupManager {
         var iv: String
         var data: String
         var version: Int
+    }
+
+    /// The envelope of the desktop app (`desktop/backup.go`). The nonce and
+    /// data fields have other names, and the key takes 600k rounds.
+    struct DesktopEnvelope: Codable {
+        var version: Int
+        var kdf: String         // "pbkdf2-sha256/600000"
+        var cipher: String      // "aes-256-gcm"
+        var salt: String
+        var nonce: String
+        var ciphertext: String
+
+        /// Rounds named in `kdf`; nil for a KDF this app does not know. The
+        /// upper bound keeps a crafted file from blocking the app for minutes.
+        var rounds: Int? {
+            let parts = kdf.split(separator: "/")
+            guard parts.count == 2, parts[0] == "pbkdf2-sha256",
+                  let n = Int(parts[1]), (1...5_000_000).contains(n) else { return nil }
+            return n
+        }
     }
 
     /// `{connections:[...], active_id}` — Android ConnectionRegistry.
@@ -75,6 +101,8 @@ public enum BackupManager {
         public var settings: AppSettings
         public var pools: PoolFile?
         public var networkRules: [NetworkRule]
+        /// Written by the desktop app. Not part of the file.
+        public var fromDesktop = false
         public init(connections: ConnectionRegistry, settings: AppSettings,
                     pools: PoolFile? = nil, networkRules: [NetworkRule] = []) {
             self.connections = connections; self.settings = settings
@@ -112,21 +140,34 @@ public enum BackupManager {
     }
 
     public static func decrypt(_ fileData: Data, password: String) throws -> Payload {
-        guard let env = try? JSONDecoder().decode(Envelope.self, from: fileData) else {
+        let fields: (salt: String, iv: String, data: String)
+        let rounds: Int
+        let fromDesktop: Bool
+        if let env = try? JSONDecoder().decode(Envelope.self, from: fileData) {
+            if env.version > version { throw BackupError.unsupportedVersion(env.version) }
+            fields = (env.salt, env.iv, env.data)
+            rounds = iterations
+            fromDesktop = false
+        } else if let env = try? JSONDecoder().decode(DesktopEnvelope.self, from: fileData) {
+            if env.version > version { throw BackupError.unsupportedVersion(env.version) }
+            guard env.cipher == "aes-256-gcm", let n = env.rounds else { throw BackupError.malformed }
+            fields = (env.salt, env.nonce, env.ciphertext)
+            rounds = n
+            fromDesktop = true
+        } else {
             throw BackupError.malformed
         }
-        if env.version > version { throw BackupError.unsupportedVersion(env.version) }
-        guard let salt = Data(base64Encoded: env.salt),
-              let iv = Data(base64Encoded: env.iv),
-              let blob = Data(base64Encoded: env.data), blob.count > tagLen else {
+        guard let salt = Data(base64Encoded: fields.salt),
+              let iv = Data(base64Encoded: fields.iv),
+              let blob = Data(base64Encoded: fields.data), blob.count > tagLen else {
             throw BackupError.malformed
         }
         let keyBytes = PBKDF2.deriveSHA256(password: password, salt: [UInt8](salt),
-                                           iterations: iterations, keyLength: 32)
+                                           iterations: rounds, keyLength: 32)
         let key = SymmetricKey(data: keyBytes)
         let ct = Data(blob.prefix(blob.count - tagLen))
         let tag = Data(blob.suffix(tagLen))
-        let plaintext: Data
+        var plaintext: Data
         do {
             let box = try AES.GCM.SealedBox(nonce: try AES.GCM.Nonce(data: iv),
                                             ciphertext: ct, tag: tag)
@@ -134,8 +175,10 @@ public enum BackupManager {
         } catch {
             throw BackupError.decryptFailed
         }
+        if fromDesktop { plaintext = normalizeDesktopPayload(plaintext) }
         // v2+ = Payload object; v1 = bare ConnectionRegistry.
-        if let payload = try? JSONDecoder().decode(Payload.self, from: plaintext) {
+        if var payload = try? JSONDecoder().decode(Payload.self, from: plaintext) {
+            payload.fromDesktop = fromDesktop
             return payload
         }
         if let reg = try? JSONDecoder().decode(ConnectionRegistry.self, from: plaintext) {
@@ -146,6 +189,65 @@ public enum BackupManager {
         throw BackupError.payloadUnreadable
     }
 
+    // MARK: Desktop payload
+
+    /// Brings a desktop payload into the shape the models here expect:
+    ///  - the rules are called `network_rules`, not `networkRules`
+    ///  - pool members carry a config without an `id`
+    ///  - Go writes empty lists as `null`, an unset time as year 1 and
+    ///    times with fractions of a second
+    ///  - `active_protocol` can be an empty string
+    /// Without this, pools and rules would be dropped without any message.
+    static func normalizeDesktopPayload(_ plaintext: Data) -> Data {
+        guard var root = (try? JSONSerialization.jsonObject(with: plaintext)) as? [String: Any] else {
+            return plaintext
+        }
+        if let rules = root.removeValue(forKey: "network_rules") { root["networkRules"] = rules }
+
+        func withID(_ config: [String: Any], _ fallback: String) -> [String: Any] {
+            var c = config
+            if (c["id"] as? String ?? "").isEmpty { c["id"] = fallback }
+            return c
+        }
+
+        var registry = root["connections"] as? [String: Any] ?? [:]
+        registry["connections"] = (registry["connections"] as? [Any] ?? [])
+            .compactMap { $0 as? [String: Any] }
+            .map { conn -> [String: Any] in
+                var c = conn
+                let id = c["id"] as? String ?? ""
+                c["protocols"] = (c["protocols"] as? [Any] ?? [])
+                    .compactMap { $0 as? [String: Any] }
+                    .enumerated().map { withID($0.element, "\(id)-\($0.offset)") }
+                if (c["active_protocol"] as? String ?? "").isEmpty { c["active_protocol"] = nil }
+                let last = c["last_connected"] as? String ?? ""
+                c["last_connected"] = last.hasPrefix("0001-") ? "" :
+                    last.replacingOccurrences(of: "\\.[0-9]+", with: "", options: .regularExpression)
+                return c
+            }
+        root["connections"] = registry
+
+        if var poolFile = root["pools"] as? [String: Any] {
+            poolFile["pools"] = (poolFile["pools"] as? [Any] ?? [])
+                .compactMap { $0 as? [String: Any] }
+                .map { pool -> [String: Any] in
+                    var p = pool
+                    p["members"] = (p["members"] as? [Any] ?? [])
+                        .compactMap { $0 as? [String: Any] }
+                        .map { member -> [String: Any] in
+                            var m = member
+                            if let cfg = m["config"] as? [String: Any] {
+                                m["config"] = withID(cfg, m["id"] as? String ?? "")
+                            }
+                            return m
+                        }
+                    return p
+                }
+            root["pools"] = poolFile
+        }
+        return (try? JSONSerialization.data(withJSONObject: root)) ?? plaintext
+    }
+
     // MARK: Helpers
 
     static func randomBytes(_ n: Int) -> [UInt8] {
@@ -154,12 +256,24 @@ public enum BackupManager {
     }
 }
 
-/// PBKDF2-HMAC-SHA256, pure Swift on top of swift-crypto's HMAC (neither
-/// CryptoKit nor swift-crypto ship PBKDF2, and CommonCrypto would break
-/// the Linux test build). Produces the same key as Java's
-/// `PBKDF2WithHmacSHA256` for UTF-8 passwords.
+/// PBKDF2-HMAC-SHA256. Uses the system's CommonCrypto; the pure-Swift version
+/// on top of swift-crypto's HMAC stays for platforms without it. Produces the
+/// same key as Java's `PBKDF2WithHmacSHA256` for UTF-8 passwords.
 enum PBKDF2 {
     static func deriveSHA256(password: String, salt: [UInt8], iterations: Int, keyLength: Int) -> [UInt8] {
+        #if canImport(CommonCrypto)
+        // Several times faster, which matters for the desktop's 600k rounds.
+        var key = [UInt8](repeating: 0, count: keyLength)
+        let status = CCKeyDerivationPBKDF(
+            CCPBKDFAlgorithm(kCCPBKDF2), password, password.utf8.count,
+            salt, salt.count, CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+            UInt32(iterations), &key, keyLength)
+        if status == Int32(kCCSuccess) { return key }
+        #endif
+        return deriveInSwift(password: password, salt: salt, iterations: iterations, keyLength: keyLength)
+    }
+
+    static func deriveInSwift(password: String, salt: [UInt8], iterations: Int, keyLength: Int) -> [UInt8] {
         let hLen = 32
         let pwKey = SymmetricKey(data: Array(password.utf8))
         let blocks = Int((Double(keyLength) / Double(hLen)).rounded(.up))
