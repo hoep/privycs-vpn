@@ -1,3 +1,12 @@
+v1.1.6.2 — Desktop backups can be restored.
+
+WHAT TO TEST
+1) Settings > Backup & Restore: restore a backup made with the desktop app
+   (.json). Connections, pools and network rules must be there afterwards. The
+   kill switch must stay as it was.
+2) Create a backup here and restore it in the desktop app.
+3) Quick check of all screens: they should look the same as before.
+
 v1.1.6.1 — FIRST BUILD WITH XCODE 27 (iOS, tvOS and macOS 27 SDK). NEW: diagnostic ID.
 
 The new SDK can change how the system treats the app, even where our code did

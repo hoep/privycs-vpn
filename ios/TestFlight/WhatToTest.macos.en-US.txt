@@ -1,3 +1,15 @@
+v1.1.6.2 — Desktop backups can be restored, and the interface is reworked.
+
+WHAT TO TEST
+1) Settings > Backup & Restore: restore a backup made with the desktop app
+   (.json). Connections, pools and network rules must be there afterwards. The
+   kill switch must stay as it was.
+2) Create a backup here and restore it in the desktop app.
+3) Look at every screen and dialog in light and dark mode. The MTU fields must
+   show "inherit" on one line.
+4) Configs: delete a connection with the trash button. Settings > Protocol
+   Failover Order: move entries with the arrows. Network rules: same.
+
 Native macOS app built from the iOS codebase (same screens as iPhone, in a Mac
 window). WireGuard / AmneziaWG / OpenVPN / IPSec, pools + rotation, on-demand
 network rules, backup/restore, gateway import.
