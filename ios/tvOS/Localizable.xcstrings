@@ -5680,6 +5680,166 @@
           }
         }
       }
+    },
+    "tv.settings.crash_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anonymous crash reports"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anonyme Absturzberichte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informes de fallo anónimos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rapports de plantage anonymes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segnalazioni di crash anonime"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relatórios de falha anónimos"
+          }
+        }
+      }
+    },
+    "tv.settings.diag_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostic ID"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnose-ID"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID de diagnóstico"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID de diagnostic"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID di diagnostica"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID de diagnóstico"
+          }
+        }
+      }
+    },
+    "tv.settings.diag_desc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give this ID to support so we can find the crash reports from this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenne dem Support diese ID, damit wir die Absturzberichte dieses Geräts finden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indica este ID al soporte para que podamos encontrar los informes de fallo de este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Communiquez cet ID au support pour que nous puissions retrouver les rapports de plantage de cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comunica questo ID al supporto per permetterci di trovare le segnalazioni di crash di questo dispositivo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indique este ID ao suporte para podermos encontrar os relatórios de falha deste dispositivo."
+          }
+        }
+      }
+    },
+    "tv.settings.crash_desc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default. When on, this Apple TV sends Privycs a technical report if the app fails. Details: privycs.com/docs/ios-client-privacy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardmäßig aus. Wenn aktiviert, sendet dieses Apple TV bei einem Fehler der App einen technischen Bericht an Privycs. Details: privycs.com/docs/ios-client-privacy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado de forma predeterminada. Si se activa, este Apple TV envía a Privycs un informe técnico cuando la app falla. Detalles: privycs.com/docs/ios-client-privacy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé par défaut. Si vous l’activez, cette Apple TV envoie à Privycs un rapport technique en cas d’erreur de l’app. Détails : privycs.com/docs/ios-client-privacy"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disattivato per impostazione predefinita. Se attivo, questa Apple TV invia a Privycs un rapporto tecnico quando l’app ha un errore. Dettagli: privycs.com/docs/ios-client-privacy"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativado por predefinição. Quando ativado, esta Apple TV envia à Privycs um relatório técnico se a app falhar. Detalhes: privycs.com/docs/ios-client-privacy"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

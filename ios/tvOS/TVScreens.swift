@@ -397,6 +397,8 @@ struct TVSettingsScreen: View {
     @State private var language = ""
     @State private var theme = "system"
     @State private var showImport = false
+    @State private var crashReports = false
+    @State private var diagnosticID = ""
 
     private var languageOptions: [(value: String, label: String)] {
         [("", loc("tv.lang.system")), ("en", "EN"), ("de", "DE"),
@@ -480,6 +482,24 @@ struct TVSettingsScreen: View {
                 TVActionButton(title: loc("tv.import.add"), icon: "square.and.arrow.down") { showImport = true }
             }
 
+            // ── Crash reports + the ID they carry ──
+            TVToggleRow(title: loc("tv.settings.crash_title"), description: loc("tv.settings.crash_desc"),
+                        isOn: $crashReports) { on in
+                Task {
+                    await state.saveSettings { $0.crashReportsEnabled = on }
+                    await state.updateCrashReporter()
+                }
+            }
+            // Stays visible with the switch off: reports sent earlier can still be
+            // looked up or deleted with it.
+            if !diagnosticID.isEmpty {
+                TVSetRow(title: loc("tv.settings.diag_title"), description: loc("tv.settings.diag_desc")) {
+                    Text(verbatim: Self.grouped(diagnosticID))
+                        .font(TVFont.mono(21)).foregroundStyle(TVColor.onSurface)
+                        .multilineTextAlignment(.trailing).fixedSize()
+                }
+            }
+
             // ── Account + version ──
             TVSetRow(title: loc("tv.settings.version")) {
                 Text(PrivycsCoreInfo.version).font(TVFont.mono(21)).foregroundStyle(TVColor.onSurface)
@@ -500,7 +520,21 @@ struct TVSettingsScreen: View {
             healthThreshold = state.settings.tunnelHealthDeadThreshold
             language = state.settings.appLanguage
             theme = state.settings.theme
+            crashReports = state.settings.crashReportsEnabled
         }
+        .task(id: crashReports) {
+            let reporter = state.crashReporter
+            diagnosticID = (crashReports ? await reporter.installID() : await reporter.existingInstallID()) ?? ""
+        }
+    }
+
+    /// In blocks of four on two lines: it has to be read off the TV, there is no
+    /// clipboard.
+    private static func grouped(_ id: String) -> String {
+        let blocks = stride(from: 0, to: id.count, by: 4).map { String(id.dropFirst($0).prefix(4)) }
+        return stride(from: 0, to: blocks.count, by: 4)
+            .map { blocks[$0..<min($0 + 4, blocks.count)].joined(separator: " ") }
+            .joined(separator: "\n")
     }
 
     private func dnsChip(_ label: String, value: String) -> some View {

@@ -1,3 +1,12 @@
+v1.1.6.10 (Apple TV only) — NEW: crash reports and the Diagnostic ID.
+
+WHAT TO TEST
+1) Settings > "Anonymous crash reports" must be off at first. Turn it on: the
+   Diagnostic ID appears below. Turn it off: the ID stays, and is the same one
+   after you close the app and open it again.
+2) Restore a backup from a phone: the switch must stay as you set it on the TV.
+3) Connect with WireGuard and AmneziaWG as before.
+
 v1.1.6.9 — FIXED: OpenVPN shows the server's host name again.
 
 WHAT TO TEST

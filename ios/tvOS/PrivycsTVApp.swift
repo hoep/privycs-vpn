@@ -18,7 +18,10 @@ struct PrivycsTVApp: App {
                 .environmentObject(state)
                 .task { await state.bootstrap() }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { state.refreshStatus() }
+                    if phase == .active {
+                        state.refreshStatus()
+                        Task { await state.updateCrashReporter() }
+                    }
                 }
         }
     }

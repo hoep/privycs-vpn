@@ -63,7 +63,7 @@ DNS servers you choose in the app, and the servers in your own VPN configuration
 
 ### 4.9 Optional crash reports — details
 
-Crash reporting is **off by default**. Nothing is sent, and the reporting component is not started, until you switch on **Anonymous crash reports** in the app's Settings, under Privacy. You can switch it off again at any time; the app then stops sending.
+Crash reporting is **off by default**. Nothing is sent, and the reporting component is not started, until you switch on **Anonymous crash reports** in the app's Settings (on iPhone, iPad and Mac under Privacy; on Apple TV from version 1.1.6.10, earlier versions have no crash reports). You can switch it off again at any time; the app then stops sending.
 
 **What a report contains**
 
@@ -75,7 +75,7 @@ Crash reporting is **off by default**. Nothing is sent, and the reporting compon
 
 **Your IP address.** As with any internet request, our server technically receives the public IP address the report is sent from. It is not stored with the report and not written to the log of received reports. Because the installation ID links reports from the same installation, we nevertheless treat the reports as personal data.
 
-**Recipient and storage.** Reports go to `crashes.privycs.com`, a server the controller operates itself in Germany (hosting: Hetzner Online GmbH). They are not passed to an analytics or crash-reporting provider and are used only to find and fix faults. Reports are deleted automatically after 90 days; only a summary without the installation ID remains, such as the type of error and how often it occurred. You can ask for earlier deletion at support@privycs.com; the Diagnostic ID shown below the crash report switch in Settings lets us find your reports. It stays visible after you switch crash reports off. In older app versions without it, the approximate time of the crash and your device model help.
+**Recipient and storage.** Reports go to `crashes.privycs.com`, a server the controller operates itself in Germany (hosting: Hetzner Online GmbH). They are not passed to an analytics or crash-reporting provider and are used only to find and fix faults. Reports are deleted automatically after 90 days; only a summary without the installation ID remains, such as the type of error and how often it occurred. You can ask for earlier deletion at support@privycs.com; the Diagnostic ID shown below the crash report switch in Settings lets us find your reports. It stays visible after you switch crash reports off. Apple TV shows it in groups of four characters; the spaces are not part of it. In older app versions without it, the approximate time of the crash and your device model help.
 
 **Legal basis:** your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time by switching the option off. Withdrawal does not affect processing that took place before it.
 

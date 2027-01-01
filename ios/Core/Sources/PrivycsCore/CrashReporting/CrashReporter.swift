@@ -39,6 +39,12 @@ public actor CrashReporter {
     /// PLATZHALTER — vor Production-Launch durch echte DSN ersetzen.
     public static let dsn = "https://39be28e9033a428d9a27c0240af97692@crashes.privycs.com/3"
 
+    #if os(tvOS)
+    private static let surface = "tvos"
+    #else
+    private static let surface = "ios"
+    #endif
+
     private let secretStore: KeychainSecretStore
     private var started = false
     /// The latest choice. `start` waits for the Keychain, and it may change meanwhile.
@@ -69,7 +75,7 @@ public actor CrashReporter {
 
         SentrySDK.start { opts in
             opts.dsn = CrashReporter.dsn
-            opts.releaseName = "privycs-vpn-ios@\(appVersion)"
+            opts.releaseName = "privycs-vpn-\(CrashReporter.surface)@\(appVersion)"
             opts.environment = appVersion.contains("dev") ? "dev" : "production"
             // Always send error events; opt-in gate already passed.
             opts.sampleRate = 1.0
@@ -104,8 +110,8 @@ public actor CrashReporter {
         SentrySDK.configureScope { scope in
             let user = User(userId: installUUID)
             scope.setUser(user)
-            scope.setTag(value: "ios", key: "surface")
-            scope.setTag(value: "ios", key: "os.family")
+            scope.setTag(value: CrashReporter.surface, key: "surface")
+            scope.setTag(value: CrashReporter.surface, key: "os.family")
             scope.setTag(value: appVersion, key: "app.version")
         }
         started = true

@@ -18,6 +18,9 @@ final class TVAppState: ObservableObject {
     let settingsRepo = SettingsRepository()
     let connectionRepo = ConnectionRepository()
     let tunnel = TVTunnelController()
+    let crashReporter = CrashReporter()
+    /// False until the saved settings and the consent in them have been checked.
+    private var settingsLoaded = false
 
     /// Public site base the device-code endpoints live under. Constant for the
     /// TV apps (the TV learns the *gateway* URL only after enrollment).
@@ -152,7 +155,10 @@ final class TVAppState: ObservableObject {
     func bootstrap() async {
         if let s = try? await settingsRepo.current() {
             settings = s
+            await dropRestoredCrashConsent()
+            settingsLoaded = true
         }
+        await updateCrashReporter()
         // Apply the saved in-app language override (empty = follow the system).
         TVLanguageManager.shared.set(settings.appLanguage)
         // Apply the saved Theme to the window (after settings load — TVRootView's
@@ -394,6 +400,25 @@ final class TVAppState: ObservableObject {
         mutate(&s)
         try? await settingsRepo.save(s)
         settings = s
+    }
+
+    /// Older versions took the crash report switch over from a phone's backup,
+    /// without showing it. Consent is given on this TV, so start with off, once.
+    private func dropRestoredCrashConsent() async {
+        let key = "tv_crash_consent_reset"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        if settings.crashReportsEnabled {
+            settings.crashReportsEnabled = false
+            do { try await settingsRepo.save(settings) } catch { return }   // again at the next start
+        }
+        UserDefaults.standard.set(true, forKey: key)
+    }
+
+    /// Starts or stops crash reports as the switch says. Also called when the app
+    /// comes to the foreground, in case the Keychain was locked at launch.
+    func updateCrashReporter() async {
+        guard settingsLoaded else { return }
+        await crashReporter.start(optedIn: settings.crashReportsEnabled, appVersion: PrivycsCoreInfo.version)
     }
 
     /// Clear the stored gateway credentials (un-link this TV locally).
@@ -838,7 +863,8 @@ final class TVAppState: ObservableObject {
             for c in payload.connections.connections { try? await connectionRepo.save(c) }
             if let pf = payload.pools { for p in pf.pools { try? await poolRepo.save(p) } }
             var restored = payload.settings
-            restored.crashReportsEnabled = false   // the TV app has no crash reporter
+            // Consent to crash reports is given on each device, never restored.
+            restored.crashReportsEnabled = settings.crashReportsEnabled
             try? await settingsRepo.save(restored)
             settings = restored
             TVLanguageManager.shared.set(settings.appLanguage)
