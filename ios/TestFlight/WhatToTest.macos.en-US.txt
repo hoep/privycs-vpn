@@ -1,3 +1,12 @@
+v1.1.6.12 — The WireGuard library is smaller, licences are shown in full.
+
+WHAT TO TEST
+1) Connect with WireGuard and with AmneziaWG, load some pages, and switch between
+   them and the other protocols. Their library was rebuilt without an unused part
+   (Xray).
+2) Settings > Open Source Licenses: open a few entries, each shows its text and a
+   link to the source code.
+
 v1.1.6.11 — FIXED: switching protocols while connected.
 
 WHAT TO TEST

@@ -1,3 +1,14 @@
+v1.1.6.12 — The WireGuard library is smaller, licences are shown in full.
+
+WHAT TO TEST
+1) Connect with WireGuard and with AmneziaWG, load some pages, and switch between
+   them and the other protocols. Their library was rebuilt without an unused part
+   (Xray).
+2) Settings > Open Source Licenses: open a few entries, each shows its text and a
+   link to the source code.
+3) Apple TV: the same page is in Settings > Open-source licenses. Can you scroll
+   through a long text with the remote, and does Menu close the page?
+
 v1.1.6.11 — FIXED: switching protocols while connected.
 
 WHAT TO TEST
