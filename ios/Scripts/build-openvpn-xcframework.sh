@@ -53,12 +53,12 @@ slice() { # name sdk arch openssl-target minimum-version-flag
 
   # No engines, modules, command-line tools or configuration files: none of it
   # can exist inside an app extension. Old protocols and ciphers stay out.
-  (cd "$dir/ssl" && CC="$cc" "$WORK/openssl/Configure" "$target" \
+  (cd "$dir/ssl" && CC="$cc" CFLAGS="${flags[*]}" "$WORK/openssl/Configure" "$target" \
       no-shared no-tests no-apps no-docs no-module no-dso no-engine no-legacy no-autoload-config \
       no-async no-comp no-ssl3 no-ssl3-method no-dtls no-srp no-psk no-idea no-rc2 no-rc4 no-bf no-cast \
       no-seed no-md2 no-mdc2 no-whirlpool no-camellia no-aria no-sm2 no-sm3 no-sm4 no-gost no-ocb no-siv \
       no-cms no-ts no-ct no-quic no-http no-slh-dsa no-ui-console \
-      --prefix="$dir/install" --openssldir=/var/empty "${flags[@]}" &&
+      --prefix="$dir/install" --openssldir=/var/empty &&
     make -j"$JOBS" build_libs && make install_dev) >"$log" 2>&1 || { tail -40 "$log"; return 1; }
 
   local core=("${flags[@]}" -std=c++20 -w
