@@ -28,7 +28,7 @@ ios/                              ← you are here
 ├── Tunnel/                       Network Extension PacketTunnelProvider
 │   ├── WireGuardBridge/          WireGuardKit integration
 │   ├── AmneziaWGBridge/          amneziawg-go via gomobile XCFramework
-│   └── OpenVPNBridge/            OpenVPNAdapter integration
+│   └── OpenVPNBridge/            OpenVPN 3 core integration
 │       (IPSec NOT here — NEVPNManager directly from App/)
 │
 ├── Core/                         Shared business logic (Swift Package)
@@ -43,10 +43,12 @@ ios/                              ← you are here
 │       └── I18n/                 String catalog helpers
 │
 ├── ThirdParty/                   Vendored sources (gitignored binaries)
-│   └── AmneziaWG/                gomobile XCFramework build artefact
+│   ├── AmneziaWG/                gomobile XCFramework build artefact
+│   └── OpenVPNCore/              Our C interface to the OpenVPN 3 core, with tests
 │
 ├── Scripts/                      Build & deploy helpers
 │   ├── build-amneziawg-xcframework.sh
+│   ├── build-openvpn-xcframework.sh
 │   └── prepare-bundle.sh
 │
 └── .github/workflows/            CI (build + TestFlight + App Store submission)
@@ -62,7 +64,7 @@ ios/                              ← you are here
 | Pool storage | GRDB.swift (SQLite) | MIT |
 | WireGuard | [WireGuardKit](https://git.zx2c4.com/wireguard-apple) | MIT |
 | AmneziaWG | gomobile XCFramework from [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go) | MIT |
-| OpenVPN | [OpenVPNAdapter](https://github.com/ss-abramchuk/OpenVPNAdapter) | MIT (wraps Apache 2 OpenVPN3) |
+| OpenVPN | [OpenVPN 3 core](https://github.com/OpenVPN/openvpn3) + [OpenSSL](https://www.openssl.org), wrapped in `ThirdParty/OpenVPNCore` | MPL-2.0 + Apache-2.0 |
 | IPSec | NEVPNManager + NEIKEv2VPNConfiguration | Apple |
 | StoreKit | StoreKit 2 (iOS 15+) | Apple |
 | Crash reporting | [sentry-cocoa](https://github.com/getsentry/sentry-cocoa) → Bugsink at crashes.privycs.com (project 3) | MIT |
@@ -71,13 +73,13 @@ ios/                              ← you are here
 
 ```
 Privycs iOS app code (Swift, ours)      →  GPL-3
-   └── OpenVPNAdapter (Swift wrapper)   →  MIT
-         └── OpenVPN3 (C++ core)        →  Apache 2.0
+   └── OpenVPN 3 core (C++)             →  MPL-2.0
+         └── OpenSSL, Asio, LZ4         →  Apache 2.0, BSL-1.0, BSD
    └── WireGuardKit                     →  MIT
    └── amneziawg-go XCFramework         →  MIT
 ```
 
-All third-party deps are permissive (MIT/Apache). Our own code is GPL-3 — compatible with the App Store EULA via the §7 "Additional Permissions" mechanism. **Not** canonical OpenVPN 2.x (GPL-2 → potential §6 conflict).
+All third-party deps are permissive or file-based copyleft (MIT/Apache/MPL). Our own code is GPL-3 — compatible with the App Store EULA via the §7 "Additional Permissions" mechanism. **Not** canonical OpenVPN 2.x (GPL-2 → potential §6 conflict).
 
 See [`LICENSE_NOTES.md`](LICENSE_NOTES.md) for detail.
 

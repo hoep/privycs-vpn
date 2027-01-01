@@ -71,6 +71,26 @@ jobs:
           command -v go >/dev/null || brew install go
           go version
 
+      - name: Cache the OpenVPN core
+        id: openvpn-core
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ios/ThirdParty/OpenVPNCore/OpenVPNCore.xcframework
+          key: openvpn-core-${{ hashFiles('ios/Scripts/build-openvpn-xcframework.sh', 'ios/ThirdParty/OpenVPNCore/Sources/**') }}
+
+      - name: Build the OpenVPN core xcframework
+        # Before xcodegen + resolve, so that the local SwiftPM binaryTarget exists.
+        if: steps.openvpn-core.outputs.cache-hit != 'true'
+        run: ios/Scripts/build-openvpn-xcframework.sh
+
+      - name: Test the OpenVPN core against a server on this Mac
+        if: steps.openvpn-core.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install openvpn
+          ios/ThirdParty/OpenVPNCore/Tests/loopback.sh \
+            ios/ThirdParty/OpenVPNCore/OpenVPNCore.xcframework/macos-*/libOpenVPNCore.a
+
       - name: Prepare WireGuardKit (clone + patch + build libwg-go.a for iOS AND tvOS)
         working-directory: ios
         run: |
@@ -175,18 +195,6 @@ jobs:
             DESTDIR=/tmp/wg-out-macos CONFIGURATION_BUILD_DIR=/tmp/wg-out-macos \
             CONFIGURATION_TEMP_DIR=/tmp/wg-out-macos/tmp \
             make build
-
-      - name: Cache the OpenVPN core
-        id: openvpn-core
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ios/ThirdParty/OpenVPNCore/OpenVPNCore.xcframework
-          key: openvpn-core-${{ hashFiles('ios/Scripts/build-openvpn-xcframework.sh', 'ios/ThirdParty/OpenVPNCore/Sources/**') }}
-
-      - name: Build the OpenVPN core xcframework
-        # Before xcodegen + resolve, so that the local SwiftPM binaryTarget exists.
-        if: steps.openvpn-core.outputs.cache-hit != 'true'
-        run: ios/Scripts/build-openvpn-xcframework.sh
 
       - name: Build Smart Decision Engine xcframework (gomobile)
         # gomobile-bind the shared Go core (engine/ffi) into

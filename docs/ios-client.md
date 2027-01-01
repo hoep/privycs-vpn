@@ -71,7 +71,7 @@ If a connection holds more than one protocol, a protocol-pill row appears. Each 
 |----------|---------------|---------|
 | **AmneziaWG** | `amneziawg-apple` (the WireGuardKit module, `libwg-go.a` from amneziawg-go) | In-process NEPacketTunnelProvider |
 | **WireGuard** | same unified backend (a config without obfuscation keys runs as vanilla WG) | In-process NEPacketTunnelProvider |
-| **OpenVPN** | OpenVPNAdapter (OpenVPN 3, Apache-2) | In-process NEPacketTunnelProvider |
+| **OpenVPN** | OpenVPN 3 core with OpenSSL | In-process NEPacketTunnelProvider |
 | **IPSec / IKEv2** | Apple **NEVPNManager** Personal VPN (`NEVPNProtocolIKEv2`), certificate auth | System-managed |
 
 ### AmneziaWG: built in, zero setup

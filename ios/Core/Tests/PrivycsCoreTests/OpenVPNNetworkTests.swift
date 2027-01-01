@@ -13,7 +13,7 @@ final class OpenVPNNetworkTests: XCTestCase {
         all.merge(changes) { $1 }
         return try OpenVPNNetwork(json: String(decoding: JSONSerialization.data(withJSONObject: all), as: UTF8.self))
     }
-    private let v6 = ["addresses": [["address": "fd00:8::1:2", "prefix": 60, "ipv6": true, "gateway": ""]]]
+    private let v6: [String: Any] = ["addresses": [["address": "fd00:8::1:2", "prefix": 60, "ipv6": true, "gateway": ""]]]
 
     func test_splitTunnelHasItsOwnNetworkOnce() throws {
         XCTAssertEqual(try network().included(ipv6: false), [.init("10.8.0.0", 24), .init("10.1.0.0", 16)])
