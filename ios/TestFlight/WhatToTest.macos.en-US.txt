@@ -1,3 +1,18 @@
+v1.1.6.8 — NEW: a different engine for OpenVPN.
+
+OpenVPN now runs on the current OpenVPN 3 core with OpenSSL 3.5. WireGuard,
+AmneziaWG and IPSec are unchanged. Tested against test servers only, NOT YET
+WITH REAL PROFILES.
+
+WHAT TO TEST
+1) Connect with each of your OpenVPN profiles, also those with a user name and
+   password. Web pages must load and the counters must run.
+2) While connected, change the network (another Wi-Fi, a phone's hotspot) and
+   let the Mac sleep for some minutes: the connection must come back by itself.
+3) Kill switch on, server without IPv6: an IPv6 test page must show no IPv6.
+4) If a profile no longer connects: a screenshot of the message, and from
+   Settings > Logs the lines that start with "OVPN".
+
 v1.1.6.7 — FIX: switching between IPSec connections asked for an administrator.
 
 The certificate now goes into your login keychain once, and the system only

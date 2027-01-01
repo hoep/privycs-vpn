@@ -1,3 +1,17 @@
+v1.1.6.8 — NEW: a different engine for OpenVPN.
+
+OpenVPN now runs on the current OpenVPN 3 core with OpenSSL 3.5. WireGuard,
+AmneziaWG and IPSec are unchanged.
+
+WHAT TO TEST
+1) Connect with each of your OpenVPN profiles, also those with a user name and
+   password. Web pages must load and the counters must run.
+2) While connected, switch between Wi-Fi and mobile data, and leave the phone
+   locked for some minutes: the connection must come back by itself.
+3) Load something large, such as a video: the connection must stay up.
+4) If a profile no longer connects: a screenshot of the message, and from
+   Settings > Logs the lines that start with "OVPN".
+
 v1.1.6.5 — The gateway list has a Cancel button.
 
 WHAT TO TEST
