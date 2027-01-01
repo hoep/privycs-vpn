@@ -1,3 +1,18 @@
+v1.1.6.6 — FIX: IPSec and OpenVPN asked for a password on every connect.
+
+BEFORE UPDATING: make a backup (Settings > Backup & Restore). Your saved
+profiles move to another keychain when the app starts.
+
+WHAT TO TEST
+1) After the update all connections, pools, the gateway API key and the Pro
+   license are still there, also after quitting and reopening the app.
+2) Connect with OpenVPN several times: no keychain question.
+3) Connect with IPSec. macOS may ask once more: enter the administrator and
+   choose "Always Allow" if it is offered. Disconnect and connect again, also
+   after restarting the app: there must be no further question.
+4) Connect with WireGuard, then with IPSec again: no question either.
+5) If it still asks, please send us a screenshot of the window.
+
 v1.1.6.5 — FIX: the gateway list could not be cancelled on the Mac.
 
 WHAT TO TEST
