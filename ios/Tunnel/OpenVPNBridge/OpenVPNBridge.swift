@@ -33,7 +33,8 @@ public final class OpenVPNBridge: TunnelProtocolBridge, @unchecked Sendable {
 
     /// Captured from the tunnel network settings at connect, so
     /// currentStats() can surface them on the Connect screen (server endpoint +
-    /// assigned VPN IP) like the WG/AWG bridges do.
+    /// assigned VPN IP) like the WG/AWG bridges do. Written on the client's
+    /// thread and read by the statistics, so guarded by `contLock`.
     private var localAddress = ""
     private var serverEndpoint = ""
 
@@ -205,8 +206,15 @@ public final class OpenVPNBridge: TunnelProtocolBridge, @unchecked Sendable {
     /// captured when the tunnel settings are applied.
     public func currentStats() async -> BridgeStats {
         let traffic = currentClient?.traffic ?? (received: 0, sent: 0)
+        let shown = endpoints
         return BridgeStats(rx: traffic.received, tx: traffic.sent,
-                           localAddress: localAddress, serverEndpoint: serverEndpoint)
+                           localAddress: shown.local, serverEndpoint: shown.server)
+    }
+
+    private var endpoints: (local: String, server: String) {
+        contLock.lock()
+        defer { contLock.unlock() }
+        return (localAddress, serverEndpoint)
     }
 
     // MARK: Events
@@ -256,8 +264,10 @@ public final class OpenVPNBridge: TunnelProtocolBridge, @unchecked Sendable {
     /// Runs on the client's thread, which waits for the system.
     private func apply(_ network: OpenVPNNetwork) -> Bool {
         let settings = makeSettings(network)
+        contLock.lock()
         serverEndpoint = network.remote
         localAddress = network.addresses.map(\.address).joined(separator: ", ")
+        contLock.unlock()
         let done = DispatchSemaphore(value: 0)
         var failure: Error?
         provider.setTunnelNetworkSettings(settings) {

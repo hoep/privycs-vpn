@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs loopback.cpp against an OpenVPN server on this machine (needs sudo and
 # the openvpn program).   loopback.sh LIBRARY... (what to link besides ours)
-# With SIMULATOR=<name of a device> the client runs in the iOS simulator, which
-# takes the same paths through the core as an iPhone.
+# With SIMULATOR=<id of a device> the client runs in the iOS simulator, which
+# takes the same paths through the core as an iPhone. The device is not booted:
+# a whole simulated iPhone slows the build machine down for the rest of the job.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mktemp -d)"
@@ -12,8 +13,7 @@ trap 'sudo kill "$(sudo cat "$WORK/pid")" 2>/dev/null || true; sudo rm -rf "$WOR
 COMPILE=(c++) RUN=()
 if [ -n "${SIMULATOR:-}" ]; then
   COMPILE=(xcrun --sdk iphonesimulator clang++ -target arm64-apple-ios17.0-simulator)
-  xcrun simctl bootstatus "$SIMULATOR" -b >/dev/null
-  RUN=(xcrun simctl spawn "$SIMULATOR")
+  RUN=(xcrun simctl spawn --standalone "$SIMULATOR")
 fi
 "${COMPILE[@]}" -std=c++20 -O1 -I"$HERE/../Sources" "$HERE/loopback.cpp" "$@" -o "$WORK/client"
 cd "$WORK"
@@ -31,4 +31,5 @@ sudo "$OPENVPN" --daemon --writepid "$WORK/pid" --log "$WORK/log" --cd "$WORK" -
   for b in ca:ca.crt cert:client.crt key:client.key; do echo "<${b%%:*}>"; cat "${b#*:}"; echo "</${b%%:*}>"; done
 } > client.ovpn
 sleep 2
-${RUN[@]+"${RUN[@]}"} "$WORK/client" "$WORK/client.ovpn" || { sudo tail -30 "$WORK/log"; exit 1; }
+# macOS has no `timeout`.
+perl -e 'alarm shift; exec @ARGV or die "$!"' 180 ${RUN[@]+"${RUN[@]}"} "$WORK/client" "$WORK/client.ovpn" || { sudo tail -30 "$WORK/log"; exit 1; }

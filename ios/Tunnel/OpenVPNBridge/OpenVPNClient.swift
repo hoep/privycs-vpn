@@ -74,6 +74,11 @@ final class OpenVPNClient: @unchecked Sendable {
     }
 
     func start(profile: String, login: (user: String, password: String)?, hasClientCert: Bool, appVersion: String) throws {
+        // Held until the client has started, so that stop() cannot release it
+        // in between. Without a handle, stop() came first.
+        lock.lock()
+        defer { lock.unlock() }
+        guard let handle else { throw Failure(errorDescription: "stopped") }
         let error: String? = profile.withCString { profile in
             appVersion.withCString { version in
                 func start(_ user: UnsafePointer<CChar>?, _ password: UnsafePointer<CChar>?) -> String? {
