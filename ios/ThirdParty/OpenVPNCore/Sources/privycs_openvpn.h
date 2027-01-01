@@ -13,6 +13,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+// Everything else in the library is hidden.
+#pragma GCC visibility push(default)
 
 typedef struct pvovpn pvovpn;
 
@@ -75,6 +77,7 @@ void pvovpn_free_string(char *text);
 /// Versions of the core and its TLS library.
 const char *pvovpn_version(void);
 
+#pragma GCC visibility pop
 #ifdef __cplusplus
 }
 #endif
