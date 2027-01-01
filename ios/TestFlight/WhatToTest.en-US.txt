@@ -1,3 +1,10 @@
+v1.1.6.5 — The gateway list has a Cancel button.
+
+WHAT TO TEST
+1) Add Config > Pull from Privycs Gateway: Cancel at the top left closes the
+   list, also while it is loading and after a search.
+2) Import a config from the list: it must still close by itself afterwards.
+
 v1.1.6.4 — Protocol pills are also shown while disconnected.
 
 WHAT TO TEST

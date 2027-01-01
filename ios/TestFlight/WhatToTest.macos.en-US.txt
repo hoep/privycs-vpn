@@ -1,3 +1,11 @@
+v1.1.6.5 — FIX: the gateway list could not be cancelled on the Mac.
+
+WHAT TO TEST
+1) Add Config > Pull from Privycs Gateway: Cancel next to the search field
+   closes the list. Escape does too, also while typing in the search field.
+2) Import a config from the list: it must still close by itself afterwards.
+3) Escape closes the other dialogs: new rule, add protocol, edit connection.
+
 v1.1.6.4 — Protocol pills while disconnected; the app is now called "Privycs VPN".
 
 WHAT TO TEST

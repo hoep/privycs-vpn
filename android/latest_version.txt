@@ -1,2 +1,2 @@
-versionCode=10326
-versionName=1.1.6.2
+versionCode=10327
+versionName=1.1.6.5
