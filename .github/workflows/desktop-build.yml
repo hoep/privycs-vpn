@@ -122,10 +122,6 @@ jobs:
         working-directory: desktop/frontend
         run: npm ci
 
-      - name: Check the list of licences
-        if: matrix.arch == 'amd64'
-        run: python3 licenses/generate.py --check
-
       - name: Add the country database
         run: go run scripts/fetchgeoip/main.go
 
@@ -135,6 +131,11 @@ jobs:
 
       - name: Build app and packages
         run: bash scripts/package-linux.sh 0.0.1
+
+      - name: Check the list of licences
+        # After the build: Go wants to embed frontend/dist.
+        if: matrix.arch == 'amd64'
+        run: python3 licenses/generate.py --check
 
       - name: Install and start the packages on clean systems
         run: |

@@ -4,7 +4,7 @@
 Writes frontend/src/assets/licenses.json, which the app shows under Settings >
 Open-Source Licenses. Run it after a change of Go or npm packages:
 
-    (cd frontend && npm ci) && python3 licenses/generate.py
+    (cd frontend && npm ci && npm run build) && python3 licenses/generate.py
 
 With --check it only compares the package names with the file and fails if one is
 missing, has gone, or has a licence that is not in ALLOWED. CI does that.
