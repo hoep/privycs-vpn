@@ -358,7 +358,8 @@ public final class OpenVPNBridge: TunnelProtocolBridge, @unchecked Sendable {
         monitor.start(queue: monitorQueue)
     }
 
-    private func networkChanged(_ path: NWPath) {
+    // NetworkExtension has an NWPath of its own.
+    private func networkChanged(_ path: Network.NWPath) {
         guard path.status == .satisfied else {
             if !offline {
                 offline = true
