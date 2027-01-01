@@ -225,6 +225,7 @@ public final class OpenVPNBridge: TunnelProtocolBridge, @unchecked Sendable {
         if event.name == "CONNECTED" {
             contLock.lock()
             established = true
+            if let name = EndpointName.fromOpenVPN(connected: event.info) { serverEndpoint = name }
             contLock.unlock()
             resumeConnect(.success(()))
         } else if event.isFatal {

@@ -76,10 +76,6 @@ final class VPNTunnelManager: ObservableObject {
     // session (incl. an IPSec→IPSec profile switch), so drop the per-interface
     // baselines and re-capture against the new session.
     private var ipsecSessionDate: Date?
-    // Server endpoint for the active IPSec connection, captured at connect (the
-    // NEVPNConnection exposes no endpoint accessor), surfaced on the Connect
-    // screen. The VPN IP is read live off the ipsec* interface in buildIKEv2Status.
-    private var ipsecServerEndpoint = ""
 
     init() {
         // System-side NEVPNStatusDidChange observer. CRITICAL: only re-derive
@@ -688,7 +684,6 @@ final class VPNTunnelManager: ObservableObject {
         ipsecIfaceBase.removeAll()
         ipsecSessionDate = nil
         ipsecTrafficLogged = false
-        ipsecServerEndpoint = config.serverAddress   // surfaced on the Connect screen
 
         // Single active VPN: turn off every PTP manager so a stale on-demand-
         // armed WireGuard doesn't start alongside this IPSec tunnel.
@@ -1059,6 +1054,13 @@ final class VPNTunnelManager: ObservableObject {
         return loc("\(age / 3600) hours ago")
     }
 
+    /// From the profile in the system, so it is also known when iOS started the
+    /// tunnel or the app was restarted.
+    private static func ipsecEndpoint() -> String {
+        guard let proto = NEVPNManager.shared().protocolConfiguration as? NEVPNProtocolIKEv2 else { return "" }
+        return EndpointName.ipsec(address: proto.serverAddress ?? "", identity: proto.remoteIdentifier)
+    }
+
     /// IKEv2 Personal VPN: connected-state from NEVPNConnection. No
     /// public byte counters on iOS, so rx/tx remain 0.
     private func buildIKEv2Status() {
@@ -1113,7 +1115,7 @@ final class VPNTunnelManager: ObservableObject {
         }
 
         // Connect-screen detail rows: the assigned VPN IP read live off the
-        // ipsec* interface, and the server endpoint captured at connect. (IKEv2
+        // ipsec* interface, and the server from the saved profile. (IKEv2
         // has no "last handshake" concept, so that row stays empty for IPSec.)
         let localAddr = connected ? Self.ipsecLocalAddress() : ""
         self.status = VpnStatus(
@@ -1125,7 +1127,7 @@ final class VPNTunnelManager: ObservableObject {
             rxBytes: rx,
             txBytes: tx,
             localAddress: localAddr,
-            serverEndpoint: connected ? ipsecServerEndpoint : "",
+            serverEndpoint: connected ? Self.ipsecEndpoint() : "",
             countersAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
         )
     }
