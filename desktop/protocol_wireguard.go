@@ -1022,7 +1022,8 @@ func (w *WireGuardProtocol) parseWgShowOutput(output string, status *ProtocolSta
 	}
 	for _, line := range strings.Split(output, "\n") {
 		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "endpoint:") {
+		// The resolved address, only if the profile's host name is not known.
+		if strings.HasPrefix(line, "endpoint:") && status.ServerAddress == "" {
 			status.ServerAddress = strings.TrimSpace(strings.TrimPrefix(line, "endpoint:"))
 		}
 		if strings.HasPrefix(line, "latest handshake:") {
