@@ -196,6 +196,7 @@ struct SettingsView: View {
 
                 Section("About") {
                     LabeledRow("Version", value: versionString)
+                    UpdateSettingsRows()
                     Link("Privacy Policy", destination: URL(string: "https://www.privycs.com/docs/ios-client-privacy")!)
                         .pvcsLink()
                     Link("Help", destination: URL(string: "https://www.privycs.com/docs/ios-client")!)

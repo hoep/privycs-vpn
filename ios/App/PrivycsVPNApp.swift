@@ -39,10 +39,12 @@ struct PrivycsVPNApp: App {
                     if ScreenshotRun.requested { await ScreenshotRun.run(); return }
                     #endif
                     await appState.bootstrap()
+                    await UpdateHint.shared.checkIfDue()
                 }
                 .preferredColorScheme(appState.colorScheme)
                 .onChange(of: scenePhase) { phase in
                     appState.onScenePhase(phase == .active)
+                    if phase == .active { Task { await UpdateHint.shared.checkIfDue() } }
                 }
         }
         #if os(macOS)
