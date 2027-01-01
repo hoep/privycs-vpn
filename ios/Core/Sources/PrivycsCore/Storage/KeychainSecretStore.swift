@@ -68,23 +68,19 @@ public actor KeychainSecretStore {
 
     /// Löscht einen Eintrag. Kein Error wenn nicht existiert.
     public func delete(_ key: String) throws {
-        let query = baseQuery(for: key)
-        let status = SecItemDelete(query as CFDictionary)
-        if status != errSecSuccess && status != errSecItemNotFound {
-            throw KeychainError.osStatus(status)
-        }
+        #if os(macOS)
+        try secrets.delete(key)
+        #else
+        try Self.remove(baseQuery(for: key))
+        #endif
     }
 
     /// Listet alle Keys die unter dem service+access-group im
     /// Keychain liegen. Nützlich für Migration + Diagnostics.
     public func listKeys() throws -> [String] {
-        var query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: KeychainSecretStore.service,
-            kSecAttrAccessGroup as String: appGroup,
-            kSecReturnAttributes as String: true,
-            kSecMatchLimit as String: kSecMatchLimitAll,
-        ]
+        var query = scope
+        query[kSecReturnAttributes as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitAll
         // SecItemCopyMatching needs the attribute query without value
         _ = query.removeValue(forKey: kSecReturnData as String)
 
@@ -104,65 +100,111 @@ public actor KeychainSecretStore {
     /// "Reset App" oder vollständigem Uninstall-Cleanup. Nicht
     /// verwechseln mit per-key delete.
     public func wipeAll() throws {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: KeychainSecretStore.service,
-            kSecAttrAccessGroup as String: appGroup,
-        ]
-        let status = SecItemDelete(query as CFDictionary)
-        if status != errSecSuccess && status != errSecItemNotFound {
-            throw KeychainError.osStatus(status)
-        }
+        try Self.remove(scope)
     }
 
     // MARK: — Binary-Data API (für JSON/Codable serialisierte
     //          Container — Pools, SavedConnections etc.)
 
     public func setData(_ data: Data, for key: String) throws {
-        // Update wenn existiert, sonst Add. Atomic via SecItem APIs.
-        let attrs = baseQuery(for: key)
-        let updateAttrs: [String: Any] = [
-            kSecValueData as String: data,
-        ]
-        let updateStatus = SecItemUpdate(attrs as CFDictionary, updateAttrs as CFDictionary)
-        if updateStatus == errSecSuccess { return }
-        if updateStatus != errSecItemNotFound {
-            throw KeychainError.osStatus(updateStatus)
-        }
-        // Add new
-        var addAttrs = attrs
-        addAttrs[kSecValueData as String] = data
-        addAttrs[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        let addStatus = SecItemAdd(addAttrs as CFDictionary, nil)
-        if addStatus != errSecSuccess {
-            throw KeychainError.osStatus(addStatus)
-        }
+        #if os(macOS)
+        try secrets.write(key, data)
+        #else
+        try Self.store(data, baseQuery(for: key))
+        #endif
     }
 
     public func getData(_ key: String) throws -> Data? {
-        var query = baseQuery(for: key)
+        #if os(macOS)
+        return try secrets.read(key)
+        #else
+        return try Self.load(baseQuery(for: key))
+        #endif
+    }
+
+    // MARK: — Private helpers
+
+    private static func store(_ data: Data, _ query: [String: Any]) throws {
+        // Update wenn existiert, sonst Add. Atomic via SecItem APIs.
+        let status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecSuccess { return }
+        if status != errSecItemNotFound { throw KeychainError.osStatus(status) }
+        try add(data, query)
+    }
+
+    private static func add(_ data: Data, _ query: [String: Any]) throws {
+        var attrs = query
+        attrs[kSecValueData as String] = data
+        attrs[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        let status = SecItemAdd(attrs as CFDictionary, nil)
+        if status != errSecSuccess { throw KeychainError.osStatus(status) }
+    }
+
+    private static func load(_ base: [String: Any]) throws -> Data? {
+        var query = base
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
 
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
-        if status != errSecSuccess {
-            throw KeychainError.osStatus(status)
-        }
+        if status != errSecSuccess { throw KeychainError.osStatus(status) }
         return result as? Data
     }
 
-    // MARK: — Private helpers
+    private static func remove(_ query: [String: Any]) throws {
+        let status = SecItemDelete(query as CFDictionary)
+        if status != errSecSuccess && status != errSecItemNotFound {
+            throw KeychainError.osStatus(status)
+        }
+    }
+
+    /// All our entries. On macOS without an access group: the system then uses
+    /// the first one in `keychain-access-groups`, which the app and the tunnel
+    /// extension share. An app group is no keychain group there.
+    private var scope: [String: Any] {
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: KeychainSecretStore.service,
+        ]
+        #if os(macOS)
+        query[kSecUseDataProtectionKeychain as String] = true
+        #else
+        query[kSecAttrAccessGroup as String] = appGroup
+        #endif
+        return query
+    }
 
     private func baseQuery(for key: String) -> [String: Any] {
-        return [
+        var query = scope
+        query[kSecAttrAccount as String] = key
+        return query
+    }
+
+    #if os(macOS)
+    private var secrets: MovingSecrets {
+        let inExtension = Bundle.main.bundlePath.hasSuffix(".appex")
+        return MovingSecrets(
+            new: Self.vault { self.baseQuery(for: $0) },
+            old: inExtension ? nil : Self.vault { Self.loginKeychainQuery(for: $0) },
+            isUnavailable: { ($0 as? KeychainError) == .osStatus(errSecMissingEntitlement) })
+    }
+
+    private static func vault(_ query: @escaping (String) -> [String: Any]) -> SecretVault {
+        SecretVault(read: { try load(query($0)) }, write: { try store($1, query($0)) },
+                    add: { try add($1, query($0)) }, delete: { try remove(query($0)) })
+    }
+
+    /// Where versions before 1.1.6.6 kept the entries.
+    private static func loginKeychainQuery(for key: String) -> [String: Any] {
+        [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: KeychainSecretStore.service,
             kSecAttrAccount as String: key,
-            kSecAttrAccessGroup as String: appGroup,
+            kSecUseDataProtectionKeychain as String: false,
         ]
     }
+    #endif
 }
 
 /// Keychain-spezifische Errors. `osStatus` wraps die rohen OSStatus
