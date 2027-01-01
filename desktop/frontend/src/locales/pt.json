@@ -416,7 +416,8 @@
       "no-configs": "Nenhuma configuração disponível. Clique em Atualizar.",
       "import": "Importar",
       "search-placeholder": "Pesquisar por nome ou interface...",
-      "no-matches": "Nenhuma configuração corresponde à pesquisa."
+      "no-matches": "Nenhuma configuração corresponde à pesquisa.",
+      "cancel": "Cancelar"
     },
     "list": {
       "loading": "Carregando conexões...",
@@ -496,7 +497,8 @@
       "no-configs": "Nenhuma configuração disponível. Clique em Atualizar.",
       "import": "Importar",
       "search-placeholder": "Pesquisar por nome ou interface...",
-      "no-matches": "Nenhuma configuração corresponde à pesquisa."
+      "no-matches": "Nenhuma configuração corresponde à pesquisa.",
+      "cancel": "Cancelar"
     },
     "intro": {
       "import": "Importar um arquivo de configuração de VPN",

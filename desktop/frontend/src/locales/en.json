@@ -416,7 +416,8 @@
       "no-configs": "No configs available. Click Refresh.",
       "import": "Import",
       "search-placeholder": "Search by name or interface...",
-      "no-matches": "No configs match your search."
+      "no-matches": "No configs match your search.",
+      "cancel": "Cancel"
     },
     "list": {
       "loading": "Loading connections...",
@@ -496,7 +497,8 @@
       "no-configs": "No configs available. Click Refresh.",
       "import": "Import",
       "search-placeholder": "Search by name or interface...",
-      "no-matches": "No configs match your search."
+      "no-matches": "No configs match your search.",
+      "cancel": "Cancel"
     },
     "intro": {
       "import": "Import a VPN configuration file",

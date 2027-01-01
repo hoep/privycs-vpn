@@ -44,13 +44,22 @@
         </button>
       </div>
       <p v-if="gatewayError" class="text-[10px] text-red-400 mb-2">{{ gatewayError }}</p>
-      <input
-        v-if="gatewayConfigs.length > 1"
-        v-model="gatewaySearch"
-        type="text"
-        :placeholder="$t('add-connection.gateway.search-placeholder')"
-        class="w-full mb-2 bg-gray-50 dark:bg-gray-800 px-3 py-1.5 rounded text-xs border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-1 focus:ring-primary-500"
-      />
+      <div class="flex items-center justify-end gap-2 mb-2">
+        <input
+          v-if="gatewayConfigs.length > 1"
+          v-model="gatewaySearch"
+          type="text"
+          :placeholder="$t('add-connection.gateway.search-placeholder')"
+          class="flex-1 min-w-0 bg-gray-50 dark:bg-gray-800 px-3 py-1.5 rounded text-xs border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-1 focus:ring-primary-500"
+        />
+        <button
+          @click="closeGatewayPanel"
+          :disabled="!!gatewayImportingId"
+          class="text-xs px-2 py-1.5 text-primary-400 hover:text-primary-300 disabled:opacity-50 flex-shrink-0"
+        >
+          {{ $t('add-connection.gateway.cancel') }}
+        </button>
+      </div>
       <div v-if="gatewayConfigs.length === 0 && !loadingGateway" class="text-[10px] text-gray-500 text-center py-2">
         {{ $t('add-connection.gateway.no-configs') }}
       </div>
@@ -201,7 +210,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ImportConfig, ListConnections, FetchMyProfile, DownloadAndImportConfig, GetSettings, UpdateSettings } from '../../wailsjs/go/main/App'
@@ -293,6 +302,22 @@ function toggleGatewayPanel() {
     loadGatewayConfigs()
   }
 }
+
+function closeGatewayPanel() {
+  if (gatewayImportingId.value) return
+  showGateway.value = false
+  gatewaySearch.value = ''
+  gatewayError.value = ''
+}
+
+// Escape closes the gateway panel first, then leaves the page.
+function onEscape(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || e.defaultPrevented || showQrScanner.value || document.querySelector('.fixed.inset-0')) return
+  if (showGateway.value) closeGatewayPanel()
+  else if (!importing.value) router.back()
+}
+onMounted(() => window.addEventListener('keydown', onEscape))
+onUnmounted(() => window.removeEventListener('keydown', onEscape))
 
 async function loadGatewayConfigs() {
   loadingGateway.value = true

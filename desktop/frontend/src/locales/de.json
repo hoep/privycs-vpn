@@ -416,7 +416,8 @@
       "no-configs": "Keine Konfigurationen verfügbar. Auf Aktualisieren klicken.",
       "import": "Importieren",
       "search-placeholder": "Nach Name oder Interface suchen ...",
-      "no-matches": "Keine Konfigurationen passen zur Suche."
+      "no-matches": "Keine Konfigurationen passen zur Suche.",
+      "cancel": "Abbrechen"
     },
     "list": {
       "loading": "Verbindungen werden geladen...",
@@ -496,7 +497,8 @@
       "no-configs": "Keine Konfigurationen verfügbar. Auf Aktualisieren klicken.",
       "import": "Importieren",
       "search-placeholder": "Nach Name oder Interface suchen ...",
-      "no-matches": "Keine Konfigurationen passen zur Suche."
+      "no-matches": "Keine Konfigurationen passen zur Suche.",
+      "cancel": "Abbrechen"
     },
     "intro": {
       "import": "VPN-Konfigurationsdatei importieren",

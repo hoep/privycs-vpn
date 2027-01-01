@@ -53,6 +53,7 @@ struct LicenseKeyImportSheet: View {
                 }
                 ToolbarItem(placement: .pvcsLeading) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
             }
         }

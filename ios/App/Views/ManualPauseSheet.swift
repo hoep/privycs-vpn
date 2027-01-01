@@ -46,7 +46,7 @@ struct ManualPauseSheet: View {
             .navigationTitle(loc("Pause VPN"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .pvcsLeading) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .pvcsLeading) { Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction) }
             }
         }
     }

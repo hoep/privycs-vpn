@@ -282,7 +282,7 @@ struct AddProtocolSheet: View {
             }
             .navigationTitle(loc("Add Protocol"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .pvcsTrailing) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .pvcsClose) { Button("Done") { dismiss() }.keyboardShortcut(.cancelAction) } }
             .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [UTType.data], allowsMultipleSelection: false) { result in
                 Task { await handleFile(result) }
             }
@@ -407,7 +407,7 @@ struct EditConnectionSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .pvcsTrailing) { Button("Save") { Task { await save() } } }
-                ToolbarItem(placement: .pvcsLeading) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .pvcsLeading) { Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction) }
             }
         }
     }
@@ -459,7 +459,7 @@ struct EditProtocolConfigSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .pvcsTrailing) { Button("Save") { Task { await save() } } }
-                ToolbarItem(placement: .pvcsLeading) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .pvcsLeading) { Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction) }
             }
         }
     }

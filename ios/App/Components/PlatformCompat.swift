@@ -31,6 +31,15 @@ extension ToolbarItemPlacement {
         return .navigationBarTrailing
         #endif
     }
+
+    /// The only button of a sheet, the one that closes it.
+    static var pvcsClose: ToolbarItemPlacement {
+        #if os(macOS)
+        return .cancellationAction
+        #else
+        return .navigationBarTrailing
+        #endif
+    }
 }
 
 // MARK: - Form fields

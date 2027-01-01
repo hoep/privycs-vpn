@@ -1,6 +1,7 @@
 package com.privycs.vpn.ui.screens
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,6 +86,8 @@ import com.privycs.vpn.ui.theme.WireGuardRed
 import com.privycs.vpn.util.QrCodePayload
 import com.privycs.vpn.util.QrCodeScanner
 import com.privycs.vpn.util.parseQrPayload
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -142,6 +145,14 @@ fun ConnectionsScreen(
     var gatewayConfigs by remember { mutableStateOf<List<RemoteConfigEntry>>(emptyList()) }
     var gatewayLoading by remember { mutableStateOf(false) }
     var gatewayError by remember { mutableStateOf<String?>(null) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
+    val closeGateway: () -> Unit = {
+        downloadJob?.cancel()
+        gatewayError = null
+        showGateway = false
+    }
+    // The system back button closes the panel before it leaves the screen.
+    BackHandler(enabled = showGateway) { closeGateway() }
     // Keyed by "<protocol>-<id>", NOT the gateway's bare number: that number is only
     // unique WITHIN a protocol (the gateway addresses configs as <protocol>-<id>), so
     // an IPSec and an OpenVPN config numbered alike would both show the spinner.
@@ -522,8 +533,9 @@ fun ConnectionsScreen(
                     isLoading = gatewayLoading,
                     error = gatewayError,
                     downloadingKey = downloadingKey,
+                    onCancel = closeGateway,
                     onDownload = { entry ->
-                        scope.launch {
+                        downloadJob = scope.launch {
                             downloadingKey = "${entry.protocol}-${entry.id}"
                             try {
                                 val client = GatewayApiClient(settings.gatewayUrl, settings.apiKey)
@@ -544,6 +556,8 @@ fun ConnectionsScreen(
                                 if (protocolConfig != null) {
                                     connectionRepo.addOrUpdate(null, entry.peerName, protocolConfig)
                                 }
+                            } catch (e: CancellationException) {
+                                throw e
                             } catch (e: Exception) {
                                 gatewayError = context.getString(R.string.connections_download_failed, e.message ?: "")
                             } finally {
@@ -1109,6 +1123,7 @@ private fun GatewayPanel(
     isLoading: Boolean,
     error: String?,
     downloadingKey: String?,
+    onCancel: () -> Unit,
     onDownload: (RemoteConfigEntry) -> Unit
 ) {
     Card(
@@ -1122,12 +1137,18 @@ private fun GatewayPanel(
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringResource(R.string.connections_gateway_configs_header),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.connections_gateway_configs_header),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = onCancel) {
+                    Text(stringResource(R.string.connections_cancel))
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 

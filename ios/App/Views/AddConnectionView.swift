@@ -198,6 +198,7 @@ struct GatewayConfigSheet: View {
     /// the "imported" checkmark on all three after importing one.
     @State private var importedIDs: Set<String> = []
     @State private var query = ""
+    @State private var importTask: Task<Void, Never>?
 
     /// A Pro account can carry well over a hundred gateway configs. Match on BOTH
     /// the peer name and the interface name: peer names are often near-identical
@@ -214,64 +215,97 @@ struct GatewayConfigSheet: View {
 
     var body: some View {
         AdaptiveNavStack {
-            CardList {
-                if loading {
-                    HStack { Spacer(); ProgressView(); Spacer() }
-                } else if let error {
-                    Text(error).foregroundStyle(.red).font(PrivycsFont.callout)
-                } else if entries.isEmpty {
-                    Text("No remote configs found.").foregroundStyle(.secondary)
-                } else if shownEntries.isEmpty {
-                    Text("No configs match your search.").foregroundStyle(.secondary)
-                } else {
-                    ForEach(shownEntries) { entry in
-                        Button {
-                            Task { await importEntry(entry) }
-                        } label: {
-                            HStack(spacing: 10) {
-                                ProtocolBadge(proto: entry.protocol)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(entry.name).font(PrivycsFont.ui(14, .medium))
-                                        .foregroundStyle(PrivycsColor.onSurface)
-                                    // Interface + assigned VPN IP (Android parity).
-                                    let detail = [entry.interfaceName, entry.vpnIP]
-                                        .filter { !$0.isEmpty }.joined(separator: " · ")
-                                    if !detail.isEmpty {
-                                        Text(detail).font(PrivycsFont.ui(11))
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                                Spacer()
-                                if importingID == entry.id {
-                                    ProgressView()
-                                } else if importedIDs.contains(entry.id) {
-                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(PrivycsColor.connected)
-                                } else {
-                                    Image(systemName: "arrow.down.circle").foregroundStyle(PrivycsColor.accent)
-                                }
-                            }
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-
-                if !importedIDs.isEmpty {
-                    Section {
-                        Label("Imported \(importedIDs.count) config(s) — closing…",
-                              systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(PrivycsColor.connected)
-                    }
-                }
-            }
+            content
             .navigationTitle(loc("Remote Configs"))
             .navigationBarTitleDisplayMode(.inline)
-            // Default placement: a navigation-bar search field on iOS/iPadOS, a
-            // toolbar one on the Mac App Store build.
+            .task { await load() }
+        }
+    }
+
+    /// On the Mac the search field and the cancel button are part of the sheet:
+    /// with both in the window toolbar, the sheet had no visible way out.
+    @ViewBuilder private var content: some View {
+        #if os(macOS)
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                TextField("Search by name or interface", text: $query,
+                          prompt: pvcsPrompt(Text("Search by name or interface")))
+                    .pvcsPlaceholder(Text("Search by name or interface"), when: query.isEmpty)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 10).padding(.vertical, 7)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(PrivycsColor.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(PrivycsColor.outline, lineWidth: 1))
+                Button("Cancel") { cancel() }
+                    .keyboardShortcut(.cancelAction)
+            }
+            .padding(.horizontal, 20).padding(.top, 14)
+            list
+        }
+        // Escape while the search field has the focus.
+        .onExitCommand { cancel() }
+        #else
+        list
             .searchable(text: $query, prompt: Text("Search by name or interface"))
             .toolbar {
-                ToolbarItem(placement: .pvcsTrailing) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .pvcsLeading) { Button("Cancel") { cancel() } }
             }
-            .task { await load() }
+        #endif
+    }
+
+    private func cancel() {
+        importTask?.cancel()
+        dismiss()
+    }
+
+    private var list: some View {
+        CardList {
+            if loading {
+                HStack { Spacer(); ProgressView(); Spacer() }
+            } else if let error {
+                Text(error).foregroundStyle(.red).font(PrivycsFont.callout)
+            } else if entries.isEmpty {
+                Text("No remote configs found.").foregroundStyle(.secondary)
+            } else if shownEntries.isEmpty {
+                Text("No configs match your search.").foregroundStyle(.secondary)
+            } else {
+                ForEach(shownEntries) { entry in
+                    Button {
+                        importTask = Task { await importEntry(entry) }
+                    } label: {
+                        HStack(spacing: 10) {
+                            ProtocolBadge(proto: entry.protocol)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(entry.name).font(PrivycsFont.ui(14, .medium))
+                                    .foregroundStyle(PrivycsColor.onSurface)
+                                // Interface + assigned VPN IP (Android parity).
+                                let detail = [entry.interfaceName, entry.vpnIP]
+                                    .filter { !$0.isEmpty }.joined(separator: " · ")
+                                if !detail.isEmpty {
+                                    Text(detail).font(PrivycsFont.ui(11))
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                            if importingID == entry.id {
+                                ProgressView()
+                            } else if importedIDs.contains(entry.id) {
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(PrivycsColor.connected)
+                            } else {
+                                Image(systemName: "arrow.down.circle").foregroundStyle(PrivycsColor.accent)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if !importedIDs.isEmpty {
+                Section {
+                    Label("Imported \(importedIDs.count) config(s) — closing…",
+                          systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(PrivycsColor.connected)
+                }
+            }
         }
     }
 
@@ -292,6 +326,7 @@ struct GatewayConfigSheet: View {
         defer { importingID = nil }
         do {
             let raw = try await client.fetchConfig(entry: entry)
+            try Task.checkCancellation()
             let ext: String
             switch entry.protocol {
             case .openvpn: ext = "ovpn"
@@ -313,8 +348,10 @@ struct GatewayConfigSheet: View {
             importedIDs.insert(entry.id)
             // Auto-close so the user lands back on the connections list
             // and sees the freshly-imported config.
-            try? await Task.sleep(nanoseconds: UInt64(1.0 * 1_000_000_000))
+            try await Task.sleep(nanoseconds: UInt64(1.0 * 1_000_000_000))
             dismiss()
+        } catch is CancellationError {
+            // Cancelled by the user, the sheet is already closing.
         } catch {
             self.error = error.localizedDescription
         }

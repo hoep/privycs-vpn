@@ -95,13 +95,22 @@
         </button>
       </div>
       <p v-if="remoteError" class="text-[10px] text-red-400 mb-2">{{ remoteError }}</p>
-      <input
-        v-if="remoteConfigs.length > 1"
-        v-model="remoteSearch"
-        type="text"
-        :placeholder="$t('connections.gateway.search-placeholder')"
-        class="w-full mb-2 bg-gray-50 dark:bg-gray-800 px-3 py-1.5 rounded text-xs border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-1 focus:ring-primary-500"
-      />
+      <div class="flex items-center justify-end gap-2 mb-2">
+        <input
+          v-if="remoteConfigs.length > 1"
+          v-model="remoteSearch"
+          type="text"
+          :placeholder="$t('connections.gateway.search-placeholder')"
+          class="flex-1 min-w-0 bg-gray-50 dark:bg-gray-800 px-3 py-1.5 rounded text-xs border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-1 focus:ring-primary-500"
+        />
+        <button
+          @click="closeRemoteConfigs"
+          :disabled="!!downloadingId"
+          class="text-xs px-2 py-1.5 text-primary-400 hover:text-primary-300 disabled:opacity-50 flex-shrink-0"
+        >
+          {{ $t('connections.gateway.cancel') }}
+        </button>
+      </div>
       <div v-if="remoteConfigs.length === 0 && !loadingRemote" class="text-[10px] text-gray-500 text-center py-2">
         {{ $t('connections.gateway.no-configs') }}
       </div>
@@ -428,7 +437,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useVpnStore } from '@/stores/vpn'
@@ -568,6 +577,22 @@ function toggleRemoteConfigs() {
     loadRemoteConfigs()
   }
 }
+
+function closeRemoteConfigs() {
+  if (downloadingId.value) return
+  showRemoteConfigs.value = false
+  remoteSearch.value = ''
+  remoteError.value = ''
+}
+
+// Escape closes the gateway panel, unless it belongs to something on top of it.
+function onEscape(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || e.defaultPrevented || !showRemoteConfigs.value) return
+  if (editingId.value || showQrScanner.value || document.querySelector('.fixed.inset-0')) return
+  closeRemoteConfigs()
+}
+onMounted(() => window.addEventListener('keydown', onEscape))
+onUnmounted(() => window.removeEventListener('keydown', onEscape))
 
 async function loadRemoteConfigs() {
   loadingRemote.value = true

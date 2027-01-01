@@ -84,7 +84,7 @@ struct AddRuleSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .pvcsTrailing) { Button("Save") { Task { await save() } } }
-                ToolbarItem(placement: .pvcsLeading) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .pvcsLeading) { Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction) }
             }
         }
     }

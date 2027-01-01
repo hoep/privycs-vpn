@@ -2,6 +2,7 @@ package com.privycs.vpn.ui.screens
 
 import android.app.Activity
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -71,6 +72,8 @@ import com.privycs.vpn.util.QrCodePayload
 import com.privycs.vpn.util.QrCodeScanner
 import com.privycs.vpn.util.parseQrPayload
 import com.privycs.vpn.util.proGateAllowed
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,6 +109,14 @@ fun AddConnectionScreen(
     var gatewayConfigs by remember { mutableStateOf<List<RemoteConfigEntry>>(emptyList()) }
     var gatewayLoading by remember { mutableStateOf(false) }
     var gatewayError by remember { mutableStateOf<String?>(null) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
+    val closeGateway: () -> Unit = {
+        downloadJob?.cancel()
+        gatewayError = null
+        showGateway = false
+    }
+    // The system back button closes the panel before it leaves the screen.
+    BackHandler(enabled = showGateway) { closeGateway() }
     var downloadingKey by remember { mutableStateOf<String?>(null) }
 
     val filePicker = rememberLauncherForActivityResult(
@@ -383,10 +394,11 @@ fun AddConnectionScreen(
                     isLoading = gatewayLoading,
                     error = gatewayError,
                     downloadingKey = downloadingKey,
+                    onCancel = closeGateway,
                     emptyMessage = stringResource(R.string.addconn_gateway_empty),
                     onDownload = { entry ->
                         val key = "${entry.protocol}-${entry.id}"
-                        scope.launch {
+                        downloadJob = scope.launch {
                             downloadingKey = key
                             gatewayError = null
                             try {
@@ -419,6 +431,8 @@ fun AddConnectionScreen(
                                 } else {
                                     gatewayError = context.getString(R.string.addconn_error_gateway_parse)
                                 }
+                            } catch (e: CancellationException) {
+                                throw e
                             } catch (e: Exception) {
                                 gatewayError = context.getString(R.string.addconn_error_download_failed, e.message ?: "")
                             } finally {
@@ -627,6 +641,7 @@ private fun GatewayPanel(
     isLoading: Boolean,
     error: String?,
     downloadingKey: String?,
+    onCancel: () -> Unit,
     emptyMessage: String,
     onDownload: (RemoteConfigEntry) -> Unit
 ) {
@@ -651,8 +666,12 @@ private fun GatewayPanel(
                     text = stringResource(R.string.addconn_from_gateway),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
+                TextButton(onClick = onCancel) {
+                    Text(stringResource(R.string.connections_cancel))
+                }
             }
 
             Spacer(modifier = Modifier.height(6.dp))

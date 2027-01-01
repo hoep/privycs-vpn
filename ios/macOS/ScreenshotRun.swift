@@ -39,6 +39,10 @@ enum ScreenshotRun {
                 ("sheet-pause", 520, AnyView(ManualPauseSheet())),
                 ("sheet-qr", 420, AnyView(QRScannerView { _ in })),
                 ("sheet-license", 420, AnyView(LicenseKeyImportSheet())),
+                // Presented as in the app: toolbar buttons sit elsewhere in a sheet.
+                ("real-gateway", 760, AnyView(SheetHost { GatewayConfigSheet() })),
+                ("real-protocol", 760, AnyView(SheetHost { AddProtocolSheet(connection: conn) })),
+                ("real-rule", 760, AnyView(SheetHost { AddRuleSheet() })),
             ]
             for (name, height, view) in screens {
                 await shoot(view.environmentObject(state)
@@ -60,12 +64,25 @@ enum ScreenshotRun {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         try? await Task.sleep(nanoseconds: 900_000_000)
-        if let frame = window.contentView?.superview,
+        let target = window.attachedSheet ?? window
+        if let frame = target.contentView?.superview,
            let bitmap = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
             frame.cacheDisplay(in: frame.bounds, to: bitmap)
             try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
         }
+        if let sheet = window.attachedSheet { window.endSheet(sheet) }
         window.close()
+    }
+
+    private struct SheetHost<Content: View>: View {
+        @EnvironmentObject private var state: AppState
+        @Environment(\.locale) private var locale
+        @ViewBuilder let content: () -> Content
+        var body: some View {
+            Color.clear.sheet(isPresented: .constant(true)) {
+                content().environmentObject(state).environment(\.locale, locale)
+            }
+        }
     }
 
     /// Not limited to the height of the runner's small screen.

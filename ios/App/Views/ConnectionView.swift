@@ -568,8 +568,9 @@ struct MultiConfigPickerSheet: View {
             .navigationTitle(loc("Choose protocol"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .pvcsTrailing) {
+                ToolbarItem(placement: .pvcsClose) {
                     Button("Done") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
             }
         }

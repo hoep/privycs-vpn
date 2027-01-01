@@ -65,6 +65,7 @@ struct AddPoolView: View {
                 }
                 ToolbarItem(placement: .pvcsLeading) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
             }
             .onAppear { if configs.isEmpty { configs = initialConfigs } }
