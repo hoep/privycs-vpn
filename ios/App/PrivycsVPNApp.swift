@@ -406,7 +406,9 @@ final class AppState: ObservableObject {
         // NEVPNManager slot. The new selection is recorded above; the user can
         // re-tap once the in-flight attempt settles.
         guard wasConnected, !connecting else { return }
-        await teardownTunnel(armManualCooldown: false)
+        connecting = true   // keeps the network rules out until the switch is done
+        await teardownTunnel(armManualCooldown: false, switching: true)
+        connecting = false
         await connectSelected()
     }
 
@@ -468,12 +470,12 @@ final class AppState: ObservableObject {
 
     /// Shared tunnel teardown (manual disconnect + pause). Does NOT touch
     /// pause state — callers own that.
-    private func teardownTunnel(armManualCooldown: Bool) async {
+    private func teardownTunnel(armManualCooldown: Bool, switching: Bool = false) async {
         if armManualCooldown { manualDisconnectUntil = Date().addingTimeInterval(30) }
         lastRuleTargetID = nil
         rotationTimer?.cancel(); rotationTimer = nil
         BackgroundRotation.cancel()
-        await tunnelManager.stopTunnel()
+        await tunnelManager.stopTunnel(switching: switching)
         await poolRepo.setActivePoolID("")
         activePool = nil
         activePoolMember = nil
@@ -767,11 +769,13 @@ final class AppState: ObservableObject {
         // old protocol ("pill switch does nothing"). A protocol switch can
         // cross bridge types (WG/AWG/OVPN PTP ↔ IPSec NEVPNManager), so we do
         // a clean disconnect before reconnecting rather than reconfigure live.
-        guard status.connected, status.connectionID == connectionID,
+        // The same while it is still connecting.
+        guard !connecting, (status.connected && status.connectionID == connectionID) || tunnelManager.isStarting(connectionID),
               let conn = connections.first(where: { $0.id == connectionID }) else { return }
         connecting = true
         defer { connecting = false }
-        await tunnelManager.stopTunnel()
+        PrivycsLog.log("switch: to \(conn.protocols.first { $0.id == configID }?.protocol.rawValue ?? "?")")
+        await tunnelManager.stopTunnel(switching: true)
         resetSpeedTracking()
         do { try await tunnelManager.connect(conn, onDemand: settings.networkRulesEnabled,
                                              dnsOverride: resolvedDNS(for: conn),
@@ -913,6 +917,8 @@ final class AppState: ObservableObject {
     /// Shared guard for rule-driven connects: respect manual cooldown +
     /// don't re-fire the same target that's already active.
     private func ruleConnect(targetID: String, _ body: () async -> Void) async {
+        // A connect or switch is under way; the network change can be its own.
+        if connecting { return }
         if let until = manualDisconnectUntil, Date() < until { return }
         if let until = onDemandDisconnectUntil, Date() < until {
             PrivycsLog.log("rule connect suppressed: on-demand-disconnect cooldown")

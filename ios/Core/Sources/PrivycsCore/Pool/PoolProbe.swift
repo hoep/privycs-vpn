@@ -36,7 +36,7 @@ public enum PoolProbe {
     /// getaddrinfo has no cancellation, so it runs on its own thread and the
     /// caller gives up after `timeout` — a stalled resolver must not hold up a
     /// rotation.
-    static func resolve(host: String, timeout: TimeInterval) async -> String? {
+    public static func resolve(host: String, timeout: TimeInterval) async -> String? {
         await withCheckedContinuation { (cont: CheckedContinuation<String?, Never>) in
             let done = Lock()
             func finish(_ result: String?) {

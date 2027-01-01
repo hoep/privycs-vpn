@@ -76,6 +76,12 @@ final class VPNTunnelManager: ObservableObject {
     // session (incl. an IPSec→IPSec profile switch), so drop the per-interface
     // baselines and re-capture against the new session.
     private var ipsecSessionDate: Date?
+    /// Saves the other protocols for the widget after a connect.
+    private var preparation: Task<Void, Never>?
+    /// A tunnel has just ended, see `waitForNameLookup`.
+    private var tunnelEnded = false
+    /// Counts stops asked for from outside, see `watchIKEv2`.
+    private var userStops = 0
 
     init() {
         // System-side NEVPNStatusDidChange observer. CRITICAL: only re-derive
@@ -159,6 +165,12 @@ final class VPNTunnelManager: ObservableObject {
         }
         guard !candidates.isEmpty else { throw VPNError.noConfig }
 
+        // It saves the other protocols as disabled, and would switch off the one
+        // that is started now.
+        preparation?.cancel()
+        await preparation?.value
+        preparation = nil
+
         activeConnectionName = connection.name
         activeConnectionID = connection.id
         self.onDemandEnabled = onDemand
@@ -198,7 +210,7 @@ final class VPNTunnelManager: ObservableObject {
                     // AmneziaWG/IPSec) without "connect it once in-app first".
                     // Detached so it doesn't delay the connect return.
                     let c = connection, ap = config.protocol
-                    Task { await self.prepareSwitchManagers(c, activeProtocol: ap) }
+                    preparation = Task { await self.prepareSwitchManagers(c, activeProtocol: ap) }
                     return
                 }
                 if idx == 0, options != nil,
@@ -214,7 +226,7 @@ final class VPNTunnelManager: ObservableObject {
                 // Mid-loop teardown: skip the XPC manager reload — the next
                 // candidate reloads preferences itself, and a successful connect
                 // reloads once. (Reduces the redundant per-candidate reload.)
-                await stopTunnelSessions(reload: false)
+                await stopTunnelSessions(reload: false, switching: true)
             } catch let needed as CredentialsNeeded {
                 // The user chose this profile and is asked; no other one is
                 // tried instead. Later candidates are skipped without asking.
@@ -225,7 +237,7 @@ final class VPNTunnelManager: ObservableObject {
                 PrivycsLog.log("connect: \(candidate.protocol.rawValue) start error: \(error.localizedDescription)")
                 onConnectFailure?(candidate.protocol)
                 if !(lastError is CertRenewal.Expired) { lastError = error }
-                if !isLast { await stopTunnelSessions(reload: false) }
+                if !isLast { await stopTunnelSessions(reload: false, switching: true) }
             }
         }
         throw lastError ?? VPNError.noConfig
@@ -394,8 +406,53 @@ final class VPNTunnelManager: ObservableObject {
     /// reconnects where a connect rule applies (and the iOS Settings toggle
     /// keeps respecting the rules). Pause/master-off disarm explicitly via
     /// `disarmOnDemand()`.
-    func stopTunnel() async {
-        await stopTunnelSessions(reload: true)
+    /// `switching`: another tunnel is started next, so return only once this one
+    /// is down (see `waitUntilDown`).
+    func stopTunnel(switching: Bool = false) async {
+        userStops += 1
+        await stopTunnelSessions(reload: true, switching: switching)
+    }
+
+    /// True while a tunnel of this connection is being established.
+    func isStarting(_ connectionID: String) -> Bool {
+        guard activeConnectionID == connectionID else { return false }
+        return (managers.map(\.connection) + [NEVPNManager.shared().connection])
+            .contains { $0.status == .connecting || $0.status == .reasserting }
+    }
+
+    nonisolated private static func isDown(_ conn: NEVPNConnection) -> Bool {
+        conn.status == .disconnected || conn.status == .invalid
+    }
+
+    /// `stopVPNTunnel()` returns at once, while the tunnel still takes a moment to
+    /// end. A start in that time is swallowed or ended along with the old tunnel;
+    /// the app then waited for a connection that never came and went through the
+    /// other servers and protocols.
+    private func waitUntilDown(_ conns: [NEVPNConnection]) async {
+        let waiting = conns.filter { !Self.isDown($0) }
+        guard !waiting.isEmpty else { return }
+        tunnelEnded = true
+        let start = Date()
+        while waiting.contains(where: { !Self.isDown($0) }), Date().timeIntervalSince(start) < 10 {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        let seconds = String(format: "%.1f", Date().timeIntervalSince(start))
+        PrivycsLog.log(waiting.allSatisfy(Self.isDown) ? "switch: old tunnel down after \(seconds)s"
+                                                       : "switch: old tunnel still not down after \(seconds)s")
+    }
+
+    /// The DNS servers of the ended tunnel can linger for a moment, and the next
+    /// one has to look up its server.
+    private func waitForNameLookup(_ server: String) async {
+        guard tunnelEnded else { return }
+        tunnelEnded = false
+        let host = PoolProbe.stripPortIfPresent(server)
+        guard !host.isEmpty, !PoolProbe.isBareIP(host) else { return }
+        for attempt in 1...3 {
+            if await PoolProbe.resolve(host: host, timeout: 1) == nil { return }
+            PrivycsLog.log("switch: name lookup not back yet (\(attempt))")
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
     }
 
     /// Stop the running session(s) and reset session state. `reload` controls
@@ -407,12 +464,24 @@ final class VPNTunnelManager: ObservableObject {
     ///     candidate's connectVia*/start reloads preferences anyway, and the
     ///     on-success branch reloads once; skipping the per-candidate reload
     ///     avoids a redundant XPC round-trip in the failover walk.
-    private func stopTunnelSessions(reload: Bool) async {
+    /// `switching` also disarms on-demand on what is running, or the system would
+    /// bring the old tunnel straight back up; the next connect arms it again.
+    private func stopTunnelSessions(reload: Bool, switching: Bool = false) async {
         pollTask?.cancel()
         pollTask = nil
-        let mgrs = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
-        for m in mgrs { m.connection.stopVPNTunnel() }
-        NEVPNManager.shared().connection.stopVPNTunnel()
+        let ptp = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
+        let ike = NEVPNManager.shared()
+        if switching { try? await ike.loadFromPreferences() }
+        let all: [NEVPNManager] = ptp + [ike]
+        let running = all.filter { !Self.isDown($0.connection) }
+        if switching {
+            for m in running where m.isOnDemandEnabled {
+                m.isOnDemandEnabled = false
+                try? await m.saveToPreferences()
+            }
+        }
+        for m in all { m.connection.stopVPNTunnel() }
+        if switching { await waitUntilDown(running.map(\.connection)) }
         TunnelStatsStore.clear()
         activeProtocol = nil
         isPTPTunnel = false
@@ -430,13 +499,18 @@ final class VPNTunnelManager: ObservableObject {
     /// switching between IPSec profiles look broken: the injector overwrites the
     /// single NEVPNManager slot fine, but a still-armed WG manager raced it.
     /// Called from connectViaPTP / connectViaIKEv2 before arming the active one.
-    private func deactivateOtherManagers(active: VpnProtocol, activeName: String) async {
+    private func deactivateOtherManagers(active: VpnProtocol, activeName: String, server: String) async {
+        var ending: [NEVPNConnection] = []
         let mgrs = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
         for m in mgrs {
             // Keep the active PTP manager (matched by name) armed; disable all
             // other PTP managers, and ALL PTP managers when IPSec is active.
-            if active != .ipsec, m.localizedDescription == activeName { continue }
+            if active != .ipsec, m.localizedDescription == activeName {
+                if m.connection.status == .disconnecting { ending.append(m.connection) }
+                continue
+            }
             let st = m.connection.status
+            if !Self.isDown(m.connection) { ending.append(m.connection) }
             if m.isEnabled || m.isOnDemandEnabled || st == .connected || st == .connecting || st == .reasserting {
                 // Disarm on-demand + disable AND SAVE *before* stopping. Stopping
                 // an on-demand-armed tunnel makes iOS re-trigger it on the route
@@ -454,6 +528,7 @@ final class VPNTunnelManager: ObservableObject {
             let ike = NEVPNManager.shared()
             try? await ike.loadFromPreferences()
             let st = ike.connection.status
+            if !Self.isDown(ike.connection) { ending.append(ike.connection) }
             #if os(macOS)
             // Every save can make macOS ask for an administrator, so save only
             // to disarm on-demand. A stopped profile may stay enabled.
@@ -470,7 +545,11 @@ final class VPNTunnelManager: ObservableObject {
                 ike.connection.stopVPNTunnel()
             }
             #endif
+        } else if NEVPNManager.shared().connection.status == .disconnecting {
+            ending.append(NEVPNManager.shared().connection)
         }
+        await waitUntilDown(ending)
+        await waitForNameLookup(server)
     }
 
     /// Remove the OS-level VPN configuration(s) for a deleted connection so they
@@ -571,7 +650,7 @@ final class VPNTunnelManager: ObservableObject {
         let mgrName = TunnelProviderConfig.ptpManagerName(
             connectionName: connection.name, protocolRaw: config.protocol.rawValue)
         // Single active VPN: turn off the IPSec slot + every other PTP manager.
-        await deactivateOtherManagers(active: config.protocol, activeName: mgrName)
+        await deactivateOtherManagers(active: config.protocol, activeName: mgrName, server: config.serverAddress)
         let mgrs = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
         let mgr = mgrs.first { $0.localizedDescription == mgrName } ?? NETunnelProviderManager()
         let proto = NETunnelProviderProtocol()
@@ -687,7 +766,7 @@ final class VPNTunnelManager: ObservableObject {
 
         // Single active VPN: turn off every PTP manager so a stale on-demand-
         // armed WireGuard doesn't start alongside this IPSec tunnel.
-        await deactivateOtherManagers(active: .ipsec, activeName: connection.name)
+        await deactivateOtherManagers(active: .ipsec, activeName: connection.name, server: profile.remote.addr)
 
         let mgr = NEVPNManager.shared()
         try await mgr.loadFromPreferences()
@@ -737,8 +816,11 @@ final class VPNTunnelManager: ObservableObject {
     /// question from macOS may be waiting for an answer.
     private func watchIKEv2(_ mgr: NEVPNManager, profile: SswanProfile) {
         let byReference = MacIdentity.savedByReference
+        let stops = userStops
         Task {
             let connected = await waitForConnected(mgr.connection, timeout: 30)
+            // Stopped or switched meanwhile: says nothing about the profile.
+            if !connected, stops != userStops { return }
             if !connected {
                 let st = mgr.connection.status
                 if st == .connecting || st == .reasserting { return }
@@ -895,16 +977,15 @@ final class VPNTunnelManager: ObservableObject {
     /// each; IPSec: the shared NEVPNManager slot loaded (disabled) with this
     /// connection's profile. Skips the `activeProtocol` (connect() already
     /// configured + started it). Best-effort; runs detached after connect.
+    /// Not on the Mac: it has no widget.
     func prepareSwitchManagers(_ connection: SavedConnection, activeProtocol: VpnProtocol) async {
+        #if !os(macOS)
         let mgrs = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
         var seen = Set<VpnProtocol>()
         for cfg in connection.protocols where seen.insert(cfg.protocol).inserted {
+            if Task.isCancelled { return }
             if cfg.protocol == activeProtocol { continue }
             if cfg.protocol == .ipsec {
-                #if os(macOS)
-                // No widget on the Mac, and saving asks for an administrator.
-                continue
-                #else
                 guard let profile = try? SswanProfile.parse(cfg.configContent),
                       let proto = try? makeIKEv2Proto(profile) else { continue }
                 let ike = NEVPNManager.shared()
@@ -919,7 +1000,6 @@ final class VPNTunnelManager: ObservableObject {
                 ike.isOnDemandEnabled = false
                 ike.isEnabled = false
                 try? await ike.saveToPreferences()
-                #endif
             } else {
                 let name = TunnelProviderConfig.ptpManagerName(
                     connectionName: connection.name, protocolRaw: cfg.protocol.rawValue)
@@ -941,6 +1021,7 @@ final class VPNTunnelManager: ObservableObject {
                 try? await m.saveToPreferences()
             }
         }
+        #endif
     }
 
     /// The MTU to pin for one protocol on this connect, or 0 for
