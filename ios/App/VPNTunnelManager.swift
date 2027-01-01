@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import NetworkExtension
 import PrivycsCore
@@ -457,12 +458,22 @@ final class VPNTunnelManager: ObservableObject {
             let ike = NEVPNManager.shared()
             try? await ike.loadFromPreferences()
             let st = ike.connection.status
+            #if os(macOS)
+            // Every save can make macOS ask for an administrator, so save only
+            // to disarm on-demand. A stopped profile may stay enabled.
+            if ike.isOnDemandEnabled {
+                ike.isOnDemandEnabled = false
+                try? await ike.saveToPreferences()
+            }
+            if st == .connected || st == .connecting || st == .reasserting { ike.connection.stopVPNTunnel() }
+            #else
             if ike.isEnabled || ike.isOnDemandEnabled || st == .connected || st == .connecting || st == .reasserting {
                 ike.isOnDemandEnabled = false
                 ike.isEnabled = false
                 try? await ike.saveToPreferences()
                 ike.connection.stopVPNTunnel()
             }
+            #endif
         }
     }
 
@@ -686,6 +697,13 @@ final class VPNTunnelManager: ObservableObject {
         let mgr = NEVPNManager.shared()
         try await mgr.loadFromPreferences()
 
+        #if os(macOS)
+        if let started = try await startSavedIKEv2(mgr, connection: connection, config: config, profile: profile) {
+            return started
+        }
+        Self.savedIKEv2 = nil
+        #endif
+
         let proto = try makeIKEv2Proto(profile)
 
         // Diagnostic: the most common IKEv2 failure on iOS is server-cert
@@ -707,10 +725,66 @@ final class VPNTunnelManager: ObservableObject {
             mgr.isOnDemandEnabled = false
         }
         try await mgr.saveToPreferences()
+        #if os(macOS)
+        Self.savedIKEv2 = ikev2Fingerprint(connection, config)
+        #endif
         try await mgr.loadFromPreferences()
         try await startTunnelRetrying(mgr)
         return mgr
     }
+
+    #if os(macOS)
+    /// Fingerprint of the IPSec profile that was last saved to the system.
+    private static var savedIKEv2: String? {
+        get { UserDefaults.standard.string(forKey: "ikev2_saved_profile") }
+        set { UserDefaults.standard.set(newValue, forKey: "ikev2_saved_profile") }
+    }
+
+    /// Everything `makeIKEv2Proto` depends on. Only the hash is stored.
+    private func ikev2Fingerprint(_ connection: SavedConnection, _ config: ProtocolConfig) -> String {
+        let text = "1|\(killSwitch)|\(connection.name)|\(config.configContent)"
+        return SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Start the profile that is already in the system, or nil if it has to be
+    /// written. Writing imports the certificate into the keychain again, and
+    /// macOS asks for an administrator each time.
+    private func startSavedIKEv2(_ mgr: NEVPNManager, connection: SavedConnection, config: ProtocolConfig,
+                                 profile: SswanProfile) async throws -> NEVPNManager? {
+        guard Self.savedIKEv2 == ikev2Fingerprint(connection, config),
+              mgr.localizedDescription == connection.name,
+              let saved = mgr.protocolConfiguration as? NEVPNProtocolIKEv2,
+              saved.serverAddress == profile.remote.addr else { return nil }
+        let arm = onDemandEnabled && onDemandWouldConnect()
+        let rules = arm ? onDemandRuleSet() : []
+        let sameRules = !arm || Self.describe(mgr.onDemandRules ?? []) == Self.describe(rules)
+        if mgr.isEnabled && mgr.isOnDemandEnabled == arm && sameRules {
+            PrivycsLog.log("IPSec/IKEv2 connecting — saved profile reused")
+        } else {
+            mgr.isEnabled = true
+            if arm { mgr.onDemandRules = rules }
+            mgr.isOnDemandEnabled = arm
+            try await mgr.saveToPreferences()
+            try await mgr.loadFromPreferences()
+            PrivycsLog.log("IPSec/IKEv2 connecting — saved profile reused, on-demand updated")
+        }
+        do {
+            try await startTunnelRetrying(mgr)
+        } catch {
+            PrivycsLog.log("IPSec/IKEv2: saved profile did not start — writing it again")
+            return nil
+        }
+        // Should the saved profile be damaged, the next attempt writes it again.
+        Task {
+            if !(await waitForConnected(mgr.connection, timeout: 30)) { Self.savedIKEv2 = nil }
+        }
+        return mgr
+    }
+
+    private static func describe(_ rules: [NEOnDemandRule]) -> [String] {
+        rules.map { "\($0.action.rawValue)|\($0.interfaceTypeMatch.rawValue)|\($0.ssidMatch ?? [])" }
+    }
+    #endif
 
     /// Build the IKEv2 protocol config from a parsed .sswan profile. Shared by
     /// connectViaIKEv2 (the active connect) and prepareSwitchManagers (pre-loading
@@ -761,9 +835,9 @@ final class VPNTunnelManager: ObservableObject {
     ///
     /// Note on rotation: every path that reaches here (`connectViaIKEv2` and
     /// `prepareSwitchManagers`) rebuilds the protocol object from the profile
-    /// and then saves it, so a rotated PPK is picked up by construction —
-    /// unlike the macOS desktop bridge, which caches a saved configuration
-    /// and needs an explicit change check.
+    /// and then saves it, so a rotated PPK is picked up by construction. On
+    /// macOS a saved profile is reused, but `ikev2Fingerprint` covers the whole
+    /// profile including the PPK, so a rotated one is written again.
     private func applyPPK(_ proto: NEVPNProtocolIKEv2, profile: SswanProfile) throws {
         guard let ppk = try profile.ppkMaterial() else { return }
         if #available(iOS 18.0, macOS 15.0, tvOS 18.0, *) {
@@ -809,6 +883,10 @@ final class VPNTunnelManager: ObservableObject {
         for cfg in connection.protocols where seen.insert(cfg.protocol).inserted {
             if cfg.protocol == activeProtocol { continue }
             if cfg.protocol == .ipsec {
+                #if os(macOS)
+                // No widget on the Mac, and saving asks for an administrator.
+                continue
+                #else
                 guard let profile = try? SswanProfile.parse(cfg.configContent),
                       let proto = try? makeIKEv2Proto(profile) else { continue }
                 let ike = NEVPNManager.shared()
@@ -823,6 +901,7 @@ final class VPNTunnelManager: ObservableObject {
                 ike.isOnDemandEnabled = false
                 ike.isEnabled = false
                 try? await ike.saveToPreferences()
+                #endif
             } else {
                 let name = TunnelProviderConfig.ptpManagerName(
                     connectionName: connection.name, protocolRaw: cfg.protocol.rawValue)

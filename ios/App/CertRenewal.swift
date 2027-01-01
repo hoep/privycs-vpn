@@ -146,6 +146,11 @@ enum CertRenewal {
                   proto.serverAddress == profile.remote.addr,
                   (proto.localIdentifier ?? "") == (profile.local.id ?? "") else { return true }
             guard idle(m) else { return false }
+            #if os(macOS)
+            // The next connect writes the new certificate. Doing it here as well
+            // would ask for an administrator twice; only on-demand needs it now.
+            if !m.isOnDemandEnabled { return true }
+            #endif
             proto.identityData = profile.pkcs12Data
             proto.identityDataPassword = profile.local.p12Password
             m.protocolConfiguration = proto
