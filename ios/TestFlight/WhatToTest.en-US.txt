@@ -1,3 +1,13 @@
+v1.1.6.9 — FIXED: OpenVPN shows the server's host name again.
+
+WHAT TO TEST
+1) Connect with OpenVPN: "Endpoint" on the Connect screen must show the host
+   name and port from your profile, not an IP address.
+2) IPSec: quit the app while connected and open it again. The endpoint must
+   still be there.
+3) Still open from v1.1.6.8 (new OpenVPN engine): each OpenVPN profile, a
+   network change, some minutes locked, a large download.
+
 v1.1.6.8 — NEW: a different engine for OpenVPN.
 
 OpenVPN now runs on the current OpenVPN 3 core with OpenSSL 3.5. WireGuard,
