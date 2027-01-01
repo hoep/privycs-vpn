@@ -73,7 +73,7 @@ jobs:
 
       - name: Cache the OpenVPN core
         id: openvpn-core
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ios/ThirdParty/OpenVPNCore/OpenVPNCore.xcframework
           key: openvpn-core-${{ hashFiles('ios/Scripts/build-openvpn-xcframework.sh', 'ios/ThirdParty/OpenVPNCore/Sources/**') }}
@@ -92,6 +92,13 @@ jobs:
           "$CORE/Tests/loopback.sh" "$CORE"/OpenVPNCore.xcframework/macos-*/libOpenVPNCore.a
           SIMULATOR=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid') \
             "$CORE/Tests/loopback.sh" "$CORE"/OpenVPNCore.xcframework/ios-*-simulator/libOpenVPNCore.a
+
+      - name: Keep the OpenVPN core for the next run, even if the apps fail
+        if: steps.openvpn-core.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ios/ThirdParty/OpenVPNCore/OpenVPNCore.xcframework
+          key: ${{ steps.openvpn-core.outputs.cache-primary-key }}
 
       - name: Prepare WireGuardKit (clone + patch + build libwg-go.a for iOS AND tvOS)
         working-directory: ios

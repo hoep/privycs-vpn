@@ -92,17 +92,22 @@ final class OpenVPNClient: @unchecked Sendable {
 
     /// Returns when the client has ended.
     func stop() async {
-        lock.lock()
-        let ending = handle
-        handle = nil
-        lock.unlock()
-        guard let ending else { return }
+        guard let taken = takeHandle() else { return }
+        nonisolated(unsafe) let ending = taken
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
                 pvovpn_free(ending)
                 done.resume()
             }
         }
+    }
+
+    private func takeHandle() -> OpaquePointer? {
+        lock.lock()
+        defer { lock.unlock() }
+        let taken = handle
+        handle = nil
+        return taken
     }
 
     func reconnect() { use { pvovpn_reconnect($0) } }

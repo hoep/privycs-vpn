@@ -204,7 +204,7 @@ public final class OpenVPNBridge: TunnelProtocolBridge, @unchecked Sendable {
     /// count what is exchanged with the server; endpoint + localAddress are
     /// captured when the tunnel settings are applied.
     public func currentStats() async -> BridgeStats {
-        let traffic = currentClient?.traffic ?? (0, 0)
+        let traffic = currentClient?.traffic ?? (received: 0, sent: 0)
         return BridgeStats(rx: traffic.received, tx: traffic.sent,
                            localAddress: localAddress, serverEndpoint: serverEndpoint)
     }
