@@ -807,8 +807,10 @@ jobs:
             PREV=$(find_prev_tag_for_os "$WINDOWS_RE" "windows")
             if [ -n "$PREV" ]; then
               echo "Windows: propagating from $PREV"
+              # wintun.dll belongs to the portable .exe and has no version in its name.
               gh release download "$PREV" --repo "$REPO" --dir /tmp/desktop-assets \
                 --pattern "privycs-vpn-windows-amd64*" \
+                --pattern "wintun.dll" \
                 || true
             else
               echo "Windows: no prior release with Windows assets — skipping propagation"
