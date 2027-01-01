@@ -90,4 +90,10 @@ final class OVPNCompatTests: XCTestCase {
         let result = pre.preprocess(raw)
         XCTAssertFalse(result.cleanedConfig.contains("client-cert-not-required"))
     }
+
+    func test_dropsWhatTheCoreRefusesAndKeepsTheRest() {
+        let raw = "client\r\ntopology subnet\r\nstatus\tlog.txt\r\nfragment 1300\r\n<ca>\r\ntopology\r\n</ca>\r\ndh none"
+        XCTAssertEqual(OVPNCompatPreprocessor().preprocess(raw).cleanedConfig,
+                       "client\nfragment 1300\n<ca>\ntopology\n</ca>")
+    }
 }

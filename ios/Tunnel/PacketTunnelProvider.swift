@@ -3,7 +3,7 @@ import PrivycsCore
 #if os(iOS)
 import WidgetKit   // not available to the tvOS tunnel target
 #endif
-#if canImport(OpenVPNAdapter)
+#if canImport(OpenVPNCore)
 import UserNotifications
 #endif
 import os
@@ -36,7 +36,7 @@ public final class PrivycsPacketTunnelProvider: NEPacketTunnelProvider {
 
     // MARK: — NEPacketTunnelProvider override
 
-    /// The WireGuardKit / OpenVPNAdapter call this to apply the tunnel's
+    /// WireGuardKit and the OpenVPNBridge call this to apply the tunnel's
     /// network settings. We override ONLY to log the EXACT IPv4/IPv6
     /// interface addresses + IPv6 included routes the OS actually receives.
     /// The adapter's own log prints route COUNTS but not the v6 SOURCE
@@ -79,14 +79,10 @@ public final class PrivycsPacketTunnelProvider: NEPacketTunnelProvider {
         case .amneziawg:
             bridge = AmneziaWGBridge(provider: self)
         case .openvpn:
-            // OpenVPNAdapter (ss-abramchuk / OpenVPN3) is iOS/macOS-only — it
-            // does NOT build for tvOS. The tvOS tunnel target therefore does
-            // NOT link OpenVPNAdapter, so `canImport(OpenVPNAdapter)` is false
-            // there and the OpenVPN branch compiles out (the OpenVPNBridge body
-            // is likewise `#if canImport(OpenVPNAdapter)`-guarded). On iOS the
-            // tunnel links OpenVPNAdapter, so this branch is present unchanged.
-#if canImport(OpenVPNAdapter)
-            bridge = OpenVPNBridge(provider: self)
+            // Only the iOS and macOS tunnels link OpenVPNCore; elsewhere
+            // this branch and the bridge compile out.
+#if canImport(OpenVPNCore)
+            bridge = OpenVPNBridge(provider: self) { [weak self] in self?.connectionLost($0) }
 #else
             logger.error("PTP: OpenVPN is not supported on this platform (tvOS)")
             completionHandler(TunnelError.unsupportedProtocol(proto))
@@ -105,7 +101,7 @@ public final class PrivycsPacketTunnelProvider: NEPacketTunnelProvider {
         Task {
             do {
                 var config = providerConfig
-                #if canImport(OpenVPNAdapter)
+                #if canImport(OpenVPNCore)
                 if proto == .openvpn {
                     config = try Self.withLogin(await Self.withValidCertificate(providerConfig), options: options)
                 }
@@ -148,7 +144,7 @@ public final class PrivycsPacketTunnelProvider: NEPacketTunnelProvider {
         return config
     }
 
-    #if canImport(OpenVPNAdapter)
+    #if canImport(OpenVPNCore)
     /// Takes the login out of the profile and hands it over separately. The
     /// app passes it when it starts the tunnel; on-demand and the widget do
     /// not, and depend on a saved one.
@@ -181,6 +177,18 @@ public final class PrivycsPacketTunnelProvider: NEPacketTunnelProvider {
             UNNotificationRequest(identifier: "ovpn-login", content: content, trigger: nil))
     }
     #endif
+
+    /// The server has ended the connection for good. Ends the tunnel too, or
+    /// the system would go on showing one that carries nothing.
+    private func connectionLost(_ error: Error) {
+        logger.error("PTP: connection lost: \(error.localizedDescription)")
+        PrivycsLog.log("tunnel lost — \(error.localizedDescription)")
+        statsTask?.cancel()
+        statsTask = nil
+        TunnelStatsStore.write(TunnelStatsSnapshot(
+            connected: false, protocolRaw: protocolRaw, lastError: error.localizedDescription))
+        cancelTunnelWithError(error)
+    }
 
     /// 1s loop publishing the bridge's live stats to the App Group.
     private func startStatsReporting() {

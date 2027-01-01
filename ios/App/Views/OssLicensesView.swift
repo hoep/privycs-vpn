@@ -14,7 +14,10 @@ struct OssLicensesView: View {
     private let components: [Component] = [
         .init(name: "WireGuardKit", purpose: "WireGuard tunnel (wg-go)", license: "MIT"),
         .init(name: "AmneziaWG (amneziawg-go)", purpose: "DPI-resistant WireGuard variant", license: "MIT"),
-        .init(name: "OpenVPNAdapter / OpenVPN3", purpose: "OpenVPN tunnel", license: "AGPL-3.0"),
+        .init(name: "OpenVPN 3 Core", purpose: "OpenVPN tunnel", license: "MPL-2.0"),
+        .init(name: "OpenSSL", purpose: "OpenVPN encryption", license: "Apache-2.0"),
+        .init(name: "Asio", purpose: "OpenVPN networking", license: "BSL-1.0"),
+        .init(name: "LZ4", purpose: "OpenVPN compression", license: "BSD-2-Clause"),
         .init(name: "swift-crypto", purpose: "ed25519 license verification", license: "Apache-2.0"),
         .init(name: "GRDB.swift", purpose: "Local SQLite storage", license: "MIT"),
         .init(name: "swift-collections", purpose: "OrderedSet (pool rotation)", license: "Apache-2.0"),
@@ -36,7 +39,7 @@ struct OssLicensesView: View {
             } header: {
                 Text("Bundled components")
             } footer: {
-                Text("Privycs VPN's own code is GPL-3.0; because it includes the AGPL-3.0 OpenVPNAdapter, the app as a whole is licensed under AGPL-3.0. Full source + license texts are published at the link below.")
+                Text("Privycs VPN is licensed under GPL-3.0, with an additional permission for the App Store. Full source + license texts are published at the link below.")
             }
 
             Section {

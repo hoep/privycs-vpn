@@ -30,6 +30,16 @@ struct CredentialsNeeded: LocalizedError {
     }
 }
 
+extension OpenVPNFault {
+    var text: String {
+        switch self {
+        case .weakCipher: return loc("The server only offers outdated encryption that is no longer secure. Ask its administrator to enable AES-256-GCM.")
+        case .weakCertificate: return loc("The server’s certificate is no longer secure (short key or old signature). Ask its administrator for a new one.")
+        case .untrustedServer: return loc("The server’s certificate does not match this profile or has expired.")
+        }
+    }
+}
+
 extension ProtocolConfig {
     /// Asks for a user name and password, saved or not.
     var wantsLogin: Bool { `protocol` == .openvpn && OvpnCredentials.split(configContent).auth.needed }
@@ -46,7 +56,13 @@ extension AppState {
     /// The start returns before the server has checked the login, and
     /// on-demand works without the app. The extension leaves a note.
     func checkLoginProblem() {
-        guard let problem = OvpnCredentials.problem(fromError: TunnelStatsStore.read()?.lastError ?? "") else { return }
+        let error = TunnelStatsStore.read()?.lastError ?? ""
+        if let fault = OpenVPNFault(fromError: error) {
+            TunnelStatsStore.clear()
+            connectError = fault.text
+            return
+        }
+        guard let problem = OvpnCredentials.problem(fromError: error) else { return }
         TunnelStatsStore.clear()
         connectError = CredentialsNeeded.text(rejected: problem.rejected)
         ask(problem, automatic: true)

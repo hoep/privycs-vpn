@@ -4,8 +4,7 @@ import PrivycsCore
 
 /// Lean tvOS packet-tunnel controller — the living-room subset of the iOS
 /// `VPNTunnelManager`. tvOS supports **WireGuard + AmneziaWG only**:
-///   • OpenVPN — OpenVPNAdapter (OpenVPN3) does not build for tvOS, so the
-///     tvOS tunnel doesn't link it (see `Tunnel/OpenVPNBridge` guard).
+///   • OpenVPN — the tvOS tunnel doesn't link OpenVPNCore (see `Tunnel/OpenVPNBridge` guard).
 ///   • IPSec — tvOS has no `NEVPNManager` Personal VPN, so IKEv2 is impossible.
 /// Both rejected protocols surface a clear, localized error rather than
 /// silently failing.

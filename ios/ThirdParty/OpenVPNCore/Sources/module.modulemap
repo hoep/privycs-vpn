@@ -1,0 +1,5 @@
+module OpenVPNCore {
+    header "privycs_openvpn.h"
+    link "c++"
+    export *
+}

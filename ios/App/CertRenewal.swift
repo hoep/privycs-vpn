@@ -191,6 +191,7 @@ enum CertRenewal {
     /// The tunnel extension has no translations and reports only the date.
     static func readable(_ error: String) -> String {
         if let p = OvpnCredentials.problem(fromError: error) { return CredentialsNeeded.text(rejected: p.rejected) }
+        if let fault = OpenVPNFault(fromError: error) { return fault.text }
         guard let r = error.range(of: CertProfile.expiredErrorPrefix),
               let date = CertProfile.expiryDate(fromError: String(error[r.upperBound...].prefix(10))) else { return error }
         return Expired(date: date).localizedDescription

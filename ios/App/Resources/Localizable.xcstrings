@@ -14659,46 +14659,6 @@
         }
       }
     },
-    "License (AGPL-3.0)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "License (AGPL-3.0)"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lizenz (AGPL-3.0)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Licencia (AGPL-3.0)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Licence (AGPL-3.0)"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Licenza (AGPL-3.0)"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Licença (AGPL-3.0)"
-          }
-        }
-      }
-    },
     "%@ · %lld servers": {
       "localizations": {
         "en": {
@@ -14939,46 +14899,6 @@
         }
       }
     },
-    "Privycs VPN's own code is GPL-3.0; because it includes the AGPL-3.0 OpenVPNAdapter, the app as a whole is licensed under AGPL-3.0. Full source + license texts are published at the link below.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Privycs VPN's own code is GPL-3.0; because it includes the AGPL-3.0 OpenVPNAdapter, the app as a whole is licensed under AGPL-3.0. Full source + license texts are published at the link below."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der eigene Code von Privycs VPN steht unter GPL-3.0. Weil die App den OpenVPNAdapter (AGPL-3.0) enthält, steht sie als Ganzes unter AGPL-3.0. Quellcode und Lizenztexte findest du unter dem Link unten."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El código propio de Privycs VPN está bajo GPL-3.0; como incluye OpenVPNAdapter (AGPL-3.0), la app en su conjunto está bajo AGPL-3.0. El código fuente y los textos de las licencias están en el enlace de abajo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le code propre à Privycs VPN est sous GPL-3.0 ; comme l'app inclut OpenVPNAdapter (AGPL-3.0), elle est dans son ensemble sous AGPL-3.0. Le code source et les textes des licences sont disponibles via le lien ci-dessous."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il codice proprio di Privycs VPN è sotto GPL-3.0; poiché include OpenVPNAdapter (AGPL-3.0), l'app nel suo insieme è sotto AGPL-3.0. Il codice sorgente e i testi delle licenze sono al link qui sotto."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O código próprio do Privycs VPN está sob GPL-3.0; como inclui o OpenVPNAdapter (AGPL-3.0), a app no seu todo está sob AGPL-3.0. O código-fonte e os textos das licenças estão na ligação abaixo."
-          }
-        }
-      }
-    },
     "Paste the QR code link or contents": {
       "localizations": {
         "en": {
@@ -15095,6 +15015,206 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar"
+          }
+        }
+      }
+    },
+    "License (GPL-3.0)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "License (GPL-3.0)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenz (GPL-3.0)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licencia (GPL-3.0)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licence (GPL-3.0)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licenza (GPL-3.0)"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licença (GPL-3.0)"
+          }
+        }
+      }
+    },
+    "Privycs VPN is licensed under GPL-3.0, with an additional permission for the App Store. Full source + license texts are published at the link below.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privycs VPN steht unter GPL-3.0, mit einer Zusatzerlaubnis für den App Store. Quellcode und Lizenztexte findest du unter dem Link unten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privycs VPN is licensed under GPL-3.0, with an additional permission for the App Store. Full source + license texts are published at the link below."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privycs VPN está bajo GPL-3.0, con un permiso adicional para la App Store. El código fuente y los textos de las licencias están en el enlace de abajo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privycs VPN est sous GPL-3.0, avec une autorisation supplémentaire pour l’App Store. Le code source et les textes des licences sont disponibles via le lien ci-dessous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privycs VPN è sotto GPL-3.0, con un permesso aggiuntivo per l’App Store. Il codice sorgente e i testi delle licenze sono al link qui sotto."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Privycs VPN está sob GPL-3.0, com uma permissão adicional para a App Store. O código-fonte e os textos das licenças estão na ligação abaixo."
+          }
+        }
+      }
+    },
+    "The server only offers outdated encryption that is no longer secure. Ask its administrator to enable AES-256-GCM.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server bietet nur veraltete, nicht mehr sichere Verschlüsselung an. Bitte den Administrator, AES-256-GCM zu aktivieren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server only offers outdated encryption that is no longer secure. Ask its administrator to enable AES-256-GCM."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor solo ofrece un cifrado obsoleto que ya no es seguro. Pide a su administrador que active AES-256-GCM."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur ne propose qu’un chiffrement obsolète qui n’est plus sûr. Demandez à son administrateur d’activer AES-256-GCM."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server offre solo una crittografia obsoleta e non più sicura. Chiedi all’amministratore di attivare AES-256-GCM."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor só oferece encriptação obsoleta que já não é segura. Peça ao administrador para ativar AES-256-GCM."
+          }
+        }
+      }
+    },
+    "The server’s certificate is no longer secure (short key or old signature). Ask its administrator for a new one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zertifikat des Servers ist nicht mehr sicher (kurzer Schlüssel oder alte Signatur). Bitte den Administrator um ein neues."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server’s certificate is no longer secure (short key or old signature). Ask its administrator for a new one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El certificado del servidor ya no es seguro (clave corta o firma antigua). Pide uno nuevo a su administrador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat du serveur n’est plus sûr (clé courte ou ancienne signature). Demandez-en un nouveau à son administrateur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il certificato del server non è più sicuro (chiave corta o firma obsoleta). Chiedine uno nuovo all’amministratore."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O certificado do servidor já não é seguro (chave curta ou assinatura antiga). Peça um novo ao administrador."
+          }
+        }
+      }
+    },
+    "The server’s certificate does not match this profile or has expired.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zertifikat des Servers passt nicht zu diesem Profil oder ist abgelaufen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server’s certificate does not match this profile or has expired."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El certificado del servidor no corresponde a este perfil o ha caducado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat du serveur ne correspond pas à ce profil ou a expiré."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il certificato del server non corrisponde a questo profilo o è scaduto."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O certificado do servidor não corresponde a este perfil ou expirou."
           }
         }
       }

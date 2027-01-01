@@ -2,8 +2,8 @@ import Foundation
 
 /// OpenVPN 2.x → OpenVPN3 Config-Compatibility-Preprocessor.
 ///
-/// Transformiert .ovpn-Files vor dem Übergeben an OpenVPNAdapter
-/// (OpenVPN3 core, Apache 2.0). Strippt Direktiven die in
+/// Transformiert .ovpn-Files vor dem Übergeben an den OpenVPN3-Core
+/// (ThirdParty/OpenVPNCore, MPL-2.0). Strippt Direktiven die in
 /// OpenVPN3 nicht implementiert sind und normalisiert Legacy-
 /// Syntax. Erzeugt User-facing Warnings für entfernte Features.
 ///
@@ -27,6 +27,25 @@ public struct OVPNCompatPreprocessor {
         case unrecognizedDirective(String) // unknown line — passed through but flagged
     }
 
+    /// OpenVPN3 refuses a whole profile over each of these, although OpenVPN 2.x
+    /// accepts them and they mean nothing here: they concern the program, its
+    /// log, Windows drivers or the server, or are pushed by the server anyway.
+    /// What changes the connection itself (`fragment`, `socks-proxy`,
+    /// `no-replay`, …) is not in the list and still fails, with its name.
+    private static let meaningless: Set<String> = [
+        "askpass", "cd", "chroot", "daemon", "errors-to-stderr", "log", "log-append", "memstats",
+        "pause-exit", "service", "status", "status-version", "syslog", "up-restart", "writepid",
+        "management", "management-client", "management-external-cert", "management-external-key",
+        "management-forget-disconnect", "management-hold", "management-log-cache",
+        "management-query-passwords", "management-query-proxy", "management-query-remote",
+        "management-signal", "management-up-down",
+        "dev-node", "dhcp-release", "dhcp-renew", "iproute", "lladdr", "register-dns", "tap-sleep", "win-sys",
+        "comp-noadapt", "compat-names", "keysize", "mtu-dynamic", "ncp-disable", "no-name-remapping",
+        "http-proxy-retry", "socks-proxy-retry", "multihome", "ping-exit", "ping-timer-rem", "single-session",
+        "topology",
+        "auth-user-pass-optional", "dh", "x509-username-field",
+    ]
+
     public init() {}
 
     public func preprocess(_ rawConfig: String) -> Result {
@@ -38,7 +57,9 @@ public struct OVPNCompatPreprocessor {
         var sawPlugin = false
         var sawDeprecatedCompress = false
 
-        for raw in rawConfig.split(separator: "\n", omittingEmptySubsequences: false) {
+        // Swift takes "\r\n" for one character that is not "\n".
+        let text = rawConfig.replacingOccurrences(of: "\r\n", with: "\n")
+        for raw in text.split(separator: "\n", omittingEmptySubsequences: false) {
             let line = String(raw)
             let trimmed = line.trimmingCharacters(in: .whitespaces)
 
@@ -67,8 +88,9 @@ public struct OVPNCompatPreprocessor {
             }
 
             // 3. Tokenize first word as directive name.
-            let directive = trimmed.split(separator: " ", maxSplits: 1).first.map(String.init)?.lowercased() ?? ""
+            let directive = trimmed.split(maxSplits: 1, whereSeparator: \.isWhitespace).first.map(String.init)?.lowercased() ?? ""
 
+            if Self.meaningless.contains(directive) { continue }
             switch directive {
             case "script-security":
                 if !sawScriptHook {

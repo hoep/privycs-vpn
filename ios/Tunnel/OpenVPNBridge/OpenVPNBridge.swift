@@ -3,43 +3,35 @@ import NetworkExtension
 import PrivycsCore
 import os
 
-// OpenVPNAdapter (ss-abramchuk / OpenVPN3) builds for iOS + macOS only — it
-// does NOT support tvOS. The tvOS tunnel target therefore does not link
-// OpenVPNAdapter, so `canImport(OpenVPNAdapter)` is false there and this
-// ENTIRE file compiles out (the PacketTunnelProvider's `.openvpn` dispatch is
-// likewise guarded). On iOS the tunnel links OpenVPNAdapter, so the file is
-// present and iOS behavior is unchanged.
-#if canImport(OpenVPNAdapter)
-import OpenVPNAdapter
+// Only the iOS and macOS tunnel targets link OpenVPNCore. On tvOS this whole
+// file compiles out, like the `.openvpn` dispatch in PacketTunnelProvider.
+#if canImport(OpenVPNCore)
+import Network
 
-/// NEPacketTunnelFlow has the same two methods as the Objective-C
-/// protocol `OpenVPNAdapterPacketFlow` (read/write packets) — declaring
-/// the conformance here lets the adapter consume `provider.packetFlow`
-/// directly without a wrapper. This is the canonical hookup from the
-/// OpenVPNAdapter README.
-///
-/// Both types live in external modules (NetworkExtension + OpenVPNAdapter),
-/// so this is a retroactive conformance. Swift 6 emits an error without
-/// `@retroactive`. Single-app monopoly is fine here — no library will
-/// ship a conflicting conformance.
-extension NEPacketTunnelFlow: @retroactive OpenVPNAdapterPacketFlow {}
-
-/// OpenVPN packet tunnel bridge via OpenVPNAdapter (Apache 2 via
-/// OpenVPN3). Vor dem Übergeben an OVPN3 läuft der Config-Inhalt
-/// durch `OVPNCompatPreprocessor` — strippt unsupported directives,
-/// normalisiert Legacy-Syntax.
-public final class OpenVPNBridge: NSObject, TunnelProtocolBridge, @unchecked Sendable {
+/// OpenVPN packet tunnel bridge on the OpenVPN 3 core (MPL-2.0, see
+/// ThirdParty/OpenVPNCore). Vor dem Übergeben an OVPN3 läuft der
+/// Config-Inhalt durch `OVPNCompatPreprocessor` — strippt unsupported
+/// directives, normalisiert Legacy-Syntax.
+public final class OpenVPNBridge: TunnelProtocolBridge, @unchecked Sendable {
     private unowned let provider: NEPacketTunnelProvider
     private let logger = Logger(subsystem: "com.privycs.vpn.tunnel", category: "OVPNBridge")
     private var connectContinuation: CheckedContinuation<Void, Error>?
-    /// Serialises continuation access across the adapter-delegate callbacks and
-    /// the timeout watchdog (this type is `@unchecked Sendable`).
+    /// Serialises continuation access across the client's callbacks and the
+    /// timeout watchdog (this type is `@unchecked Sendable`).
     private let contLock = NSLock()
 
-    private var adapter: OpenVPNAdapter?
-    private var packetFlow: NEPacketTunnelFlow?
+    private var client: OpenVPNClient?
+    private var killSwitch = true
+    /// Told when the connection ends for good after it was up.
+    private let onLost: (Error) -> Void
 
-    /// Captured from the adapter's tunnel network settings at connect, so
+    private let monitorQueue = DispatchQueue(label: "com.privycs.vpn.tunnel.ovpn-path")
+    private var monitor: NWPathMonitor?
+    /// The network the connection runs over; only used on `monitorQueue`.
+    private var network: String?
+    private var offline = false
+
+    /// Captured from the tunnel network settings at connect, so
     /// currentStats() can surface them on the Connect screen (server endpoint +
     /// assigned VPN IP) like the WG/AWG bridges do.
     private var localAddress = ""
@@ -49,13 +41,12 @@ public final class OpenVPNBridge: NSObject, TunnelProtocolBridge, @unchecked Sen
     ///
     /// Applied in two places on purpose. The `tun-mtu` directive goes
     /// into the config so OpenVPN3 itself knows the size it may build
-    /// packets up to; `settings.mtu` is then forced in the
-    /// configure-tunnel delegate below, because the adapter derives
-    /// the network settings from its own negotiated view and a
-    /// server-side value could otherwise win there even after the
-    /// pull-filter. Belt and braces, and the delegate is the one the
-    /// OS actually acts on.
+    /// packets up to; `settings.mtu` is then forced in `apply` below,
+    /// which is the one the OS actually acts on.
     private var mtuOverride = 0
+
+    /// Was up, and its end has not been reported yet; guarded by `contLock`.
+    private var established = false
 
     /// Set when the profile logs in with a user name and password.
     private var login: (connectionID: String, configID: String)?
@@ -66,23 +57,23 @@ public final class OpenVPNBridge: NSObject, TunnelProtocolBridge, @unchecked Sen
     /// silently stalls in IKE/TLS negotiation) the extension wedges forever.
     private let connectTimeout: TimeInterval = 20
 
-    /// Resume the connect continuation exactly once. The delegate callbacks and
+    /// Resume the connect continuation exactly once. The client's callbacks and
     /// the timeout watchdog can race; whoever wins resumes, the rest no-op.
-    private func resumeConnect(_ result: Result<Void, Error>) {
+    /// False if the start was over already.
+    @discardableResult
+    private func resumeConnect(_ result: Result<Void, Error>) -> Bool {
         contLock.lock()
         let cont = connectContinuation
         connectContinuation = nil
         contLock.unlock()
-        guard let cont else { return }
-        switch result {
-        case .success: cont.resume(returning: ())
-        case .failure(let e): cont.resume(throwing: e)
-        }
+        guard let cont else { return false }
+        cont.resume(with: result)
+        return true
     }
 
-    public init(provider: NEPacketTunnelProvider) {
+    public init(provider: NEPacketTunnelProvider, onLost: @escaping (Error) -> Void) {
         self.provider = provider
-        super.init()
+        self.onLost = onLost
     }
 
     public func start(providerConfig: [String: Any]) async throws {
@@ -92,7 +83,7 @@ public final class OpenVPNBridge: NSObject, TunnelProtocolBridge, @unchecked Sen
         // IPv6 leak killswitch — append `route-ipv6 ::/0` + `redirect-gateway
         // ipv6` so v6 routes into the tunnel. Gated by the user's Kill Switch
         // setting (default ON if absent).
-        let killSwitch = providerConfig["killSwitch"] as? Bool ?? true
+        killSwitch = providerConfig["killSwitch"] as? Bool ?? true
         var raw: String
         if killSwitch {
             let v6 = IPv6KillswitchInjector.inject(rawIn, protocol: .openvpn)
@@ -112,7 +103,8 @@ public final class OpenVPNBridge: NSObject, TunnelProtocolBridge, @unchecked Sen
                 .map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { !$0.isEmpty }
             if !servers.isEmpty {
-                var lines = ["pull-filter ignore \"dhcp-option DNS\""]
+                // Newer servers push `dns server …`, which would win over ours.
+                var lines = ["pull-filter ignore \"dhcp-option DNS\"", "pull-filter ignore \"dns server\""]
                 lines += servers.map { "dhcp-option DNS \($0)" }
                 raw += "\n" + lines.joined(separator: "\n") + "\n"
                 PrivycsLog.log("OVPN: DNS override applied (\(servers.joined(separator: ", ")))")
@@ -136,31 +128,17 @@ public final class OpenVPNBridge: NSObject, TunnelProtocolBridge, @unchecked Sen
                 logger.warning("OVPN compat warning: \(String(describing: w), privacy: .public)")
             }
         }
-        guard let configData = preprocessed.cleanedConfig.data(using: .utf8) else {
-            throw TunnelError.nativeFault("OVPN config UTF-8 encoding")
-        }
 
-        let adapter = OpenVPNAdapter()
-        adapter.delegate = self
-        self.adapter = adapter
+        PrivycsLog.log("OVPN: \(OpenVPNClient.version)")
+        let client = OpenVPNClient(flow: provider.packetFlow)
+        client.onLog = { [logger] in logger.debug("OVPN log: \($0, privacy: .public)") }
+        client.onEvent = { [weak self] in self?.handle($0) }
+        client.onConfigure = { [weak self] in self?.apply($0) ?? false }
+        client.onFinished = { [weak self] in self?.finished($0) }
 
-        let config = OpenVPNConfiguration()
-        config.fileContent = configData
         let user = providerConfig["ovpn_user"] as? String
-        // Without a certificate OpenVPN3 would look for one in a keychain.
-        if user != nil && !OvpnCredentials.hasClientCert(raw) { config.disableClientCert = true }
-
-        do {
-            _ = try adapter.apply(configuration: config)
-            if let user {
-                let credentials = OpenVPNCredentials()
-                credentials.username = user
-                credentials.password = providerConfig["ovpn_pass"] as? String ?? ""
-                try adapter.provide(credentials: credentials)
-                login = (providerConfig["connection_id"] as? String ?? "", providerConfig["config_id"] as? String ?? "")
-            }
-        } catch {
-            throw TunnelError.nativeFault("OpenVPN config apply: \(error.localizedDescription)")
+        if user != nil {
+            login = (providerConfig["connection_id"] as? String ?? "", providerConfig["config_id"] as? String ?? "")
         }
 
         // Watchdog: if no terminal event (connected / disconnected / error)
@@ -175,94 +153,223 @@ public final class OpenVPNBridge: NSObject, TunnelProtocolBridge, @unchecked Sen
         }
         defer { watchdog.cancel() }
 
-        // Wait for the delegate to fire its connected callback. The
-        // bridge resumes the continuation in the `.connected` event OR with
-        // throw on error / disconnect-before-connect / the timeout above.
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            contLock.lock()
-            connectContinuation = cont
-            contLock.unlock()
-            adapter.connect(using: provider.packetFlow)
+        // Wait for the connected event. The bridge resumes the continuation there
+        // OR throws on a fatal error / an early end / the timeout above.
+        do {
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                contLock.lock()
+                connectContinuation = cont
+                self.client = client
+                contLock.unlock()
+                do {
+                    try client.start(
+                        profile: preprocessed.cleanedConfig,
+                        login: user.map { ($0, providerConfig["ovpn_pass"] as? String ?? "") },
+                        // Without a certificate the core would ask us for one.
+                        hasClientCert: user == nil || OvpnCredentials.hasClientCert(raw),
+                        appVersion: "PrivycsVPN \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                } catch {
+                    resumeConnect(.failure(TunnelError.nativeFault("OpenVPN config apply: \(error.localizedDescription)")))
+                }
+            }
+        } catch {
+            await takeClient()?.stop()
+            throw error
         }
+        watchNetwork()
     }
 
     public func stop(reason: NEProviderStopReason) async {
         logger.info("OVPN stop reason=\(reason.rawValue)")
-        adapter?.disconnect()
-        adapter = nil
+        monitor?.cancel()
+        monitor = nil
+        await takeClient()?.stop()
+    }
+
+    private func takeClient() -> OpenVPNClient? {
+        contLock.lock()
+        defer { contLock.unlock() }
+        let taken = client
+        client = nil
+        return taken
+    }
+
+    private var currentClient: OpenVPNClient? {
+        contLock.lock()
+        defer { contLock.unlock() }
+        return client
     }
 
     /// Live traffic + endpoint/VPN-IP for the Connect screen + widget. rx/tx
-    /// from OpenVPNAdapter.transportStatistics (bytesIn/bytesOut); endpoint +
-    /// localAddress captured when the adapter configured the tunnel settings.
+    /// count what is exchanged with the server; endpoint + localAddress are
+    /// captured when the tunnel settings are applied.
     public func currentStats() async -> BridgeStats {
-        guard let adapter else {
-            return BridgeStats(localAddress: localAddress, serverEndpoint: serverEndpoint)
-        }
-        let s = adapter.transportStatistics
-        return BridgeStats(rx: Int64(s.bytesIn), tx: Int64(s.bytesOut),
+        let traffic = currentClient?.traffic ?? (0, 0)
+        return BridgeStats(rx: traffic.received, tx: traffic.sent,
                            localAddress: localAddress, serverEndpoint: serverEndpoint)
     }
-}
 
-extension OpenVPNBridge: OpenVPNAdapterDelegate {
-    public func openVPNAdapter(
-        _ adapter: OpenVPNAdapter,
-        configureTunnelWithNetworkSettings settings: NEPacketTunnelNetworkSettings?,
-        completionHandler: @escaping (Error?) -> Void
-    ) {
-        if let settings {
-            // Capture endpoint + assigned VPN IP(s) for the Connect-screen detail
-            // rows (OpenVPN previously reported neither — only WG/AWG did).
-            serverEndpoint = settings.tunnelRemoteAddress
-            var addrs: [String] = []
-            if let v4 = settings.ipv4Settings?.addresses { addrs += v4 }
-            if let v6 = settings.ipv6Settings?.addresses { addrs += v6 }
-            localAddress = addrs.joined(separator: ", ")
-            // Force the pinned MTU onto the settings the OS receives.
-            // This is the authoritative hook: whatever OpenVPN3
-            // negotiated, what the tunnel interface ends up with is
-            // what we put here.
-            if MtuOverride.isValid(mtuOverride) {
-                settings.mtu = NSNumber(value: mtuOverride)
-                PrivycsLog.log("OVPN: tunnel MTU forced to \(mtuOverride)")
-            }
-            provider.setTunnelNetworkSettings(settings, completionHandler: completionHandler)
-        } else {
-            completionHandler(nil)
-        }
-    }
+    // MARK: Events
 
-    public func openVPNAdapter(
-        _ adapter: OpenVPNAdapter,
-        handleEvent event: OpenVPNAdapterEvent,
-        message: String?
-    ) {
-        logger.info("OVPN event=\(event.rawValue) msg=\(message ?? "", privacy: .public)")
-        switch event {
-        case .connected:
+    private func handle(_ event: OpenVPNClient.Event) {
+        logger.info("OVPN event=\(event.name, privacy: .public) msg=\(event.info, privacy: .public)")
+        if event.isError { PrivycsLog.log("OVPN: \(event.name) \(event.info)") }
+        if event.name == "CONNECTED" {
+            contLock.lock()
+            established = true
+            contLock.unlock()
             resumeConnect(.success(()))
-        case .disconnected:
-            resumeConnect(.failure(TunnelError.nativeFault("OpenVPN disconnected before connect")))
-        default:
-            break
+        } else if event.isFatal {
+            end(with: error(for: event))
         }
     }
 
-    public func openVPNAdapter(_ adapter: OpenVPNAdapter, handleError error: Error) {
-        logger.error("OVPN error: \(error.localizedDescription, privacy: .public)")
-        let e = error as NSError
-        if let login, e.domain == OpenVPNAdapterErrorDomain, e.code == OpenVPNAdapterError.authFailed.rawValue {
+    private func error(for event: OpenVPNClient.Event) -> Error {
+        if let fault = OpenVPNFault(event: event.name, info: event.info) {
+            return TunnelError.nativeFault(fault.errorText)
+        }
+        if let login, event.name == "AUTH_FAILED" {
             OvpnLoginState.markRefused(OvpnLoginState.key(connectionID: login.connectionID, configID: login.configID))
-            resumeConnect(.failure(TunnelError.nativeFault(OvpnCredentials.errorText(
-                .init(rejected: true, connectionID: login.connectionID, configID: login.configID)))))
+            return TunnelError.nativeFault(OvpnCredentials.errorText(
+                .init(rejected: true, connectionID: login.connectionID, configID: login.configID)))
+        }
+        return TunnelError.nativeFault("OpenVPN \(event.name) \(event.info)".trimmingCharacters(in: .whitespaces))
+    }
+
+    private func finished(_ reason: String?) {
+        end(with: TunnelError.nativeFault(reason ?? "OpenVPN disconnected"))
+    }
+
+    /// Fails the start, or reports that an established connection is gone for
+    /// good. The first reason counts, and none after stop().
+    private func end(with error: Error) {
+        if resumeConnect(.failure(error)) { return }
+        contLock.lock()
+        let report = client != nil && established
+        established = false
+        contLock.unlock()
+        if report { onLost(error) }
+    }
+
+    // MARK: Network settings
+
+    /// Runs on the client's thread, which waits for the system.
+    private func apply(_ network: OpenVPNNetwork) -> Bool {
+        let settings = makeSettings(network)
+        serverEndpoint = network.remote
+        localAddress = network.addresses.map(\.address).joined(separator: ", ")
+        let done = DispatchSemaphore(value: 0)
+        var failure: Error?
+        provider.setTunnelNetworkSettings(settings) {
+            failure = $0
+            done.signal()
+        }
+        guard done.wait(timeout: .now() + connectTimeout) == .success else {
+            PrivycsLog.log("OVPN: the system did not apply the network settings")
+            return false
+        }
+        if let failure { PrivycsLog.log("OVPN: network settings refused: \(failure.localizedDescription)") }
+        return failure == nil
+    }
+
+    private func makeSettings(_ network: OpenVPNNetwork) -> NEPacketTunnelNetworkSettings {
+        let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: network.remote)
+        func route4(_ a: OpenVPNNetwork.Address) -> NEIPv4Route {
+            a.prefix == 0 ? .default() : NEIPv4Route(destinationAddress: a.address, subnetMask: a.mask)
+        }
+        func route6(_ a: OpenVPNNetwork.Address) -> NEIPv6Route {
+            a.prefix == 0 ? .default() : NEIPv6Route(destinationAddress: a.address, networkPrefixLength: NSNumber(value: a.prefix))
+        }
+
+        let v4 = network.addresses(ipv6: false), v6 = network.addresses(ipv6: true)
+        // Without an address, a default route into the tunnel blocks the family.
+        let block4 = network.mustBlock(ipv6: false, killSwitch: killSwitch)
+        let block6 = network.mustBlock(ipv6: true, killSwitch: killSwitch)
+        if !v4.isEmpty || block4 {
+            let ip = NEIPv4Settings(addresses: v4.map(\.address), subnetMasks: v4.map(\.mask))
+            ip.includedRoutes = block4 ? [.default()] : network.included(ipv6: false).map(route4)
+            ip.excludedRoutes = network.excluded(ipv6: false).map(route4)
+            settings.ipv4Settings = ip
+        }
+        if !v6.isEmpty || block6 {
+            let ip = NEIPv6Settings(addresses: v6.map(\.address), networkPrefixLengths: v6.map { NSNumber(value: $0.prefix) })
+            ip.includedRoutes = block6 ? [.default()] : network.included(ipv6: true).map(route6)
+            ip.excludedRoutes = network.excluded(ipv6: true).map(route6)
+            settings.ipv6Settings = ip
+        }
+        if block6 { PrivycsLog.log("OVPN: the server has no IPv6, blocked so that it cannot leak") }
+
+        if !network.dns.isEmpty {
+            let dns = NEDNSSettings(servers: network.dns)
+            dns.searchDomains = network.searchDomains
+            dns.matchDomains = network.matchDomains
+            dns.matchDomainsNoSearch = !network.splitDomains.isEmpty
+            settings.dnsSettings = dns
+        }
+
+        if network.httpProxy != nil || network.httpsProxy != nil || network.proxyConfigURL != nil {
+            let proxy = NEProxySettings()
+            if let p = network.httpProxy {
+                proxy.httpServer = NEProxyServer(address: p.host, port: p.port)
+                proxy.httpEnabled = true
+            }
+            if let p = network.httpsProxy {
+                proxy.httpsServer = NEProxyServer(address: p.host, port: p.port)
+                proxy.httpsEnabled = true
+            }
+            if let url = network.proxyConfigURL.flatMap(URL.init(string:)) {
+                proxy.proxyAutoConfigurationURL = url
+                proxy.autoProxyConfigurationEnabled = true
+            }
+            proxy.exceptionList = network.proxyBypass
+            settings.proxySettings = proxy
+        }
+
+        // Force the pinned MTU onto the settings the OS receives: whatever
+        // OpenVPN3 negotiated, what the tunnel interface ends up with is what
+        // we put here.
+        if MtuOverride.isValid(mtuOverride) {
+            settings.mtu = NSNumber(value: mtuOverride)
+            PrivycsLog.log("OVPN: tunnel MTU forced to \(mtuOverride)")
+        } else if network.mtu > 0 {
+            settings.mtu = NSNumber(value: network.mtu)
+        }
+        return settings
+    }
+
+    // MARK: Network changes
+
+    /// The sockets of the old network are dead after a change. Without this
+    /// the core would notice only when the server has not answered for long.
+    private func watchNetwork() {
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { [weak self] in self?.networkChanged($0) }
+        self.monitor = monitor
+        monitor.start(queue: monitorQueue)
+    }
+
+    private func networkChanged(_ path: NWPath) {
+        guard path.status == .satisfied else {
+            if !offline {
+                offline = true
+                PrivycsLog.log("OVPN: no network, waiting")
+                currentClient?.pause()
+            }
             return
         }
-        resumeConnect(.failure(error))
-    }
-
-    public func openVPNAdapter(_ adapter: OpenVPNAdapter, handleLogMessage logMessage: String) {
-        logger.debug("OVPN log: \(logMessage, privacy: .public)")
+        // IPv6 routers come and go without the network changing.
+        let routers = path.gateways.filter { if case .hostPort(.ipv4, _) = $0 { return true } else { return false } }
+        let now = (path.availableInterfaces.first?.name ?? "") + routers.map { "\($0)" }.joined()
+        let before = network
+        network = now
+        if offline {
+            offline = false
+            PrivycsLog.log("OVPN: network is back")
+            currentClient?.resume()
+        } else if let before, before != now {
+            PrivycsLog.log("OVPN: network changed, connecting again")
+            currentClient?.reconnect()
+        }
     }
 }
 #endif

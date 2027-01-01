@@ -29,7 +29,7 @@ struct HelpView: View {
                     } label: {
                         Label(loc("Open-Source Licenses"), systemImage: "doc.text")
                     }
-                    Link("License (AGPL-3.0)", destination: URL(string: "https://github.com/hoep/privycs-vpn/blob/main/LICENSE.AGPL-3.0.txt")!)
+                    Link("License (GPL-3.0)", destination: URL(string: "https://github.com/hoep/privycs-vpn/blob/main/LICENSE")!)
                         .pvcsLink()
                 }
             }
