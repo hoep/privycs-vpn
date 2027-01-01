@@ -1,3 +1,11 @@
+v1.1.6.13 — NEW: a hint when the store has a newer version.
+
+WHAT TO TEST
+1) Settings > About: the switch "Check for updates daily" is on and stays as you
+   set it after you close and open the app. (iPhone, iPad, Mac)
+2) You should see NO hint yet: it only appears once the app is in the App Store.
+3) Apple TV: nothing new, only the same version number.
+
 v1.1.6.12 — The WireGuard library is smaller, licences are shown in full.
 
 WHAT TO TEST

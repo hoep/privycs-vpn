@@ -123,6 +123,33 @@ sudo mv privycs-vpn-linux-<arch>-<version> /usr/local/bin/privycs-vpn
 sudo apt install wireguard-tools openvpn strongswan strongswan-swanctl
 ```
 
+### Updates
+
+Once a day the app asks www.privycs.com which version is current, and shows a
+notice when there is a newer one. You can switch this off, or check at any time,
+under **Settings → About**.
+
+- **Windows (installed with the setup program) and macOS:** **Install** downloads
+  the new version, verifies it and replaces the app. The app asks first, because
+  the VPN is disconnected during the update and the app restarts. Windows asks
+  for administrator permission. Only files signed with the Privycs update key are
+  installed; on macOS the app must also be signed by the same developer and
+  notarized by Apple.
+- **Windows, standalone `.exe`:** the notice leads to the download.
+- **Linux:** new versions come with your normal system updates if the Privycs
+  package repository is set up. The one-line installer does that for you (leave
+  it out with `--no-repo`). To add it to an existing installation:
+
+```bash
+# Debian / Ubuntu
+sudo curl -fsSL -o /usr/share/keyrings/privycs-vpn.asc https://www.privycs.com/updates/linux/privycs-vpn.asc
+sudo curl -fsSL -o /etc/apt/sources.list.d/privycs-vpn.sources https://www.privycs.com/updates/linux/privycs-vpn.sources
+sudo apt update
+
+# Fedora / RHEL
+sudo curl -fsSL -o /etc/yum.repos.d/privycs-vpn.repo https://www.privycs.com/updates/linux/privycs-vpn.repo
+```
+
 ### Dependencies
 
 | Platform | Required Software |
@@ -645,6 +672,7 @@ All files are stored with restricted permissions (owner read/write only).
 
 The Desktop Client shares its version-space with the Android Client. Tags are unified (`v0.9.10.X` covers both clients).
 
+- **v1.1.6.13** — **The app tells you about new versions and can install them.** Once a day it asks www.privycs.com which version is current and shows a notice. On Windows (setup program) and macOS, **Install** downloads the new version, verifies that it comes from us and restarts the app; it asks first, because the VPN is disconnected meanwhile. On Linux there is now a **package repository** for Debian, Ubuntu, Fedora and RHEL, so new versions arrive with your system updates. The daily check can be switched off in Settings → About, and sends nothing about you or your device. This version still has to be installed by hand; the next one can come from within the app. **Windows:** the setup program now closes the running app and its service before it replaces the files. **macOS and Linux:** the background helper is renewed after an update instead of running the old version until the next reboot; this takes effect from the next update on. To get the current helper right now, restart the computer once.
 - **v1.1.6.12** — **No more request to Google, and licences in full.** Until now the app loaded its two fonts, Inter and Fira Code, from Google at every start, and Google could see your IP address. They are now part of the app. The country lookup for pools uses the free database by db-ip.com, as on iPhone and Android, so a server's country can differ in rare cases. Settings → Open-Source Licenses shows the complete licence text of every component.
 - **v1.1.6.9** *(Linux)* — **WireGuard and AmneziaWG show the host name of the server.** Once connected, the Connect screen replaced the host name from your profile with the IP address. It now keeps the name, as it does for OpenVPN and IPSec. macOS and Windows already did and are unchanged.
 - **v1.1.6.5** *(all desktop OSes)* — **The gateway list can be cancelled.** There is now a **Cancel** button next to the search field of the gateway configurations, and the Escape key closes the list. On the page for adding a configuration, Escape then goes back.
