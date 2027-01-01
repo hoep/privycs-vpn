@@ -769,4 +769,11 @@
     <string name="credentials_notification">“%1$s” needs a user name and password to connect.</string>
     <string name="credentials_missing">User name and password are needed for this connection.</string>
     <string name="credentials_rejected">The server rejected the user name or password.</string>
+
+    <!-- Hint at a newer version in the Play Store -->
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_open_store">Open Play Store</string>
+    <string name="update_later">Later</string>
+    <string name="update_check_label">Check for updates daily</string>
+    <string name="update_check_desc">Asks www.privycs.com once a day which version is current. Nothing about you or your device is sent along.</string>
 </resources>

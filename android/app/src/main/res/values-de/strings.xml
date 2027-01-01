@@ -747,4 +747,11 @@
     <string name="credentials_notification">„%1$s“ braucht zum Verbinden Benutzername und Passwort.</string>
     <string name="credentials_missing">Für diese Verbindung werden Benutzername und Passwort benötigt.</string>
     <string name="credentials_rejected">Der Server hat Benutzername oder Passwort abgelehnt.</string>
+
+    <!-- Hint at a newer version in the Play Store -->
+    <string name="update_available">Version %1$s ist da</string>
+    <string name="update_open_store">Play Store öffnen</string>
+    <string name="update_later">Später</string>
+    <string name="update_check_label">Täglich nach Updates suchen</string>
+    <string name="update_check_desc">Fragt einmal am Tag bei www.privycs.com nach der aktuellen Version. Über dich oder dein Gerät wird dabei nichts mitgeschickt.</string>
 </resources>

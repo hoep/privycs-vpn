@@ -747,4 +747,11 @@
     <string name="credentials_notification">«%1$s» necesita nombre de usuario y contraseña para conectarse.</string>
     <string name="credentials_missing">Esta conexión necesita un nombre de usuario y una contraseña.</string>
     <string name="credentials_rejected">El servidor rechazó el nombre de usuario o la contraseña.</string>
+
+    <!-- Hint at a newer version in the Play Store -->
+    <string name="update_available">La versión %1$s está disponible</string>
+    <string name="update_open_store">Abrir Play Store</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_check_label">Buscar actualizaciones a diario</string>
+    <string name="update_check_desc">Pregunta una vez al día a www.privycs.com cuál es la versión actual. No se envía nada sobre ti ni sobre tu dispositivo.</string>
 </resources>

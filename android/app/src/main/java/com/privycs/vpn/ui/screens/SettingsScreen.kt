@@ -1380,6 +1380,7 @@ fun SettingsScreen(
                     stringResource(R.string.settings_about_license_label),
                     stringResource(R.string.settings_about_license_value)
                 )
+                com.privycs.vpn.ui.components.UpdateSettings()
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = onNavigateToLicenses,

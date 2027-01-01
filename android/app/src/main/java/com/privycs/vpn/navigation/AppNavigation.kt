@@ -16,6 +16,7 @@ import androidx.navigation.navArgument
 import com.privycs.vpn.ui.components.BottomNavBar
 import com.privycs.vpn.ui.components.CertNotices
 import com.privycs.vpn.ui.components.CredentialsDialog
+import com.privycs.vpn.ui.components.UpdateHintCard
 import com.privycs.vpn.ui.screens.AddConnectionScreen
 import com.privycs.vpn.ui.screens.AddPoolHost
 import com.privycs.vpn.ui.screens.ConnectScreen
@@ -79,6 +80,7 @@ fun AppNavigation(
         }
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
+        UpdateHintCard()
         CertNotices()
         CredentialsDialog()
         NavHost(

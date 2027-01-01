@@ -747,4 +747,11 @@
     <string name="credentials_notification">“%1$s” precisa de nome de utilizador e palavra-passe para se ligar.</string>
     <string name="credentials_missing">Esta ligação precisa de um nome de utilizador e de uma palavra-passe.</string>
     <string name="credentials_rejected">O servidor rejeitou o nome de utilizador ou a palavra-passe.</string>
+
+    <!-- Hint at a newer version in the Play Store -->
+    <string name="update_available">A versão %1$s está disponível</string>
+    <string name="update_open_store">Abrir Play Store</string>
+    <string name="update_later">Mais tarde</string>
+    <string name="update_check_label">Procurar atualizações diariamente</string>
+    <string name="update_check_desc">Pergunta uma vez por dia a www.privycs.com qual é a versão atual. Nada sobre si ou o seu dispositivo é enviado.</string>
 </resources>
