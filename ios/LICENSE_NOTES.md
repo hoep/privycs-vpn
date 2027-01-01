@@ -11,6 +11,12 @@ https://github.com/hoep/privycs-vpn
 > eine eigene Anbindung in `ThirdParty/OpenVPNCore`. Der Core steht wahlweise
 > unter MPL-2.0 oder AGPL-3.0; wir nutzen ihn unter **MPL-2.0**.
 
+> **Bis v1.1.6.11** (Apple TV: v1.1.6.10) steckte in der WireGuard-Bibliothek
+> ungenutzt auch Xray samt `sagernet/sing` und `sing-shadowsocks` (GPL-3.0 von
+> Dritten, ohne App-Store-Erlaubnis). `scripts/patch_wireguard_path_updates.py`
+> baut das seither aus und bricht den Build ab, wenn ein unbekanntes Go-Modul
+> dazukommt.
+
 ## App-Store-Kompatibilität
 
 Apples App Store EULA fügt Restriktionen hinzu, die mit GPL-3 §6/§10 ("no
@@ -38,8 +44,9 @@ further restrictions") kollidieren (historischer VLC-Precedent).
 
 | Package | Lizenz | Quelle | Zweck |
 |---|---|---|---|
-| WireGuardKit | MIT | https://git.zx2c4.com/wireguard-apple | WireGuard-Protokoll |
-| amneziawg-go (XCFramework) | MIT | https://github.com/amnezia-vpn/amneziawg-go | AmneziaWG (= WG + Obfuskation) |
+| WireGuardKit (Fork von Amnezia, ohne Xray) | MIT | https://github.com/amnezia-vpn/amneziawg-apple | WireGuard-Protokoll |
+| Go: Laufzeit, `x/crypto`, `x/net`, `x/sys` | BSD-3-Clause | https://go.dev | für amneziawg-go und Engine |
+| amneziawg-go | MIT | https://github.com/amnezia-vpn/amneziawg-go | AmneziaWG (= WG + Obfuskation) |
 | OpenVPN 3 Core | MPL-2.0 (Wahl aus MPL-2.0 OR AGPL-3.0) | https://github.com/OpenVPN/openvpn3 | OpenVPN-Protokoll |
 | OpenSSL | Apache 2.0 | https://github.com/openssl/openssl | TLS und Verschlüsselung für OpenVPN |
 | Asio (mit den Patches aus OpenVPN 3) | BSL-1.0 | https://github.com/chriskohlhoff/asio | Netzwerk-E/A für OpenVPN |
@@ -51,7 +58,10 @@ further restrictions") kollidieren (historischer VLC-Precedent).
 |---|---|---|---|
 | sentry-cocoa | MIT | https://github.com/getsentry/sentry-cocoa | Crash-Reporting (Backend: self-hosted Bugsink) |
 | StoreKit 2 | Apple | (system framework) | In-App Purchases für Pro-Tier |
-| swift-system | Apache 2.0 | https://github.com/apple/swift-system | Low-level POSIX wrappers |
+| swift-asn1, BoringSSL (über swift-crypto) | Apache 2.0 | https://github.com/apple/swift-crypto | Kryptografie |
+| ZIPFoundation | MIT | https://github.com/weichsel/ZIPFoundation | Import von .zip |
+| Inter, Fira Code | OFL-1.1 | https://github.com/rsms/inter, https://github.com/tonsky/FiraCode | Schriften |
+| IP to Country Lite | CC BY 4.0 | https://db-ip.com/db/lite.php | Länder zu Servern |
 | swift-collections | Apache 2.0 | https://github.com/apple/swift-collections | OrderedSet etc. für Pool-Logik |
 
 ## Lizenz-Klassen-Politik (für neue Dependencies)
@@ -80,4 +90,7 @@ Bei jeder neuen Dependency:
 1. Lizenz prüfen — `cat ${DEP}/LICENSE` oder Repo-Root (NICHT aus dem Kopf).
 2. Diese Datei updaten — Tabelle ergänzen.
 3. Lizenz-Klasse gegen die Politik oben prüfen.
-4. In-App OSS-Screen (`App/Views/OssLicensesView.swift`) konsistent halten.
+4. Lizenztext nach `Core/Sources/PrivycsCore/Resources/licenses/` legen und in
+   `Core/Sources/PrivycsCore/OpenSourceComponents.swift` eintragen. Die Apps
+   zeigen beides an.
+5. Auch indirekte Abhängigkeiten ansehen (`go list -deps`, `Package.resolved`).

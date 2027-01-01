@@ -622,7 +622,7 @@ All files use app-private permissions (read/write owner only, protected by Andro
 
 - **No tracking.** The app contains no usage analytics or advertising. Crash reports are off by default; if you switch them on in Settings, they go only to our own server. Details: [Android App Privacy Policy](/docs/android-client-privacy).
 - **No cloud dependency.** All connection configs stay on your device unless you explicitly export a backup.
-- **Open source.** The complete source code is at [github.com/hoep/privycs-vpn](https://github.com/hoep/privycs-vpn) (Apache 2.0 license for our code; GPL-2 / AGPL-3 for bundled OpenVPN and strongSwan).
+- **Open source.** The complete source code is at [github.com/hoep/privycs-vpn](https://github.com/hoep/privycs-vpn) (our code is under GPL-3.0, the bundled OpenVPN and strongSwan under GPL-2.0).
 - **No Google Play Services required.** The QR scanner uses GMS if available (handled cleanly when absent). WebGL, FCM, Analytics, Crashlytics — none used.
 
 ---

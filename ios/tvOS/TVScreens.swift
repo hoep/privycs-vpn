@@ -399,6 +399,7 @@ struct TVSettingsScreen: View {
     @State private var showImport = false
     @State private var crashReports = false
     @State private var diagnosticID = ""
+    @State private var showLicenses = false
 
     private var languageOptions: [(value: String, label: String)] {
         [("", loc("tv.lang.system")), ("en", "EN"), ("de", "DE"),
@@ -504,12 +505,16 @@ struct TVSettingsScreen: View {
             TVSetRow(title: loc("tv.settings.version")) {
                 Text(PrivycsCoreInfo.version).font(TVFont.mono(21)).foregroundStyle(TVColor.onSurface)
             }
+            TVSetRow(title: loc("tv.settings.lic_title"), description: loc("tv.settings.lic_desc")) {
+                TVActionButton(title: loc("tv.settings.lic_show"), icon: "doc.text", action: { showLicenses = true })
+            }
             TVSetRow(title: "Apple TV", description: state.settings.gatewayURL) {
                 TVActionButton(title: loc("tv.main.unlink"), icon: "xmark.circle", action: { Task { await state.unenroll() } }, role: .destructive)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .focusSection()
+        .fullScreenCover(isPresented: $showLicenses) { TVLicensesView().environmentObject(state) }
         .sheet(isPresented: $showImport) { TVImportView().environmentObject(state) }
         .onAppear {
             dns = state.settings.dnsOverride

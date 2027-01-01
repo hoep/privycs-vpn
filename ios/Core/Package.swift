@@ -66,6 +66,8 @@ let package = Package(
                 // to resolve pool/server country codes → flags.
                 .copy("Resources/country.mmdb"),
                 .copy("Resources/country.mmdb.LICENSE"),
+                // Licence texts of everything in the app, see OpenSourceComponents.
+                .copy("Resources/licenses"),
             ],
             linkerSettings: [
                 // macOS reads the current Wi-Fi SSID/BSSID via CoreWLAN

@@ -15059,46 +15059,6 @@
         }
       }
     },
-    "Privycs VPN is licensed under GPL-3.0, with an additional permission for the App Store. Full source + license texts are published at the link below.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Privycs VPN steht unter GPL-3.0, mit einer Zusatzerlaubnis für den App Store. Quellcode und Lizenztexte findest du unter dem Link unten."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Privycs VPN is licensed under GPL-3.0, with an additional permission for the App Store. Full source + license texts are published at the link below."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Privycs VPN está bajo GPL-3.0, con un permiso adicional para la App Store. El código fuente y los textos de las licencias están en el enlace de abajo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Privycs VPN est sous GPL-3.0, avec une autorisation supplémentaire pour l’App Store. Le code source et les textes des licences sont disponibles via le lien ci-dessous."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Privycs VPN è sotto GPL-3.0, con un permesso aggiuntivo per l’App Store. Il codice sorgente e i testi delle licenze sono al link qui sotto."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Privycs VPN está sob GPL-3.0, com uma permissão adicional para a App Store. O código-fonte e os textos das licenças estão na ligação abaixo."
-          }
-        }
-      }
-    },
     "The server only offers outdated encryption that is no longer secure. Ask its administrator to enable AES-256-GCM.": {
       "localizations": {
         "de": {
@@ -15215,6 +15175,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "O certificado do servidor não corresponde a este perfil ou expirou."
+          }
+        }
+      }
+    },
+    "Privycs VPN is licensed under GPL-3.0, with an additional permission for the App Store. Select an entry for its license text and source code.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privycs VPN is licensed under GPL-3.0, with an additional permission for the App Store. Select an entry for its license text and source code."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privycs VPN steht unter der GPL-3.0, mit einer Zusatzerlaubnis für den App Store. Wähle einen Eintrag für Lizenztext und Quellcode."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privycs VPN está bajo la licencia GPL-3.0, con un permiso adicional para la App Store. Selecciona una entrada para ver su licencia y su código fuente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privycs VPN est sous licence GPL-3.0, avec une autorisation supplémentaire pour l’App Store. Sélectionnez une entrée pour voir sa licence et son code source."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privycs VPN è distribuito con licenza GPL-3.0, con un’autorizzazione aggiuntiva per l’App Store. Seleziona una voce per la licenza e il codice sorgente."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Privycs VPN está sob a licença GPL-3.0, com uma autorização adicional para a App Store. Selecione uma entrada para ver a licença e o código-fonte."
           }
         }
       }

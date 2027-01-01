@@ -26,6 +26,8 @@ AGPL.
 
 Releases up to v1.1.6.7 contained the AGPLv3-licensed `OpenVPNAdapter` and were
 conveyed as a whole under the GNU Affero General Public License, version 3.
+Releases up to v1.1.6.11 (tvOS: v1.1.6.10) also contained the GPLv3-licensed Go
+packages `sagernet/sing` and `sagernet/sing-shadowsocks`, which were not used.
 
 Effective as of the first App Store / TestFlight release that includes this file.
 
