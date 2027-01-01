@@ -151,8 +151,13 @@ enum CertRenewal {
             // would ask for an administrator twice; only on-demand needs it now.
             if !m.isOnDemandEnabled { return true }
             #endif
+            #if os(macOS)
+            guard let p12 = profile.pkcs12Data else { return true }
+            MacIdentity.apply(proto, p12: p12, password: profile.local.p12Password)
+            #else
             proto.identityData = profile.pkcs12Data
             proto.identityDataPassword = profile.local.p12Password
+            #endif
             m.protocolConfiguration = proto
             try await m.saveToPreferences()
             return true

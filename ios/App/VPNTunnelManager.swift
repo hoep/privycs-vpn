@@ -730,10 +730,31 @@ final class VPNTunnelManager: ObservableObject {
         #endif
         try await mgr.loadFromPreferences()
         try await startTunnelRetrying(mgr)
+        #if os(macOS)
+        watchIKEv2(mgr, profile: profile)
+        #endif
         return mgr
     }
 
     #if os(macOS)
+    /// Learns from how the connect ends. After a failure the next one writes the
+    /// profile again, in case it is damaged. Still connecting is no failure: a
+    /// question from macOS may be waiting for an answer.
+    private func watchIKEv2(_ mgr: NEVPNManager, profile: SswanProfile) {
+        let byReference = MacIdentity.savedByReference
+        Task {
+            let connected = await waitForConnected(mgr.connection, timeout: 30)
+            if !connected {
+                let st = mgr.connection.status
+                if st == .connecting || st == .reasserting { return }
+                Self.savedIKEv2 = nil
+            }
+            if byReference, let p12 = profile.pkcs12Data {
+                MacIdentity.record(p12: p12, connected: connected)
+            }
+        }
+    }
+
     /// Fingerprint of the IPSec profile that was last saved to the system.
     private static var savedIKEv2: String? {
         get { UserDefaults.standard.string(forKey: "ikev2_saved_profile") }
@@ -742,13 +763,13 @@ final class VPNTunnelManager: ObservableObject {
 
     /// Everything `makeIKEv2Proto` depends on. Only the hash is stored.
     private func ikev2Fingerprint(_ connection: SavedConnection, _ config: ProtocolConfig) -> String {
-        let text = "1|\(killSwitch)|\(connection.name)|\(config.configContent)"
+        let text = "2|\(killSwitch)|\(connection.name)|\(config.configContent)"
         return SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Start the profile that is already in the system, or nil if it has to be
-    /// written. Writing imports the certificate into the keychain again, and
-    /// macOS asks for an administrator each time.
+    /// written. Without a reference (see `MacIdentity`) writing asks for an
+    /// administrator each time.
     private func startSavedIKEv2(_ mgr: NEVPNManager, connection: SavedConnection, config: ProtocolConfig,
                                  profile: SswanProfile) async throws -> NEVPNManager? {
         guard Self.savedIKEv2 == ikev2Fingerprint(connection, config),
@@ -774,10 +795,7 @@ final class VPNTunnelManager: ObservableObject {
             PrivycsLog.log("IPSec/IKEv2: saved profile did not start — writing it again")
             return nil
         }
-        // Should the saved profile be damaged, the next attempt writes it again.
-        Task {
-            if !(await waitForConnected(mgr.connection, timeout: 30)) { Self.savedIKEv2 = nil }
-        }
+        watchIKEv2(mgr, profile: profile)
         return mgr
     }
 
@@ -797,8 +815,13 @@ final class VPNTunnelManager: ObservableObject {
         if let localID = profile.local.id, !localID.isEmpty { proto.localIdentifier = localID }
         guard let p12 = profile.pkcs12Data else { throw SswanError.missingCertificate }
         proto.authenticationMethod = .certificate
+        #if os(macOS)
+        let byReference = MacIdentity.apply(proto, p12: p12, password: profile.local.p12Password)
+        PrivycsLog.log("IPSec/IKEv2: certificate \(byReference ? "by reference" : "as data, macOS may ask for an administrator")")
+        #else
         proto.identityData = p12
         proto.identityDataPassword = profile.local.p12Password
+        #endif
         proto.useExtendedAuthentication = false
         proto.useConfigurationAttributeInternalIPSubnet = false
         proto.disableMOBIKE = false
