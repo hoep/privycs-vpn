@@ -149,7 +149,7 @@ jobs:
       - name: Install frontend dependencies
         working-directory: desktop/frontend
         run: npm ci
-      - name: Fetch GeoLite2 Country MMDB
+      - name: Add the country database
         working-directory: desktop
         run: go run scripts/fetchgeoip/main.go
       - name: Install nfpm
@@ -211,7 +211,7 @@ jobs:
       - name: Install frontend dependencies
         working-directory: desktop/frontend
         run: npm ci
-      - name: Fetch GeoLite2 Country MMDB
+      - name: Add the country database
         working-directory: desktop
         run: go run scripts/fetchgeoip/main.go
       - name: Build desktop app
@@ -479,7 +479,7 @@ jobs:
         run: npm ci
       - name: Install NSIS
         run: choco install nsis -y
-      - name: Fetch GeoLite2 Country MMDB
+      - name: Add the country database
         working-directory: desktop
         run: go run scripts/fetchgeoip/main.go
       - name: Fetch wintun.dll

@@ -971,6 +971,7 @@
   "licenses": {
     "title": "Open-Source-Lizenzen",
     "intro": "Privycs VPN ist freie Software unter der GNU GPL-3.0. Der vollständige Quellcode ist verfügbar unter:",
-    "deps-heading": "Eingebundene & aufgerufene Komponenten"
+    "deps-heading": "Enthaltene Komponenten",
+    "external": "OpenVPN und strongSwan (beide GPL-2.0) sind nicht Teil der App. Sind sie auf diesem Computer installiert, startet die App sie als eigene Programme."
   }
 }

@@ -6,7 +6,7 @@ maintainer: "Privycs <info@privycs.com>"
 description: "Privycs VPN Client - Multi-protocol VPN for WireGuard, OpenVPN, and IPSec"
 vendor: "Privycs"
 homepage: "https://privycs.com"
-license: "Proprietary"
+license: "GPL-3.0"
 
 contents:
   - src: build/bin/privycs-vpn

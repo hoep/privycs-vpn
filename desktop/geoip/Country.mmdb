@@ -1,1 +1,1 @@
-GeoIP MMDB placeholder - replaced by scripts/fetch-geoip.sh at build time
+GeoIP MMDB placeholder - replaced by scripts/fetchgeoip at build time

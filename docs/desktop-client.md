@@ -422,7 +422,7 @@ Each Pool keeps the full member list locally; nothing is sent back to a server, 
 3. Choose a policy. For Round-Robin, set the rotation interval (preset or custom)
 4. Click **Create Pool**
 
-The import pipeline extracts archive entries in memory, detects each protocol from the file extension or content, resolves each member's endpoint hostname against the bundled GeoLite2 country database, and stores the assembled Pool to `pools.json`. A progress toast surfaces resolution status during the import — useful for archives with hundreds of members where DNS lookups dominate the time budget.
+The import pipeline extracts archive entries in memory, detects each protocol from the file extension or content, resolves each member's endpoint hostname against the bundled country database (IP to Country Lite by db-ip.com), and stores the assembled Pool to `pools.json`. A progress toast surfaces resolution status during the import — useful for archives with hundreds of members where DNS lookups dominate the time budget.
 
 **The Pool indicator on the Connect screen:**
 
@@ -466,7 +466,7 @@ Each Pool uses a deterministic interface name derived from its ID — `privycs-p
 
 The active Pool ID and active member persist across app restarts — when you reopen the client, the same Pool is selected and the Connect button is ready to fire. The Pool card renders on the very first frame instead of waiting for the four backend IPC calls, so cold-start no longer flashes a generic "no connection selected" state when you genuinely have one selected.
 
-If your imported Pool was created with a pre-v0.9.11.9 client, the country fields on each member may be empty. The client backfills them in the background using the bundled GeoLite2 database; a toast shows "Loading exit-point countries 142 / 600" while it works. No re-import needed.
+If your imported Pool was created with a pre-v0.9.11.9 client, the country fields on each member may be empty. The client backfills them in the background using the bundled country database; a toast shows "Loading exit-point countries 142 / 600" while it works. No re-import needed.
 
 ### Per-Pool Split Tunnel (Bypass)
 

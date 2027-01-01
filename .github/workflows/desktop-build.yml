@@ -122,7 +122,11 @@ jobs:
         working-directory: desktop/frontend
         run: npm ci
 
-      - name: Fetch GeoLite2 Country MMDB
+      - name: Check the list of licences
+        if: matrix.arch == 'amd64'
+        run: python3 licenses/generate.py --check
+
+      - name: Add the country database
         run: go run scripts/fetchgeoip/main.go
 
       - name: Install nfpm

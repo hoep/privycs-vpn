@@ -1,6 +1,6 @@
-// Package geoip wraps the MaxMind GeoLite2-Country MMDB database for
-// resolving an IP address to an ISO 3166-1 alpha-2 country code. The
-// database is shipped as a static asset in assets/geoip/Country.mmdb.
+// Package geoip resolves an IP address to an ISO 3166-1 alpha-2 country
+// code with "IP to Country Lite" by db-ip.com (CC BY 4.0), which is built
+// into the binary.
 //
 // The wrapper exists so the rest of the codebase does not import the
 // MaxMind library directly - if we ever swap to a different IP-to-country
@@ -26,9 +26,9 @@ const DefaultDBFilename = "Country.mmdb"
 // embeddedDB is baked into the binary at build time via go:embed. The
 // repo commits a tiny placeholder file at geoip/Country.mmdb so the
 // build always succeeds; CI's preBuildHook overwrites it with the
-// real GeoLite2-Country MMDB before linking. If the placeholder is
+// real database before linking. If the placeholder is
 // what gets embedded (because someone built without running
-// scripts/fetch-geoip.sh), geoip2.FromBytes will return an error and
+// scripts/fetchgeoip), maxminddb.FromBytes will return an error and
 // Default() falls through to the disk-lookup chain.
 //
 //go:embed Country.mmdb

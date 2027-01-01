@@ -971,6 +971,7 @@
   "licenses": {
     "title": "Licenças de código aberto",
     "intro": "O Privycs VPN é software livre sob a GNU GPL-3.0. O código-fonte completo está disponível em:",
-    "deps-heading": "Componentes incluídos e invocados"
+    "deps-heading": "Componentes incluídos",
+    "external": "O OpenVPN e o strongSwan (ambos GPL-2.0) não fazem parte da aplicação. Se estiverem instalados neste computador, a aplicação inicia-os como programas separados."
   }
 }

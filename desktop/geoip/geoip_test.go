@@ -1,6 +1,9 @@
 package geoip
 
-import "testing"
+import (
+	"net"
+	"testing"
+)
 
 func TestRegion(t *testing.T) {
 	cases := map[string]string{
@@ -28,5 +31,20 @@ func TestRegionCoversAllListedCountries(t *testing.T) {
 	// tail). Unknown country codes correctly fall back to "Other".
 	if len(countryToRegion) < 150 {
 		t.Errorf("countryToRegion has %d entries, expected at least 150", len(countryToRegion))
+	}
+}
+
+// The database that scripts/fetchgeoip builds in.
+func TestShippedDatabase(t *testing.T) {
+	r, err := Open("../../ios/Core/Sources/PrivycsCore/Resources/country.mmdb")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	for ip, want := range map[string]string{"8.8.8.8": "US", "193.0.6.139": "NL", "2001:67c:2e8:22::c100:68b": "NL", "10.0.0.1": ""} {
+		got, err := r.CountryCode(net.ParseIP(ip))
+		if err != nil || (got != want && !(want == "" && got == "ZZ")) {
+			t.Errorf("CountryCode(%s) = %q, %v, want %q", ip, got, err, want)
+		}
 	}
 }
