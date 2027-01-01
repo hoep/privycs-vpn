@@ -1,4 +1,30 @@
 {
+  "update": {
+    "title": "La versión {version} está disponible",
+    "whats-new": "Novedades",
+    "install": "Instalar",
+    "download": "Descargar",
+    "later": "Más tarde",
+    "linux-hint": "Actualízala con el gestor de paquetes de tu sistema.",
+    "checking": "Buscando …",
+    "downloading": "Descargando … {percent} %",
+    "verifying": "Comprobando …",
+    "installing": "Instalando, la aplicación se reinicia …",
+    "confirm-text": "Durante la actualización se desconecta la VPN y la aplicación se reinicia. Hasta que vuelva a conectarse, tu tráfico no está protegido.",
+    "confirm-button": "Actualizar ahora",
+    "cancel": "Cancelar",
+    "auto-label": "Buscar actualizaciones a diario",
+    "auto-desc": "Pregunta una vez al día a www.privycs.com cuál es la versión actual. No se envía nada sobre ti ni sobre tu dispositivo.",
+    "check-now": "Buscar ahora",
+    "up-to-date": "Tienes la última versión.",
+    "errors": {
+      "check_failed": "No se pudo buscar actualizaciones.",
+      "download_failed": "La descarga ha fallado. No se ha cambiado nada.",
+      "verify_failed": "El archivo descargado no es auténtico o está dañado. No se ha instalado nada.",
+      "install_failed": "No se pudo instalar la actualización. Descarga la nueva versión e instálala tú mismo.",
+      "cancelled": "La actualización se ha cancelado. No se ha cambiado nada."
+    }
+  },
   "settings": {
     "title": "Ajustes",
     "connection": {

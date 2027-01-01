@@ -35,6 +35,9 @@
 #   --rpm PATH           install a local .rpm instead of downloading (dnf/zypper)
 #   --deps-only          install dependencies but not the app
 #   --no-deps            install the app but not the VPN dependencies
+#   --no-repo            do not add the Privycs package repository. With it (the
+#                        default on apt, dnf and zypper) new versions of the app
+#                        arrive with the normal system updates.
 #
 # Env overrides: PRIVYCS_DOWNLOAD_BASE, PRIVYCS_VERSION.
 set -euo pipefail
@@ -49,6 +52,8 @@ LOCAL_DEB=""
 LOCAL_RPM=""
 DO_DEPS=1
 DO_APP=1
+DO_REPO=1
+UPDATES_BASE="${PRIVYCS_UPDATES_BASE:-https://www.privycs.com/updates}"
 DOWNLOAD_TOKEN="${PRIVYCS_DOWNLOAD_TOKEN:-}"
 
 log()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
@@ -67,6 +72,7 @@ while [ $# -gt 0 ]; do
     --rpm)     LOCAL_RPM="${2:?}"; shift ;;
     --deps-only) DO_APP=0 ;;
     --no-deps)   DO_DEPS=0 ;;
+    --no-repo) DO_REPO=0 ;;
     -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
     *) die "unknown option: $1 (try --help)" ;;
   esac
@@ -92,7 +98,8 @@ if [ "$(id -u)" != "0" ]; then
     $([ -n "$LOCAL_DEB" ] && echo --deb "$LOCAL_DEB") \
     $([ -n "$LOCAL_RPM" ] && echo --rpm "$LOCAL_RPM") \
     $([ "$DO_APP" = 0 ] && echo --deps-only) \
-    $([ "$DO_DEPS" = 0 ] && echo --no-deps)
+    $([ "$DO_DEPS" = 0 ] && echo --no-deps) \
+    $([ "$DO_REPO" = 0 ] && echo --no-repo)
 fi
 
 command -v curl >/dev/null 2>&1 || die "curl is required (install it first: your-package-manager install curl)"
@@ -405,6 +412,44 @@ install_app() {
   esac
 }
 
+# ---- package repository ---------------------------------------------------
+# A failure here never fails the installation: the app is already in place, it
+# just has to be updated by running this script again.
+fetch_checked() {   # URL FILE EXPECTED-FIRST-LINE
+  curl -fsSL -o "$2" "$1" && [ "$(head -n 1 "$2")" = "$3" ]
+}
+add_repository() {
+  local tmp ok=0
+  tmp="$(mktemp -d)"
+  # The website answers unknown addresses with a page, so look at the content.
+  if fetch_checked "$UPDATES_BASE/linux/privycs-vpn.asc" "$tmp/key" "-----BEGIN PGP PUBLIC KEY BLOCK-----"; then
+    case "$PM" in
+      apt)
+        if fetch_checked "$UPDATES_BASE/linux/privycs-vpn.sources" "$tmp/repo" "Types: deb"; then
+          install -D -m 0644 "$tmp/key" /usr/share/keyrings/privycs-vpn.asc
+          install -D -m 0644 "$tmp/repo" /etc/apt/sources.list.d/privycs-vpn.sources
+          ok=1
+        fi ;;
+      dnf|zypper)
+        if fetch_checked "$UPDATES_BASE/linux/privycs-vpn.repo" "$tmp/repo" "[privycs-vpn]"; then
+          rpm --import "$tmp/key" || true
+          if [ "$PM" = dnf ]; then
+            install -D -m 0644 "$tmp/repo" /etc/yum.repos.d/privycs-vpn.repo
+          else
+            install -D -m 0644 "$tmp/repo" /etc/zypp/repos.d/privycs-vpn.repo
+          fi
+          ok=1
+        fi ;;
+    esac
+  fi
+  rm -rf "$tmp"
+  if [ "$ok" = 1 ]; then
+    log "Package repository added: new versions arrive with your system updates."
+  else
+    warn "The package repository could not be added. To update later, run this script again."
+  fi
+}
+
 # ---- run ------------------------------------------------------------------
 [ "$DO_DEPS" = 1 ] && install_deps
 # AmneziaWG: native kernel module if asked for, else (or on failure) userspace.
@@ -417,6 +462,9 @@ elif [ "$WITH_AWG" = 1 ]; then
   install_amneziawg
 fi
 [ "$DO_APP"  = 1 ] && install_app
+case "$PM" in
+  apt|dnf|zypper) if [ "$DO_APP" = 1 ] && [ "$DO_REPO" = 1 ]; then add_repository; fi ;;
+esac
 
 echo
 log "Done. Launch 'Privycs VPN' from your applications menu, or run: privycs-vpn"

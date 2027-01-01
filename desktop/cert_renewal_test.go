@@ -203,7 +203,7 @@ func serve(r *certRenewer, calls *[]string, answers map[string]any) {
 	}
 }
 
-func conn(id string, cfgs ...*ProtocolConfig) *SavedConnection {
+func savedConn(id string, cfgs ...*ProtocolConfig) *SavedConnection {
 	return &SavedConnection{ID: id, Name: "My " + id, ActiveConfigID: cfgs[0].ID, ActiveProtocol: cfgs[0].Protocol,
 		Protocols: cfgs, DnsOverride: "9.9.9.9", MtuOverride: map[string]int{"openvpn": 1300}}
 }
@@ -215,10 +215,10 @@ func TestRenewReplacesInPlace(t *testing.T) {
 	fresh := ca.ovpn(t, inDays(200), "")
 	r, calls := testRenewer(t,
 		// Number 2 exists once per protocol.
-		conn("a", &ProtocolConfig{ID: "gw-openvpn-2", Protocol: "openvpn", ConfigContent: oldO, Nickname: "nick", AddedAt: "x", LocalAddress: "10.0.0.2"},
+		savedConn("a", &ProtocolConfig{ID: "gw-openvpn-2", Protocol: "openvpn", ConfigContent: oldO, Nickname: "nick", AddedAt: "x", LocalAddress: "10.0.0.2"},
 			&ProtocolConfig{ID: "gw-ipsec-2", Protocol: "ipsec", ConfigContent: oldI, WindowsRoutesScript: "routes"}),
-		conn("b", &ProtocolConfig{ID: "gw-openvpn-2", Protocol: "openvpn", ConfigContent: oldO}),
-		conn("c", &ProtocolConfig{ID: "gw-openvpn-3", Protocol: "openvpn", ConfigContent: fresh},
+		savedConn("b", &ProtocolConfig{ID: "gw-openvpn-2", Protocol: "openvpn", ConfigContent: oldO}),
+		savedConn("c", &ProtocolConfig{ID: "gw-openvpn-3", Protocol: "openvpn", ConfigContent: fresh},
 			&ProtocolConfig{ID: "hand", Protocol: "openvpn", ConfigContent: oldO},
 			&ProtocolConfig{ID: "gw-wireguard-2", Protocol: "wireguard", ConfigContent: "[Interface]"}),
 	)
@@ -260,7 +260,7 @@ func TestRenewKeepsProfileOnGatewayAnswers(t *testing.T) {
 		answer any
 		notice string
 	}{{401, "auth_failed"}, {403, "access_denied"}, {404, "not_found"}, {500, ""}, {nil, ""}, {old, ""}, {"garbage", ""}} {
-		r, calls := testRenewer(t, conn("a", &ProtocolConfig{ID: "gw-openvpn-1", Protocol: "openvpn", ConfigContent: old}))
+		r, calls := testRenewer(t, savedConn("a", &ProtocolConfig{ID: "gw-openvpn-1", Protocol: "openvpn", ConfigContent: old}))
 		serve(r, calls, map[string]any{"openvpn-1": tc.answer})
 		r.renew("", false, time.Second)
 		r.renew("", false, time.Second)
@@ -291,7 +291,7 @@ func TestRenewKeepsProfileOnGatewayAnswers(t *testing.T) {
 func TestNewAPIKeyLiftsTheDailyLimit(t *testing.T) {
 	ca := newTestCA(t)
 	old := ca.ovpn(t, inDays(20), "")
-	r, calls := testRenewer(t, conn("a", &ProtocolConfig{ID: "gw-openvpn-1", Protocol: "openvpn", ConfigContent: old}))
+	r, calls := testRenewer(t, savedConn("a", &ProtocolConfig{ID: "gw-openvpn-1", Protocol: "openvpn", ConfigContent: old}))
 	serve(r, calls, map[string]any{"openvpn-1": 401})
 	r.renew("", false, time.Second)
 	r.renew("", false, time.Second)
@@ -309,7 +309,7 @@ func TestNewAPIKeyLiftsTheDailyLimit(t *testing.T) {
 func TestRenewSurvivesFailedWrite(t *testing.T) {
 	ca := newTestCA(t)
 	old := ca.ovpn(t, inDays(20), "")
-	r, calls := testRenewer(t, conn("a", &ProtocolConfig{ID: "gw-openvpn-1", Protocol: "openvpn", ConfigContent: old}))
+	r, calls := testRenewer(t, savedConn("a", &ProtocolConfig{ID: "gw-openvpn-1", Protocol: "openvpn", ConfigContent: old}))
 	serve(r, calls, map[string]any{"openvpn-1": ca.ovpn(t, inDays(900), "")})
 	good := r.registry.filePath
 	before, _ := os.ReadFile(good)
@@ -326,7 +326,7 @@ func TestRenewSurvivesFailedWrite(t *testing.T) {
 }
 
 func TestReplaceConfigContentKeepsNewerEdit(t *testing.T) {
-	r, _ := testRenewer(t, conn("a", &ProtocolConfig{ID: "x", Protocol: "openvpn", ConfigContent: "edited"}))
+	r, _ := testRenewer(t, savedConn("a", &ProtocolConfig{ID: "x", Protocol: "openvpn", ConfigContent: "edited"}))
 	if r.registry.ReplaceConfigContent("a", "x", "before", "renewed") == nil || r.registry.Get("a").Protocols[0].ConfigContent != "edited" {
 		t.Fatal("an edit made during the download was overwritten")
 	}
@@ -335,9 +335,9 @@ func TestReplaceConfigContentKeepsNewerEdit(t *testing.T) {
 func TestNoticesWithoutGateway(t *testing.T) {
 	ca := newTestCA(t)
 	r, calls := testRenewer(t,
-		conn("soon", &ProtocolConfig{ID: "h1", Protocol: "openvpn", ConfigContent: ca.ovpn(t, inDays(6), "")}),
-		conn("ended", &ProtocolConfig{ID: "gw-ipsec-1", Protocol: "ipsec", ConfigContent: ca.sswan(t, inDays(-2), "pw", "")}),
-		conn("later", &ProtocolConfig{ID: "h2", Protocol: "openvpn", ConfigContent: ca.ovpn(t, inDays(9), "")}))
+		savedConn("soon", &ProtocolConfig{ID: "h1", Protocol: "openvpn", ConfigContent: ca.ovpn(t, inDays(6), "")}),
+		savedConn("ended", &ProtocolConfig{ID: "gw-ipsec-1", Protocol: "ipsec", ConfigContent: ca.sswan(t, inDays(-2), "pw", "")}),
+		savedConn("later", &ProtocolConfig{ID: "h2", Protocol: "openvpn", ConfigContent: ca.ovpn(t, inDays(9), "")}))
 	r.pools = func() []*Pool {
 		return []*Pool{{Name: "P", Members: []*PoolMember{
 			{Config: &ProtocolConfig{Protocol: "openvpn", ConfigContent: ca.ovpn(t, inDays(3), "")}},
@@ -370,7 +370,7 @@ func TestTickAsksAgainThroughTunnel(t *testing.T) {
 
 func TestExpiredCertStopsConnectWithDate(t *testing.T) {
 	ca := newTestCA(t)
-	c := conn("a", &ProtocolConfig{ID: "gw-openvpn-1", Protocol: "openvpn", ConfigContent: ca.ovpn(t, inDays(-2), "")})
+	c := savedConn("a", &ProtocolConfig{ID: "gw-openvpn-1", Protocol: "openvpn", ConfigContent: ca.ovpn(t, inDays(-2), "")})
 	r, calls := testRenewer(t, c)
 	a := &App{certs: r, connections: r.registry}
 	r.appLock = &a.mu
@@ -436,7 +436,7 @@ func TestNoticeGoesWhenProfileIsReplaced(t *testing.T) {
 	ca := newTestCA(t)
 	good := &ProtocolConfig{ID: "x", Protocol: "openvpn", Filename: "a.ovpn", ConfigContent: ca.ovpn(t, inDays(900), "")}
 	ended := &ProtocolConfig{ID: "y", Protocol: "openvpn", Filename: "b.ovpn", ConfigContent: ca.ovpn(t, inDays(-2), "")}
-	r, _ := testRenewer(t, conn("a", good, ended))
+	r, _ := testRenewer(t, savedConn("a", good, ended))
 	r.renew("", false, time.Second)
 	if n := r.Notices(); len(n) != 1 || n[0].Name != "My a – b.ovpn" {
 		t.Fatalf("notices %v", n)

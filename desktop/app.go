@@ -89,6 +89,7 @@ type App struct {
 	// v1.0.0 Pro tier — license-key state, gated by ProGatingEnabled.
 	entitlement *EntitlementRepo
 	certs       *certRenewer
+	updates     *updater
 	credentials credentialStore
 
 	// State
@@ -506,6 +507,11 @@ func (a *App) startup(ctx context.Context) {
 			log.Printf("Detected running %s tunnel", a.activeProtocol)
 		}
 	}
+
+	// After an app update the helper still runs the old program. Before
+	// anything below can connect.
+	a.refreshHelper()
+	a.startUpdater()
 
 	// Start periodic status emitter for real-time UI updates
 	a.wg.Add(1)

@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-200 flex flex-col">
+  <div class="h-screen overflow-hidden bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-200 flex flex-col">
     <!-- Header -->
     <header class="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700/50">
       <div class="flex items-center gap-2">
@@ -21,7 +21,8 @@
          no view of this app legitimately needs horizontal scroll;
          keeping it disabled here is defence-in-depth against future
          offending overlays. -->
-    <main class="flex-1 overflow-y-auto overflow-x-hidden">
+    <main class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+      <UpdateNotice />
       <CertificateNotices />
       <router-view v-slot="{ Component }">
         <transition name="fade" mode="out-in">
@@ -66,6 +67,7 @@ import { useI18n } from 'vue-i18n'
 import { useVpnStore } from '@/stores/vpn'
 import PoolImportToast from '@/components/PoolImportToast.vue'
 import AppLoadingToast from '@/components/AppLoadingToast.vue'
+import UpdateNotice from '@/components/UpdateNotice.vue'
 import CertificateNotices from '@/components/CertificateNotices.vue'
 import CredentialsDialog from '@/components/CredentialsDialog.vue'
 import {

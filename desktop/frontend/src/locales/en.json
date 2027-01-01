@@ -1,4 +1,30 @@
 {
+  "update": {
+    "title": "Version {version} is available",
+    "whats-new": "What's new",
+    "install": "Install",
+    "download": "Download",
+    "later": "Later",
+    "linux-hint": "Update it with your system's package manager.",
+    "checking": "Checking …",
+    "downloading": "Downloading … {percent} %",
+    "verifying": "Verifying …",
+    "installing": "Installing, the app restarts …",
+    "confirm-text": "The VPN is disconnected during the update and the app restarts. Until it connects again, your traffic is not protected.",
+    "confirm-button": "Update now",
+    "cancel": "Cancel",
+    "auto-label": "Check for updates daily",
+    "auto-desc": "Asks www.privycs.com once a day which version is current. Nothing about you or your device is sent along.",
+    "check-now": "Check now",
+    "up-to-date": "You have the latest version.",
+    "errors": {
+      "check_failed": "Could not check for updates.",
+      "download_failed": "The download failed. Nothing was changed.",
+      "verify_failed": "The downloaded file is not genuine or damaged. Nothing was installed.",
+      "install_failed": "The update could not be installed. Please download the new version and install it yourself.",
+      "cancelled": "The update was cancelled. Nothing was changed."
+    }
+  },
   "settings": {
     "title": "Settings",
     "connection": {

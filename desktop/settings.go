@@ -40,6 +40,9 @@ type AppSettings struct {
 	AutoConnectOnStart bool                    `json:"auto_connect_on_start"` // legacy, kept for backward compat
 	ConnectOnDemand    ConnectOnDemandSettings `json:"connect_on_demand"`
 	AutostartEnabled   bool                    `json:"autostart_enabled"`
+	// Off switch for the daily question to www.privycs.com which version is
+	// current. Stored inverted so existing settings files mean "on".
+	UpdateCheckDisabled bool                   `json:"update_check_disabled,omitempty"`
 	MinimizeToTray     bool                    `json:"minimize_to_tray"`
 	Theme              string                  `json:"theme"`                  // dark, light, system
 	AppLanguage        string                  `json:"app_language,omitempty"` // "" = system default; en/de/es/fr otherwise

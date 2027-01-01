@@ -49,6 +49,12 @@ VIAddVersionKey "ProductName"     "${INFO_PRODUCTNAME}"
 ManifestDPIAware true
 
 !include "MUI.nsh"
+!include "FileFunc.nsh"
+!include "LogicLib.nsh"
+
+# Process ID of the app that started this setup as an update (/UPDATE=<pid>),
+# empty when a person started it.
+Var UpdatePid
 
 !define MUI_ICON "..\icon.ico"
 !define MUI_UNICON "..\icon.ico"
@@ -77,12 +83,52 @@ ShowInstDetails show # This will always show the installation details.
 
 Function .onInit
    !insertmacro wails.checkArchitecture
+   ${GetParameters} $0
+   ClearErrors
+   ${GetOptions} $0 "/UPDATE=" $UpdatePid
+   ${If} ${Errors}
+      StrCpy $UpdatePid ""
+   ${EndIf}
+FunctionEnd
+
+# The app and the helper service are the same .exe, and Windows does not
+# replace a file that is in use. So both have to end before files are copied.
+Function stopRunningApp
+    ${If} $UpdatePid != ""
+        # The app disconnects the VPN and releases the kill switch while it
+        # closes, and needs the helper for that. Wait for it, 60 seconds at most.
+        System::Call 'kernel32::OpenProcess(i 0x00100000, i 0, i $UpdatePid) p .r0'
+        ${If} $0 P<> 0
+            System::Call 'kernel32::WaitForSingleObject(p r0, i 60000) i .r1'
+            System::Call 'kernel32::CloseHandle(p r0)'
+        ${EndIf}
+    ${Else}
+        ${Do}
+            # Class and title: an Explorer window may have the same title.
+            FindWindow $0 "wailsWindow" "${INFO_PRODUCTNAME}"
+            ${If} $0 == 0
+                ${Break}
+            ${EndIf}
+            MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${INFO_PRODUCTNAME} is running. Please quit it from its tray icon, then choose Retry." /SD IDCANCEL IDRETRY again
+            Abort "Cancelled: ${INFO_PRODUCTNAME} is still running."
+            again:
+        ${Loop}
+    ${EndIf}
+    # "net stop" waits until the service has ended, "sc stop" does not.
+    nsExec::Exec 'net.exe stop PrivycsVPNHelper /y'
+    Pop $0
+    # Tunnel services left behind run the same .exe.
+    nsExec::Exec 'taskkill.exe /F /IM "${PRODUCT_EXECUTABLE}"'
+    Pop $0
+    Sleep 500
 FunctionEnd
 
 Section
     !insertmacro wails.setShellContext
 
     !insertmacro wails.webview2runtime
+
+    Call stopRunningApp
 
     SetOutPath $INSTDIR
 
@@ -128,6 +174,12 @@ Section
     nsExec::ExecToLog 'sc.exe start PrivycsVPNHelper'
 
     !insertmacro wails.writeUninstaller
+
+    # Updated from inside the app: open it again. Through the Explorer, so it
+    # runs as the user and not with the administrator rights of this setup.
+    ${If} $UpdatePid != ""
+        Exec '"$WINDIR\explorer.exe" "$INSTDIR\${PRODUCT_EXECUTABLE}"'
+    ${EndIf}
 SectionEnd
 
 Section "uninstall"

@@ -1,4 +1,30 @@
 {
+  "update": {
+    "title": "A versão {version} está disponível",
+    "whats-new": "Novidades",
+    "install": "Instalar",
+    "download": "Transferir",
+    "later": "Mais tarde",
+    "linux-hint": "Atualize-a com o gestor de pacotes do seu sistema.",
+    "checking": "A procurar …",
+    "downloading": "A transferir … {percent} %",
+    "verifying": "A verificar …",
+    "installing": "A instalar, a aplicação reinicia …",
+    "confirm-text": "Durante a atualização a VPN é desligada e a aplicação reinicia. Até voltar a ligar, o seu tráfego não está protegido.",
+    "confirm-button": "Atualizar agora",
+    "cancel": "Cancelar",
+    "auto-label": "Procurar atualizações diariamente",
+    "auto-desc": "Pergunta uma vez por dia a www.privycs.com qual é a versão atual. Nada sobre si ou o seu dispositivo é enviado.",
+    "check-now": "Procurar agora",
+    "up-to-date": "Tem a versão mais recente.",
+    "errors": {
+      "check_failed": "Não foi possível procurar atualizações.",
+      "download_failed": "A transferência falhou. Nada foi alterado.",
+      "verify_failed": "O ficheiro transferido não é autêntico ou está danificado. Nada foi instalado.",
+      "install_failed": "Não foi possível instalar a atualização. Transfira a nova versão e instale-a você mesmo.",
+      "cancelled": "A atualização foi cancelada. Nada foi alterado."
+    }
+  },
   "settings": {
     "title": "Ajustes",
     "connection": {

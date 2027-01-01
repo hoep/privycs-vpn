@@ -25,6 +25,7 @@ export namespace main {
 	    auto_connect_on_start: boolean;
 	    connect_on_demand: ConnectOnDemandSettings;
 	    autostart_enabled: boolean;
+	    update_check_disabled?: boolean;
 	    minimize_to_tray: boolean;
 	    theme: string;
 	    app_language?: string;
@@ -58,6 +59,7 @@ export namespace main {
 	        this.auto_connect_on_start = source["auto_connect_on_start"];
 	        this.connect_on_demand = this.convertValues(source["connect_on_demand"], ConnectOnDemandSettings);
 	        this.autostart_enabled = source["autostart_enabled"];
+	        this.update_check_disabled = source["update_check_disabled"];
 	        this.minimize_to_tray = source["minimize_to_tray"];
 	        this.theme = source["theme"];
 	        this.app_language = source["app_language"];
@@ -166,6 +168,24 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class CertificateNotice {
+	    kind: string;
+	    name: string;
+	    protocol: string;
+	    expires_at: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CertificateNotice(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.name = source["name"];
+	        this.protocol = source["protocol"];
+	        this.expires_at = source["expires_at"];
+	    }
+	}
 	
 	export class ConnectionConfigDescriptor {
 	    id: string;
@@ -185,6 +205,32 @@ export namespace main {
 	        this.nickname = source["nickname"];
 	        this.filename = source["filename"];
 	        this.server_address = source["server_address"];
+	    }
+	}
+	export class CredentialRequest {
+	    kind: string;
+	    id: string;
+	    config_id: string;
+	    name: string;
+	    username: string;
+	    rejected: boolean;
+	    connect: boolean;
+	    auto: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CredentialRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.id = source["id"];
+	        this.config_id = source["config_id"];
+	        this.name = source["name"];
+	        this.username = source["username"];
+	        this.rejected = source["rejected"];
+	        this.connect = source["connect"];
+	        this.auto = source["auto"];
 	    }
 	}
 	export class DnsProvider {
@@ -927,6 +973,8 @@ export namespace main {
 	    connection_configs?: ConnectionConfigDescriptor[];
 	    connection_active_config_id?: string;
 	    error?: string;
+	    certificate_notices?: CertificateNotice[];
+	    credential_request?: CredentialRequest;
 	
 	    static createFrom(source: any = {}) {
 	        return new StatusResponse(source);
@@ -957,6 +1005,8 @@ export namespace main {
 	        this.connection_configs = this.convertValues(source["connection_configs"], ConnectionConfigDescriptor);
 	        this.connection_active_config_id = source["connection_active_config_id"];
 	        this.error = source["error"];
+	        this.certificate_notices = this.convertValues(source["certificate_notices"], CertificateNotice);
+	        this.credential_request = this.convertValues(source["credential_request"], CredentialRequest);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1020,6 +1070,32 @@ export namespace main {
 		    }
 		    return a;
 		}
+	}
+	export class UpdateState {
+	    current_version: string;
+	    available_version?: string;
+	    can_install: boolean;
+	    platform: string;
+	    phase?: string;
+	    progress: number;
+	    error?: string;
+	    checked_at?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new UpdateState(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.current_version = source["current_version"];
+	        this.available_version = source["available_version"];
+	        this.can_install = source["can_install"];
+	        this.platform = source["platform"];
+	        this.phase = source["phase"];
+	        this.progress = source["progress"];
+	        this.error = source["error"];
+	        this.checked_at = source["checked_at"];
+	    }
 	}
 
 }

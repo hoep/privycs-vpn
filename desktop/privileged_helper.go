@@ -91,6 +91,9 @@ var allowedActions = map[string]bool{
 	// after install/upgrade. TOFU-protected: only honoured when the
 	// whitelist is empty OR the caller is already enrolled.
 	"enroll_uid": true,
+	// After an app update: which version is running, and start the new one.
+	"helper_version": true,
+	"helper_restart": true,
 }
 
 // safePathPattern validates file paths to prevent directory traversal and injection.
@@ -505,6 +508,10 @@ func (h *PrivilegedHelper) executeCommand(cmd HelperCommand) HelperResponse {
 		return h.cmdClearLogs(cmd)
 	case "enroll_uid":
 		return h.cmdEnrollUID(cmd)
+	case "helper_version":
+		return HelperResponse{Success: true, Output: AppVersion}
+	case "helper_restart":
+		return h.cmdHelperRestart()
 	default:
 		return HelperResponse{Success: false, Error: "unhandled action"}
 	}

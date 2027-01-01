@@ -445,6 +445,15 @@ jobs:
           ditto -c -k --keepParent privycs-vpn.app "$ARCHIVE"
           shasum -a 256 "$ARCHIVE" > "${ARCHIVE}.sha256"
 
+      - name: Play an update with the finished app
+        if: steps.signing-detect.outputs.has_notary == 'true'
+        working-directory: desktop
+        run: |
+          set -euo pipefail
+          UPDATE_TEST_ZIP="$PWD/build/bin/privycs-vpn-darwin-${{ matrix.arch }}.zip" \
+            go test -run 'TestReplaceApp' -v . | tee /tmp/update-test.log
+          grep -q -- '--- PASS: TestReplaceApp' /tmp/update-test.log
+
       - name: Upload artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

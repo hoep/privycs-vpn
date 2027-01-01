@@ -587,6 +587,30 @@ sudo pkill -9 -f "privycs.*--helper" 2&gt;/dev/null</pre>
             <span class="text-xs text-gray-500">{{ $t('settings.about.protocol-label') }}</span>
             <span class="text-xs text-gray-600 dark:text-gray-300">{{ vpn.status?.active_protocol || '-' }}</span>
           </div>
+          <div class="pt-2 mt-1 border-t border-gray-100 dark:border-gray-800 space-y-2 text-gray-700 dark:text-gray-300">
+            <div class="flex items-center justify-between">
+              <div class="flex-1 pr-3">
+                <span class="text-xs">{{ $t('update.auto-label') }}</span>
+                <p class="text-[10px] text-gray-500">{{ $t('update.auto-desc') }}</p>
+              </div>
+              <Switch
+                :model-value="!settings.update_check_disabled"
+                @update:model-value="settings.update_check_disabled = !$event; saveSettings()"
+                :class="settings.update_check_disabled ? 'toggle-disabled' : 'toggle-enabled'"
+                class="toggle"
+              >
+                <span class="toggle-knob" :class="settings.update_check_disabled ? 'translate-x-0' : 'translate-x-5'" />
+              </Switch>
+            </div>
+            <p v-if="update.available" class="text-xs font-semibold">{{ $t('update.title', { version: update.available }) }}</p>
+            <UpdateActions />
+            <div v-if="!update.installing" class="flex items-center gap-3">
+              <button class="btn-secondary px-3 py-1 text-xs disabled:opacity-40" :disabled="update.busy" @click="checkForUpdate">
+                {{ update.busy ? $t('update.checking') : $t('update.check-now') }}
+              </button>
+              <span v-if="upToDate" class="text-xs text-gray-500">{{ $t('update.up-to-date') }}</span>
+            </div>
+          </div>
           <button
             class="w-full flex justify-between items-center pt-2 mt-1 border-t border-gray-100 dark:border-gray-800 -mx-1 px-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800"
             @click="$router.push({ name: 'Licenses' })"
@@ -609,6 +633,8 @@ import { copyText } from '../util/clipboard'
 import { setCrashReporting } from '../crashReporter'
 import { GetSettings, UpdateSettings, GetPlatformFeatures, FetchMyProfile, GetHelperStatus, InstallPrivilegedHelper, UninstallPrivilegedHelper, ExportBackup, ImportBackup, PickBackupSavePath, PickBackupOpenPath, ValidateDnsOverride, TestDnsResolution, GetDnsProviders, EngineDecisions } from '../../wailsjs/go/main/App'
 import AppSelect from '@/components/AppSelect.vue'
+import UpdateActions from '@/components/UpdateActions.vue'
+import { useUpdateStore } from '@/stores/update'
 import { setLocale } from '@/i18n'
 import DnsOverrideField from '@/components/DnsOverrideField.vue'
 import MtuOverrideFields from '@/components/MtuOverrideFields.vue'
@@ -829,7 +855,16 @@ const settings = ref<any>({
   // so the field isn't accidentally cleared).
   crash_reports_enabled: false,
   install_uuid: '',
+  update_check_disabled: false,
 })
+
+const update = useUpdateStore()
+const upToDate = ref(false)
+async function checkForUpdate() {
+  upToDate.value = false
+  await update.check()
+  upToDate.value = !update.available && !update.state?.error
+}
 
 // Platform features — controls which settings toggles are available
 const platform = ref<any>({

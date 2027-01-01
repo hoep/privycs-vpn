@@ -34,6 +34,10 @@ export function CancelPause() {
   return window['go']['main']['App']['CancelPause']();
 }
 
+export function CheckForUpdate() {
+  return window['go']['main']['App']['CheckForUpdate']();
+}
+
 export function ClearLogs() {
   return window['go']['main']['App']['ClearLogs']();
 }
@@ -166,6 +170,10 @@ export function GetTunnelHealthState() {
   return window['go']['main']['App']['GetTunnelHealthState']();
 }
 
+export function GetUpdateState() {
+  return window['go']['main']['App']['GetUpdateState']();
+}
+
 export function GetVersion() {
   return window['go']['main']['App']['GetVersion']();
 }
@@ -180,6 +188,10 @@ export function ImportConfig(arg1, arg2, arg3, arg4, arg5) {
 
 export function InstallPrivilegedHelper() {
   return window['go']['main']['App']['InstallPrivilegedHelper']();
+}
+
+export function InstallUpdate() {
+  return window['go']['main']['App']['InstallUpdate']();
 }
 
 export function IsProUnlockedJS() {

@@ -18,6 +18,8 @@ export function CancelCredentials():Promise<void>;
 
 export function CancelPause():Promise<void>;
 
+export function CheckForUpdate():Promise<main.UpdateState>;
+
 export function ClearLogs():Promise<void>;
 
 export function Connect(arg1:string):Promise<main.StatusResponse>;
@@ -84,6 +86,8 @@ export function GetSettings():Promise<main.AppSettings>;
 
 export function GetTunnelHealthState():Promise<string>;
 
+export function GetUpdateState():Promise<main.UpdateState>;
+
 export function GetVersion():Promise<string>;
 
 export function ImportBackup(arg1:string,arg2:string):Promise<void>;
@@ -91,6 +95,8 @@ export function ImportBackup(arg1:string,arg2:string):Promise<void>;
 export function ImportConfig(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<void>;
 
 export function InstallPrivilegedHelper():Promise<void>;
+
+export function InstallUpdate():Promise<void>;
 
 export function IsProUnlockedJS():Promise<boolean>;
 
