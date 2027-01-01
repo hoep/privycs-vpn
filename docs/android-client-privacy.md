@@ -2,7 +2,7 @@
 
 Information pursuant to **Art. 13 and 14 of the General Data Protection Regulation (GDPR)** for the *Privycs VPN* Android application (package `com.privycs.vpn`), distributed via Google Play and as a direct download.
 
-**Effective date:** 31 December 2026
+**Effective date:** 1 January 2027
 
 This policy is specific to the **Android application**. It complements, and is consistent with, the general [Privacy Policy](/docs/privacy) (website and management platform) and the [Legal Notice](/docs/legal-notice). Where this app-specific policy and the general policy differ in scope, the relevant one applies to the respective product. This document describes the app's actual behaviour as implemented in its source code; if a future app version changes data handling, this policy is updated before that version is released.
 
@@ -53,6 +53,7 @@ Wi-Fi SSID/BSSID values are evaluated **only locally** for your on-demand rules 
 | 4.5 | Tunnel health check and MTU measurement | Regular reachability test (ping or connection attempt) to an address on the internet; it carries no content about you. If traffic is not routed through the tunnel, the recipient sees your public IP address | **Cloudflare** (`1.1.1.1`) by default, or the address you set | While connected: by default for pools only, adjustable or switched off in Settings; MTU measurement only when you tap "Detect MTU" | Art. 6(1)(f) — legitimate interest in detecting a dead tunnel |
 | 4.6 | Linking an Android TV | Device type, app version and a short-lived link code; standard HTTPS request metadata | **Privycs web server** (www.privycs.com) | Only on Android TV, when you link the TV with a code | Art. 6(1)(b) — performance of the function you requested |
 | 4.7 | Optional crash reports | Technical error report, random installation ID (details below) | **Privycs crash server** (`crashes.privycs.com`, operated by the controller in Germany) | Only if you switch on crash reports in Settings; **off by default** | Art. 6(1)(a) — your consent |
+| 4.9 | Check for a new version | The request itself (your IP address, time). No app version, device details, identifier or account are sent | **Privycs web server** (www.privycs.com) | Once a day while the app is open; can be switched off in Settings under About | Art. 6(1)(f) — legitimate interest in you being able to run a current, secure version |
 
 These third parties are independent controllers for the data they receive and process it under their own privacy policies (Cloudflare, ipify, ifconfig.me, and Google/Google Play Services & Google Play). The data shared is minimal and, for 4.2–4.5, incidental to a normal network request.
 
@@ -155,4 +156,4 @@ Privacy / data-protection enquiries: **support@privycs.com**
 Legal-entity and address details: [Legal Notice](/docs/legal-notice)
 General website/platform privacy: [Privacy Policy](/docs/privacy)
 
-*Last updated: 31 December 2026*
+*Last updated: 1 January 2027*

@@ -2,7 +2,7 @@
 
 Information pursuant to **Art. 13 and 14 of the General Data Protection Regulation (GDPR)** for the *Privycs VPN* Desktop application — the **Windows, macOS and Linux** builds — distributed as a direct download. This single policy applies to all three desktop operating systems; their data handling is identical (one shared codebase) and only the platform mechanism for tunnels, DNS and the kill switch differs.
 
-**Effective date:** 31 December 2026
+**Effective date:** 1 January 2027
 
 This policy is specific to the **desktop application**. It complements, and is consistent with, the general [Privacy Policy](/docs/privacy) (website and management platform) and the [Legal Notice](/docs/legal-notice). The separate [Android App Privacy Policy](/docs/android-client-privacy) covers the Android build. Where an app-specific policy and the general policy differ in scope, the relevant one applies to the respective product. This document describes the app's actual behaviour as implemented in its source code; if a future app version changes data handling, this policy is updated before that version is released.
 
@@ -53,10 +53,11 @@ Wi-Fi SSID/BSSID values are evaluated **only locally** for your on-demand rules 
 | 4.4 | Pro license purchase (optional) | Purchase is made **on our website**, handled by our payment provider; the desktop app itself validates the resulting cryptographically-signed (ed25519) license key **offline** and does **not** transmit it | **LemonSqueezy** (merchant of record / payment processor) for the website purchase only | Only if you buy Pro | Art. 6(1)(b) — performing the purchase you initiated; LemonSqueezy processes payment data as its own controller under its policy |
 | 4.5 | Tunnel health check and MTU measurement | Regular reachability test (ping or connection attempt) to an address on the internet; it carries no content about you. If traffic is not routed through the tunnel, the recipient sees your public IP address | **Cloudflare** (`1.1.1.1`) by default, or the address you set | While connected: by default for pools only, adjustable or switched off in Settings; MTU measurement only when you start it | Art. 6(1)(f) — legitimate interest in detecting a dead tunnel |
 | 4.6 | Optional crash reports | Technical error report, random installation ID (details below) | **Privycs crash server** (`crashes.privycs.com`, operated by the controller in Germany) | Only if you switch on crash reports in Settings; **off by default** | Art. 6(1)(a) — your consent |
+| 4.8 | Check for a new version | The request itself (your IP address, time). No app version, device details, identifier or account are sent, and if you install the update, the download of the new version | **Privycs web server** (www.privycs.com) | Once a day while the app is running; can be switched off in Settings under About | Art. 6(1)(f) — legitimate interest in you being able to run a current, secure version |
 
 These third parties are independent controllers for the data they receive and process it under their own privacy policies (Cloudflare, Mullvad, and LemonSqueezy). The data shared is minimal and, for 4.2 and 4.5, incidental to a normal network request.
 
-DNS servers you choose in the app, and the servers in your own VPN configurations, are contacted as you configured them. **The app makes no other network connections.** In particular, there is **no automatic update check**, and no background connection to a Privycs server unless you switched on crash reports.
+DNS servers you choose in the app, and the servers in your own VPN configurations, are contacted as you configured them. **The app makes no other network connections.** In particular, there is no background connection to a Privycs server apart from the daily version check (4.8) and, if you switched them on, crash reports. On Linux, if you set up the Privycs package repository, your package manager also contacts www.privycs.com when it looks for updates.
 
 ### 4.7 Optional crash reports — details
 
@@ -149,4 +150,4 @@ Legal-entity and address details: [Legal Notice](/docs/legal-notice)
 General website/platform privacy: [Privacy Policy](/docs/privacy)
 Android build: [Android App Privacy Policy](/docs/android-client-privacy)
 
-*Last updated: 31 December 2026*
+*Last updated: 1 January 2027*

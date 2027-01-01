@@ -54,6 +54,7 @@ Wi-Fi SSID/BSSID values are evaluated **only locally** for your on-demand rules 
 | 4.6 | Tunnel health check, pool check and MTU measurement | Regular reachability test (ping or connection attempt) to an address on the internet; it carries no content about you. If traffic is not routed through the tunnel, the recipient sees your public IP address | **Cloudflare** (`1.1.1.1`) by default, or the address you set | While connected and the app is open, adjustable or switched off in Settings; when no pool member can be reached; MTU measurement only when you start it | Art. 6(1)(f) — legitimate interest in detecting a dead tunnel |
 | 4.7 | Linking an Apple TV | Device type, app version and a short-lived link code; standard HTTPS request metadata | **Privycs gateway** (gateway.privycs.com) | Only in the Apple TV app, when you link the TV with a code | Art. 6(1)(b) |
 | 4.8 | Optional crash reports | Technical error report, random installation ID (details below) | **Privycs crash server** (`crashes.privycs.com`, operated by the controller in Germany) | Only if you switch on crash reports in Settings; **off by default** | Art. 6(1)(a) — your consent |
+| 4.10 | Check for a new version | The request itself (your IP address, time). No app version, device details, identifier or account are sent | **Privycs web server** (www.privycs.com) | Once a day while the app is open; can be switched off in Settings under About | Art. 6(1)(f) — legitimate interest in you being able to run a current, secure version |
 
 QR-code import is processed **entirely on-device** by Apple's AVFoundation camera framework — no third-party scanner module, no network request. Data you send from the app to your own Apple TV goes directly to that device on your local network.
 
@@ -155,4 +156,4 @@ Privacy / data-protection enquiries: **support@privycs.com**
 Legal-entity and address details: [Legal Notice](/docs/legal-notice)
 General website/platform privacy: [Privacy Policy](/docs/privacy)
 
-*Last updated: 31 December 2026*
+*Last updated: 1 January 2027*
