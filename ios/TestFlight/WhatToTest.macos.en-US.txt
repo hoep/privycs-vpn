@@ -1,3 +1,18 @@
+v1.1.6.7 — FIX: switching between IPSec connections asked for an administrator.
+
+The certificate now goes into your login keychain once, and the system only
+refers to it. NOT TESTED ON A MAC YET.
+
+WHAT TO TEST
+1) Connect with each of your IPSec connections once. On the first one macOS may
+   ask for an administrator a last time. For each certificate it may ask whether
+   the key can be used: choose "Always Allow", not "Allow".
+2) Now switch between them several times, also after restarting the app: there
+   must be no further question.
+3) Check that each one really connects and web pages load.
+4) If it asks or does not connect: a screenshot of the window, and from
+   Settings > Logs the lines that start with "IPSec/IKEv2".
+
 v1.1.6.6 — FIX: IPSec and OpenVPN asked for a password on every connect.
 
 BEFORE UPDATING: make a backup (Settings > Backup & Restore). Your saved

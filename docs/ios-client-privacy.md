@@ -2,7 +2,7 @@
 
 Information pursuant to **Art. 13 and 14 of the General Data Protection Regulation (GDPR)** for the *Privycs VPN* iOS/iPadOS application (bundle `com.privycs.vpn`), distributed via Apple TestFlight and the App Store.
 
-**Effective date:** 31 December 2026
+**Effective date:** 1 January 2027
 
 This policy is specific to the **iOS application**. It complements, and is consistent with, the general [Privacy Policy](/docs/privacy) (website and management platform) and the [Legal Notice](/docs/legal-notice). It describes the app's actual behaviour as implemented in its source code; if a future app version changes data handling, this policy is updated before that version is released.
 
@@ -113,7 +113,7 @@ Contacts, photos, microphone, calendar, motion, and tracking (App Tracking Trans
 
 ## 8. Retention and security
 
-All app data lives on your device. Deleting the app deletes its files. **Entries in the Keychain can stay on the device after the app is deleted**: this concerns the random installation ID, the gateway URL/API key and stored configs and keys. They are readable only by Privycs apps and are used again if you reinstall. To remove configs, delete them in the app before you delete the app. You can clear logs and delete connections/pools/configs in-app at any time. The controller stores none of it server-side. The only exception is crash reports, if you switched them on (Section 4); deleting the app does not delete reports already sent. Configs, keys and the gateway URL/API key are stored encrypted in the **iOS Keychain**; the app runs in Apple's per-app sandbox with iOS file-level encryption at rest. Backups you export are encrypted with AES-256-GCM under a passphrase you choose. All outbound requests use HTTPS/TLS. Apple applies its own retention to purchase/distribution data it receives.
+All app data lives on your device. Deleting the app deletes its files. **Entries in the Keychain can stay on the device after the app is deleted**: this concerns the random installation ID, the gateway URL/API key and stored configs and keys. They are readable only by Privycs apps and are used again if you reinstall. To remove configs, delete them in the app before you delete the app. **Mac app:** the certificate and key of an IPSec connection are also stored in your login keychain, because macOS reads them from there. They stay there after you delete the connection or the app; you can remove them with Apple's Keychain Access app. You can clear logs and delete connections/pools/configs in-app at any time. The controller stores none of it server-side. The only exception is crash reports, if you switched them on (Section 4); deleting the app does not delete reports already sent. Configs, keys and the gateway URL/API key are stored encrypted in the **iOS Keychain**; the app runs in Apple's per-app sandbox with iOS file-level encryption at rest. Backups you export are encrypted with AES-256-GCM under a passphrase you choose. All outbound requests use HTTPS/TLS. Apple applies its own retention to purchase/distribution data it receives.
 
 ---
 
