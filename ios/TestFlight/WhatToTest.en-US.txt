@@ -1,3 +1,14 @@
+v1.1.6.11 — FIXED: switching protocols while connected.
+
+WHAT TO TEST
+1) While connected, tap another protocol above the traffic counters, and go
+   through all of them: OpenVPN, IPSec, WireGuard, AmneziaWG. Each must connect
+   within a few seconds, to the protocol you chose.
+2) Also switch between two servers of the same protocol, and tap another
+   protocol while the app is still connecting.
+3) If a switch takes long or fails: from Settings > Logs, the lines from
+   "switch:" on.
+
 v1.1.6.10 (Apple TV only) — NEW: crash reports and the Diagnostic ID.
 
 WHAT TO TEST
