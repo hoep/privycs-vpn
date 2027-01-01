@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Builds the OpenVPN 3 client core with OpenSSL and our C interface
-# (ThirdParty/OpenVPNCore/Sources) as a static XCFramework for iOS, macOS and
-# tvOS.
+# (ThirdParty/OpenVPNCore/Sources) as a static XCFramework for iOS (device and
+# arm64 simulator), macOS and tvOS.
 #
 # Output: ios/ThirdParty/OpenVPNCore/OpenVPNCore.xcframework (gitignored)
 #
@@ -81,6 +81,7 @@ slice() { # name sdk arch openssl-target minimum-version-flag
 }
 
 slice ios iphoneos arm64 ios64-xcrun -miphoneos-version-min=15.0
+slice ios-simulator iphonesimulator arm64 iossimulator-arm64-xcrun -mios-simulator-version-min=15.0
 slice tvos appletvos arm64 ios64-xcrun -mtvos-version-min=17.0
 slice mac-arm64 macosx arm64 darwin64-arm64-cc -mmacosx-version-min=14.0
 slice mac-x86_64 macosx x86_64 darwin64-x86_64-cc -mmacosx-version-min=14.0
@@ -92,6 +93,7 @@ cp "$ROOT/Sources/privycs_openvpn.h" "$ROOT/Sources/module.modulemap" "$WORK/inc
 rm -rf "$OUT"
 xcodebuild -create-xcframework \
   -library "$WORK/ios/libOpenVPNCore.a" -headers "$WORK/include" \
+  -library "$WORK/ios-simulator/libOpenVPNCore.a" -headers "$WORK/include" \
   -library "$WORK/tvos/libOpenVPNCore.a" -headers "$WORK/include" \
   -library "$WORK/mac/libOpenVPNCore.a" -headers "$WORK/include" \
   -output "$OUT"

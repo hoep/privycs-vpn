@@ -1,3 +1,15 @@
+// Replaces openvpn/netconf/hwaddr.hpp: with `push-peer-info` in a profile, the
+// core would send the server the MAC address of a Mac or the vendor id of an
+// iPhone. The server only needs to know the version.
+#define OPENVPN_NETCONF_HWADDR_H
+#include <openvpn/addr/ip.hpp>
+namespace openvpn {
+inline std::string get_hwaddr(IP::Addr)
+{
+    return std::string();
+}
+} // namespace openvpn
+
 // The OpenVPN 3 core expects to be compiled as part of the program that uses
 // it, so this file includes it.
 #include <client/ovpncli.cpp>

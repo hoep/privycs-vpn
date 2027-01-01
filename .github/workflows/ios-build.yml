@@ -85,11 +85,13 @@ jobs:
 
       - name: Test the OpenVPN core against a server on this Mac
         if: steps.openvpn-core.outputs.cache-hit != 'true'
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install openvpn
-          ios/ThirdParty/OpenVPNCore/Tests/loopback.sh \
-            ios/ThirdParty/OpenVPNCore/OpenVPNCore.xcframework/macos-*/libOpenVPNCore.a
+          CORE=ios/ThirdParty/OpenVPNCore
+          "$CORE/Tests/loopback.sh" "$CORE"/OpenVPNCore.xcframework/macos-*/libOpenVPNCore.a
+          SIMULATOR=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid') \
+            "$CORE/Tests/loopback.sh" "$CORE"/OpenVPNCore.xcframework/ios-*-simulator/libOpenVPNCore.a
 
       - name: Prepare WireGuardKit (clone + patch + build libwg-go.a for iOS AND tvOS)
         working-directory: ios
