@@ -75,6 +75,11 @@ Var UpdatePid
 ## The following two statements can be used to sign the installer and the uninstaller. The path to the binaries are provided in %1
 #!uninstfinalize 'signtool --file "%1"'
 #!finalize 'signtool --file "%1"'
+# Set by desktop/scripts/sign-and-publish-windows.ps1. The uninstaller only
+# exists inside the setup, so it has to be signed while that is being packed.
+!ifdef SIGN_COMMAND
+    !uninstfinalize '${SIGN_COMMAND} "%1"' = 0
+!endif
 
 Name "${INFO_PRODUCTNAME}"
 OutFile "..\..\bin\${INFO_PROJECTNAME}-${ARCH}-installer.exe" # Name of the installer's file.
@@ -187,11 +192,13 @@ Section "uninstall"
 
     # Remove the PrivycsVPNHelper service before deleting the binary.
     # Silent: avoid "service does not exist" noise if already gone.
-    nsExec::Exec 'cmd.exe /C sc.exe stop PrivycsVPNHelper > nul 2>&1'
+    # "net stop" waits until the service has ended and its files are free.
+    nsExec::Exec 'net.exe stop PrivycsVPNHelper /y'
     nsExec::Exec 'cmd.exe /C sc.exe delete PrivycsVPNHelper > nul 2>&1'
 
     # Remove helper-managed data (tunnel configs, logs, socket).
-    RMDir /r "$PROGRAMDATA\PrivycsVPN"
+    # $APPDATA is %PROGRAMDATA% here: wails.setShellContext chose "all users".
+    RMDir /r "$APPDATA\PrivycsVPN"
 
     RMDir /r "$AppData\${PRODUCT_EXECUTABLE}" # Remove the WebView2 DataPath
 
