@@ -80,6 +80,14 @@ Crash reporting is **off by default**. Nothing is sent, and the reporting compon
 
 **Legal basis:** your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time by switching the option off. Withdrawal does not affect processing that took place before it.
 
+### 4.11 Asking for the TestFlight beta on our website — details
+
+This concerns only the form on www.privycs.com/app/ios, not the app. If you ask for an invitation there, we process your **name, email address and your optional note** to decide on the request and to invite you. If we approve it, we pass your name and email address on to **Apple**, which sends you the invitation. Apple only allows members of our App Store Connect account to take part in this kind of test, so you become a member with the role "Marketing", limited to our apps for iPhone, iPad, Apple TV and Mac. **Other testers in the account may be able to see your name and email address.** Your IP address is used for a few minutes in memory to limit the number of requests; the web server's usual access log applies as for any website visit.
+
+**Legal basis:** your consent (Art. 6(1)(a) GDPR). You can withdraw it at any time by writing to support@privycs.com; we then remove you from the test and from App Store Connect.
+
+**Retention:** a declined request is deleted at once, an unanswered one after 30 days. Once you are in the test, we delete our copy 30 days after the invitation; your membership at Apple stays until you leave the test or we end it. The notification mail in our mailbox is deleted when it is no longer needed for the test.
+
 ---
 
 ## 5. International transfers
@@ -156,4 +164,4 @@ Privacy / data-protection enquiries: **support@privycs.com**
 Legal-entity and address details: [Legal Notice](/docs/legal-notice)
 General website/platform privacy: [Privacy Policy](/docs/privacy)
 
-*Last updated: 1 January 2027*
+*Last updated: 2 January 2027*
