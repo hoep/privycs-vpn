@@ -24,16 +24,32 @@ Privycs Connect is a zero-touch VPN client designed for end users who need to co
 The gateway serves a one-liner installer at `/install-connect.sh`. It detects your OS and architecture, installs the WireGuard dependencies (`wireguard-tools` plus `openresolv`/`resolvconf` for DNS), downloads the matching `privycs-connect` binary, and installs it to `/usr/local/bin/privycs-connect`. Replace `vpn.company.com` with your gateway's address.
 
 ```bash
-sudo curl -fsSL https://vpn.company.com/install-connect.sh | bash
+curl -fsSL https://vpn.company.com/install-connect.sh | sudo bash
 ```
 
 Pass an enrollment token to install **and** enroll in a single step. When a token is supplied and `systemctl` is present, the installer also runs `service install` + `service enable`, so the tunnel auto-starts on boot:
 
 ```bash
-sudo curl -fsSL https://vpn.company.com/install-connect.sh | bash -s -- <enrollment-token>
+curl -fsSL https://vpn.company.com/install-connect.sh | sudo bash -s -- <enrollment-token>
 ```
 
 The script covers Linux (amd64/arm64) and macOS (Intel/Apple Silicon). It installs missing WireGuard tooling automatically via `apt` (Debian/Ubuntu), `dnf`/`yum` (RHEL/Fedora), `pacman` (Arch), or `brew` (macOS), and must run as root (via `sudo`).
+
+The installer checks the TLS certificate of the gateway and the SHA-256 checksum of the download. If one of them cannot be verified, it stops and installs nothing.
+
+### Gateways with a self-signed certificate
+
+Add the certificate of the gateway, or its CA, to the trusted certificates of the device. To skip the check instead, use `-k` for the download of the script and `--insecure` for the script:
+
+```bash
+# Install and enroll
+curl -fsSLk https://vpn.company.com/install-connect.sh | sudo bash -s -- --insecure <enrollment-token>
+
+# Update
+curl -fsSLk https://vpn.company.com/update-connect.sh | sudo bash -s -- --insecure
+```
+
+Without the check, the device cannot tell whether it talks to your gateway. Since gateway version 0.9.6.162, scheduled updates with `update-connect.sh` need one of the two as well.
 
 ### Manual download
 
@@ -543,10 +559,10 @@ sudo ./update-connect.sh
 | `--gateway <url>` | Use this gateway instead of the one in the enrollment state (required if the host is not enrolled) |
 | `--check` | Report whether an update is available, but do not install it |
 | `--force` | Reinstall even when the versions already match |
-| `--insecure`, `-k` | Accept a self-signed gateway TLS certificate |
+| `--insecure`, `-k` | Do not check the TLS certificate of the gateway, for example when it is self-signed |
 | `-h`, `--help` | Print usage |
 
-The updater refuses to install a binary whose SHA-256 checksum does not match what the gateway reports, and it requires root (run via `sudo`).
+The updater checks the TLS certificate of the gateway and refuses to install a binary whose SHA-256 checksum is missing or does not match what the gateway reports. In both cases the installed program stays in place. It requires root (run via `sudo`).
 
 ---
 
