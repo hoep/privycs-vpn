@@ -246,6 +246,11 @@
   "errors": {
     "credentials_missing": "Cette connexion demande un nom d’utilisateur et un mot de passe.",
     "credentials_rejected": "Le serveur a refusé le nom d’utilisateur ou le mot de passe.",
+    "openvpn_fault_cipher": "Le serveur ne propose qu’un chiffrement obsolète qui n’est plus sûr. Demandez à son administrateur d’activer AES-256-GCM.",
+    "openvpn_fault_certificate": "Le certificat du serveur n’est plus sûr (clé courte ou ancienne signature). Demandez-en un nouveau à son administrateur.",
+    "openvpn_fault_untrusted": "Le certificat du serveur ne correspond pas à ce profil ou a expiré.",
+    "openvpn_helper_missing": "OpenVPN a besoin de l’assistant privilégié. Installez-le dans les réglages.",
+    "openvpn_helper_outdated": "L’assistant privilégié est plus ancien que l’application. Redémarrez l’ordinateur ou réinstallez l’assistant dans les réglages.",
     "certificate_expired": "Le certificat a expiré le {date}. Un nouveau profil est nécessaire.",
     "ppk_helper_outdated": "La protection post-quantique (PPK) exige un service d'assistance plus récent que celui en cours d'exécution. Redémarrez-le avec : sudo systemctl restart privycs-vpn-helper",
     "ppk_profile_invalid": "La clé post-quantique (PPK) de ce profil est incomplète ou invalide — réimportez le profil depuis votre passerelle.",

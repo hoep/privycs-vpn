@@ -6,6 +6,9 @@
 #
 # Output: ios/ThirdParty/OpenVPNCore/OpenVPNCore.xcframework (gitignored)
 #
+# With "--mac arm64 FILE" (or x86_64) it builds only that library, for the
+# desktop app.
+#
 # Requires macOS with Xcode. Takes some minutes, most of it OpenSSL; CI caches
 # the result by the contents of this script and the sources.
 # To update a component, change version and checksum here and run
@@ -80,11 +83,20 @@ slice() { # name sdk arch openssl-target minimum-version-flag
   echo "==> $name: $(du -h "$dir/libOpenVPNCore.a" | cut -f1)"
 }
 
+mac() { slice "mac-$1" macosx "$1" "darwin64-$1-cc" -mmacosx-version-min=12.0; }
+
+if [ "${1:-}" = --mac ]; then
+  mac "$2"
+  mkdir -p "$(dirname "$3")"
+  cp "$WORK/mac-$2/libOpenVPNCore.a" "$3"
+  exit
+fi
+
 slice ios iphoneos arm64 ios64-xcrun -miphoneos-version-min=15.0
 slice ios-simulator iphonesimulator arm64 iossimulator-arm64-xcrun -mios-simulator-version-min=15.0
 slice tvos appletvos arm64 ios64-xcrun -mtvos-version-min=17.0
-slice mac-arm64 macosx arm64 darwin64-arm64-cc -mmacosx-version-min=14.0
-slice mac-x86_64 macosx x86_64 darwin64-x86_64-cc -mmacosx-version-min=14.0
+mac arm64
+mac x86_64
 mkdir -p "$WORK/mac"
 lipo -create "$WORK/mac-arm64/libOpenVPNCore.a" "$WORK/mac-x86_64/libOpenVPNCore.a" -output "$WORK/mac/libOpenVPNCore.a"
 

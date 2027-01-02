@@ -455,6 +455,8 @@ func patchWireGuardDns(content string, servers []string) string {
 func patchOpenVpnDns(content string, servers []string) string {
 	var sb strings.Builder
 	sb.WriteString("pull-filter ignore \"dhcp-option DNS\"\n")
+	// Newer servers push `dns server …`, which would win over ours.
+	sb.WriteString("pull-filter ignore \"dns server\"\n")
 	for _, s := range servers {
 		sb.WriteString("dhcp-option DNS ")
 		sb.WriteString(s)

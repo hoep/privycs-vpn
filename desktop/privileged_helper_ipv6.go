@@ -23,9 +23,7 @@ import (
 // All three platforms use the most surgical idiom available:
 //   - Linux: ip6tables custom chain + jumps. Survives `iptables -F`
 //     of the user's other chains. Cleared by deleting the chain.
-//   - macOS: pf anchor "privycs-v6-killswitch". pfctl -E enables pf
-//     (idempotent); the anchor is loaded with one block rule + a
-//     loopback exception. Cleared by flushing the anchor.
+//   - macOS: pf, see privileged_helper_pf.go.
 //   - Windows: Windows Firewall named rules group. Cleared by
 //     removing all rules with the matching DisplayGroup.
 //
@@ -41,7 +39,7 @@ func (h *PrivilegedHelper) cmdIPv6Block(cmd HelperCommand) HelperResponse {
 	case "linux":
 		return ipv6BlockLinux()
 	case "darwin":
-		return ipv6BlockMacOS()
+		return ipv6BlockMacOS(h.tunnelServers())
 	case "windows":
 		return ipv6BlockWindows()
 	default:
@@ -107,39 +105,17 @@ func ipv6UnblockLinux() HelperResponse {
 // macOS — pfctl anchor
 // ============================================================================
 
-const ipv6MacOSAnchor = "privycs-v6-killswitch"
-
-func ipv6BlockMacOS() HelperResponse {
-	// Ensure pf is enabled. -E is idempotent; if already enabled it
-	// just acks. We don't disable on unblock — pf may be enabled by
-	// other tools (Little Snitch, manual config) and we don't want
-	// to fight them.
-	exec.Command("pfctl", "-E").Run()
-
-	// Anchor rules: pass on lo0 (loopback exempt), block everything
-	// else outbound v6.
-	// pf grammar is strict on keyword order: action [in|out] [log] [quick] ...
-	// (direction BEFORE quick). The previous "pass quick out" / "block quick
-	// out" reversed it → "stdin: syntax error" → rules never loaded.
-	rules := `
-pass out quick on lo0 inet6 all
-block out quick inet6 all
-`
-	cmd := exec.Command("pfctl", "-a", ipv6MacOSAnchor, "-f", "-")
-	cmd.Stdin = strings.NewReader(rules)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return HelperResponse{
-			Success: false,
-			Error:   fmt.Sprintf("pfctl -f anchor %s: %s: %v", ipv6MacOSAnchor, strings.TrimSpace(string(out)), err),
-		}
+func ipv6BlockMacOS(servers []string) HelperResponse {
+	if err := pf.engage(pfIPv6, pfIPv6Rules(servers)); err != nil {
+		return HelperResponse{Success: false, Error: err.Error()}
 	}
-	return HelperResponse{Success: true, Output: "ipv6 blocked (macOS pf anchor " + ipv6MacOSAnchor + ")"}
+	return HelperResponse{Success: true, Output: "ipv6 blocked (macOS)"}
 }
 
 func ipv6UnblockMacOS() HelperResponse {
-	// Flush all rules in our anchor. -F all clears rules + nat + state.
-	exec.Command("pfctl", "-a", ipv6MacOSAnchor, "-F", "all").Run()
+	if err := pf.release(pfIPv6); err != nil {
+		return HelperResponse{Success: false, Error: err.Error()}
+	}
 	return HelperResponse{Success: true, Output: "ipv6 unblocked (macOS)"}
 }
 

@@ -1,0 +1,69 @@
+name: Desktop Mac Test
+
+# The parts of the Mac app that only a real Mac can show: OpenVPN against a
+# server on the same machine, and whether the firewall rules really block.
+on:
+  push:
+    branches: [main, 'feat/**']
+    paths:
+      - 'desktop/**'
+      - 'ios/Scripts/build-openvpn-xcframework.sh'
+      - 'ios/ThirdParty/OpenVPNCore/**'
+      - '.github/workflows/desktop-mac-test.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'ios/Scripts/build-openvpn-xcframework.sh'
+      - 'ios/ThirdParty/OpenVPNCore/**'
+      - '.github/workflows/desktop-mac-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+        with:
+          go-version: '1.25'
+          cache-dependency-path: desktop/go.sum
+      - name: Cache the OpenVPN core
+        id: openvpn-core
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: desktop/ovpn3/lib
+          key: openvpn-core-mac-arm64-${{ hashFiles('ios/Scripts/build-openvpn-xcframework.sh', 'ios/ThirdParty/OpenVPNCore/Sources/**') }}
+      - name: Build the OpenVPN core
+        if: steps.openvpn-core.outputs.cache-hit != 'true'
+        run: ios/Scripts/build-openvpn-xcframework.sh --mac arm64 desktop/ovpn3/lib/libOpenVPNCore.a
+      - name: Compile
+        working-directory: desktop
+        run: |
+          mkdir -p frontend/dist && touch frontend/dist/index.html
+          go run scripts/fetchgeoip/main.go
+          go vet -tags ovpn3 . ./ovpn3
+          go test -tags ovpn3 -c -o /tmp/app.test .
+          go test -tags ovpn3 -race -c -o /tmp/ovpn3.test ./ovpn3
+      - name: Unit tests
+        working-directory: desktop
+        run: |
+          /tmp/app.test
+          cd ovpn3 && /tmp/ovpn3.test
+      - name: OpenVPN against a real server
+        timeout-minutes: 5
+        working-directory: desktop/ovpn3
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install openvpn
+          sudo PVCS_MAC_TEST=1 OPENVPN="$(brew --prefix openvpn)/sbin/openvpn" /tmp/ovpn3.test -test.run TestMac -test.v | tee /tmp/ovpn.log
+          grep -q -- '--- PASS: TestMacTunnel' /tmp/ovpn.log
+      - name: Kill switch and IPv6 protection
+        timeout-minutes: 3
+        working-directory: desktop
+        run: |
+          sudo PVCS_MAC_TEST=1 /tmp/app.test -test.run TestMacFirewall -test.v | tee /tmp/pf.log
+          grep -q -- '--- PASS: TestMacFirewall' /tmp/pf.log

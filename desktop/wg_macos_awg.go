@@ -39,6 +39,7 @@ type awgDarwinTunnelState struct {
 	addedRoutesV4    []string
 	addedRoutesV6    []string
 	endpointBypassV4 string
+	server           string // address of the server
 	savedDNS         map[string][]string
 	savedSearch      map[string][]string
 }
@@ -126,13 +127,14 @@ func wgDarwinUpAwg(friendlyName, configContent string) (string, error) {
 		return "", fmt.Errorf("parse conf: %w", err)
 	}
 
-	var endpointIPv4 string
+	var endpointIPv4, server string
 	if len(cfg.Peers) > 0 && cfg.Peers[0].Endpoint != "" {
 		ep, err := resolveEndpoint(cfg.Peers[0].Endpoint)
 		if err != nil {
 			return "", fmt.Errorf("resolve endpoint: %w", err)
 		}
 		host, _, _ := net.SplitHostPort(ep)
+		server = host
 		if ip := net.ParseIP(host); ip != nil && ip.To4() != nil {
 			endpointIPv4 = ip.String()
 		}
@@ -169,6 +171,7 @@ func wgDarwinUpAwg(friendlyName, configContent string) (string, error) {
 		dev:         dev,
 		tunDev:      tunDev,
 		realIface:   realIface,
+		server:      server,
 		savedDNS:    make(map[string][]string),
 		savedSearch: make(map[string][]string),
 	}

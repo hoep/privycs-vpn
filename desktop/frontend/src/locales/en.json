@@ -246,6 +246,11 @@
   "errors": {
     "credentials_missing": "User name and password are needed for this connection.",
     "credentials_rejected": "The server rejected the user name or password.",
+    "openvpn_fault_cipher": "The server only offers outdated encryption that is no longer secure. Ask its administrator to enable AES-256-GCM.",
+    "openvpn_fault_certificate": "The server’s certificate is no longer secure (short key or old signature). Ask its administrator for a new one.",
+    "openvpn_fault_untrusted": "The server’s certificate does not match this profile or has expired.",
+    "openvpn_helper_missing": "OpenVPN needs the privileged helper. Install it in Settings.",
+    "openvpn_helper_outdated": "The privileged helper is older than the app. Restart the computer or reinstall the helper in Settings.",
     "certificate_expired": "The certificate expired on {date}. A new profile is needed.",
     "ppk_helper_outdated": "Post-quantum protection (PPK) needs a newer privileged helper than the one currently running. Restart it with: sudo systemctl restart privycs-vpn-helper",
     "ppk_profile_invalid": "This profile's post-quantum key (PPK) is incomplete or malformed — re-import the profile from your gateway.",

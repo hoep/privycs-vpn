@@ -9,7 +9,7 @@ import { i18n } from '../i18n'
 // frontend translates). Matched BEFORE the keyword heuristics below —
 // those are last-resort pattern matching and would otherwise swallow a
 // precise message into a generic one.
-const BACKEND_ERROR_KEYS = ['ppk_requires_macos', 'ppk_unsupported_windows', 'ppk_helper_outdated', 'ppk_profile_invalid', 'credentials_missing', 'credentials_rejected'] as const
+const BACKEND_ERROR_KEYS = ['ppk_requires_macos', 'ppk_unsupported_windows', 'ppk_helper_outdated', 'ppk_profile_invalid', 'credentials_missing', 'credentials_rejected', 'openvpn_fault_cipher', 'openvpn_fault_certificate', 'openvpn_fault_untrusted', 'openvpn_helper_missing', 'openvpn_helper_outdated'] as const
 
 // Map raw backend errors to user-friendly messages.
 // Backend errors often contain Go stack details that confuse end users.

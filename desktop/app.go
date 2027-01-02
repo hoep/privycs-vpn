@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/hoep/privycs/desktop/geoip"
@@ -140,6 +141,10 @@ type App struct {
 	// in and the delayed action would otherwise apply to the wrong
 	// session (e.g. sinkholing a freshly-reconnected tunnel).
 	sessionGen uint64
+
+	// connecting counts running attempts to connect. The sinkhole of a
+	// disconnect waits for them, see disconnectInternal.
+	connecting atomic.Int32
 	// Periodic tunnel-liveness probe. Started after a successful
 	// Connect, stopped from Disconnect / disconnectInternal. Closes
 	// the "tunnel up but no traffic" gap that OpenVPN / IPSec do
@@ -1066,6 +1071,8 @@ func (a *App) connectInternal(protocol string) (*StatusResponse, error) {
 		log.Printf("Connect: REFUSED - kill switch sinkhole active")
 		return nil, fmt.Errorf("kill switch active — toggle Kill Switch off in Settings to release the sinkhole")
 	}
+	a.connecting.Add(1)
+	defer a.connecting.Add(-1)
 	log.Printf("Connect: entry (protocol arg=%q, current active=%q)", protocol, a.activeProtocol)
 
 	// Pause guard: refuse non-explicit connect attempts while a
@@ -1953,6 +1960,12 @@ func (a *App) disconnectInternal() error {
 		go func() {
 			defer a.wg.Done()
 			time.Sleep(3 * time.Second)
+			// Switching protocols is a disconnect and a connect. Blocking in
+			// the middle would cut off the new connection while it is being
+			// set up; if it fails, the block follows then.
+			for a.connecting.Load() > 0 {
+				time.Sleep(100 * time.Millisecond)
+			}
 			// Session-change guard: if a connect (or another disconnect)
 			// raced in during the 3 s settle window, sessionGen will have
 			// moved past disconnectGen. Engaging the sinkhole now would

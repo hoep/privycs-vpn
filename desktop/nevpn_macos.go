@@ -24,6 +24,7 @@ package main
 #import <Foundation/Foundation.h>
 #import <NetworkExtension/NetworkExtension.h>
 #import <Security/Security.h>
+#import <CommonCrypto/CommonDigest.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -119,6 +120,88 @@ static NSData* privycs_ppk_keychain_ref(NSString *identifier, NSData *secret, OS
     return (__bridge_transfer NSData *)out;
 }
 
+// The client certificate. Given as identityData, macOS imports it into the
+// System keychain on every save and asks for an administrator each time; all
+// connections share one configuration, so that is every switch between two of
+// them. Given as identityReference it is imported once into the user's keychain.
+// The same as ios/App/MacIdentity.swift does for the App Store app.
+static NSString * const kPrivycsIdentityRefs = @"ikev2_identity_refs";     // certificate -> persistent reference
+static NSString * const kPrivycsIdentityWorked = @"ikev2_identity_worked"; // certificates that connected by reference
+static NSString * const kPrivycsIdentityFailed = @"ikev2_identity_failed"; // certificate -> failures before the first success
+static NSString * const kPrivycsIdentitySaved = @"ikev2_identity_saved";   // the reference in the saved configuration
+static NSString *privycs_identity_current = nil; // the certificate configured last
+
+static NSString* privycs_identity_key(NSData *p12) {
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(p12.bytes, (CC_LONG)p12.length, digest);
+    NSMutableString *hex = [NSMutableString string];
+    for (int i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) [hex appendFormat:@"%02x", digest[i]];
+    return hex;
+}
+
+// Returns nil when the certificate has to be given as data: it cannot be
+// imported, or the system has not been able to use the reference.
+static NSData* privycs_identity_ref(NSString *key, NSData *p12, NSString *password) {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    if ([[defaults dictionaryForKey:kPrivycsIdentityFailed][key] integerValue] >= 2) return nil;
+
+    // Importing again could reset an "Always Allow", so reuse what is there.
+    NSMutableDictionary *refs = [([defaults dictionaryForKey:kPrivycsIdentityRefs] ?: @{}) mutableCopy];
+    NSData *known = refs[key];
+    if (known && SecItemCopyMatching((__bridge CFDictionaryRef)@{
+            (__bridge id)kSecValuePersistentRef: known,
+            (__bridge id)kSecReturnAttributes: @YES,
+        }, NULL) == errSecSuccess) {
+        return known;
+    }
+
+    CFArrayRef imported = NULL;
+    OSStatus st = SecPKCS12Import((__bridge CFDataRef)p12, (__bridge CFDictionaryRef)@{
+        (__bridge id)kSecImportExportPassphrase: password,
+    }, &imported);
+    NSArray *items = (__bridge_transfer NSArray *)imported;
+    id identity = st == errSecSuccess ? [items firstObject][(__bridge id)kSecImportItemIdentity] : nil;
+    if (!identity) {
+        NSLog(@"IPSec: certificate import failed (OSStatus %d)", (int)st);
+        return nil;
+    }
+    // The import has stored the identity already; ask for its reference.
+    CFTypeRef found = NULL;
+    st = SecItemCopyMatching((__bridge CFDictionaryRef)@{
+        (__bridge id)kSecValueRef: identity,
+        (__bridge id)kSecReturnPersistentRef: @YES,
+    }, &found);
+    NSData *ref = (__bridge_transfer NSData *)found;
+    if (st != errSecSuccess || ![ref isKindOfClass:[NSData class]]) {
+        NSLog(@"IPSec: no reference for the certificate (OSStatus %d)", (int)st);
+        return nil;
+    }
+    refs[key] = ref;
+    [defaults setObject:refs forKey:kPrivycsIdentityRefs];
+    return ref;
+}
+
+// Remembers how a connect by reference ended. After two failures the
+// certificate is given as data again. Once it has worked, a failure has another
+// reason, such as the server or the network.
+static void privycs_identity_record(int connected) {
+    @autoreleasepool {
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        NSString *key = privycs_identity_current;
+        if (!key || ![defaults dataForKey:kPrivycsIdentitySaved]) return;
+        NSArray *worked = [defaults stringArrayForKey:kPrivycsIdentityWorked] ?: @[];
+        if ([worked containsObject:key]) return;
+        NSMutableDictionary *failed = [([defaults dictionaryForKey:kPrivycsIdentityFailed] ?: @{}) mutableCopy];
+        if (connected) {
+            [failed removeObjectForKey:key];
+            [defaults setObject:[worked arrayByAddingObject:key] forKey:kPrivycsIdentityWorked];
+        } else {
+            failed[key] = @([failed[key] integerValue] + 1);
+        }
+        [defaults setObject:failed forKey:kPrivycsIdentityFailed];
+    }
+}
+
 // Build + save an IKEv2 cert-auth config, optionally with an RFC 8784
 // PPK. NULL = success.
 //
@@ -166,6 +249,20 @@ static char* privycs_nevpn_configure(const char* name, const char* server,
         // prompt. A genuinely different endpoint still saves once (unavoidable:
         // macOS gates VPN-config changes for Developer-ID apps). Mirrors the
         // iOS pattern of configuring a slot once and reusing it.
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        NSData *identity = [NSData dataWithBytes:p12 length:(NSUInteger)p12len];
+        NSString *identityPassword = [NSString stringWithUTF8String:p12pass];
+        privycs_identity_current = privycs_identity_key(identity);
+        NSData *identityRef = privycs_identity_ref(privycs_identity_current, identity, identityPassword);
+        // The saved reference may be gone or given up. Do not save while the
+        // tunnel is up, that could interrupt it.
+        NSData *savedRef = [defaults dataForKey:kPrivycsIdentitySaved];
+        NEVPNStatus now = mgr.connection.status;
+        if (savedRef && ![savedRef isEqualToData:identityRef]
+            && (now == NEVPNStatusDisconnected || now == NEVPNStatusInvalid)) {
+            forceSave = 1;
+        }
+
         NEVPNProtocol *cur = mgr.protocolConfiguration;
         if (!forceSave && mgr.isEnabled && [cur isKindOfClass:[NEVPNProtocolIKEv2 class]]) {
             NEVPNProtocolIKEv2 *ck = (NEVPNProtocolIKEv2 *)cur;
@@ -189,11 +286,11 @@ static char* privycs_nevpn_configure(const char* name, const char* server,
             p.localIdentifier = [NSString stringWithUTF8String:localID];
         }
         p.authenticationMethod = NEVPNIKEAuthenticationMethodCertificate;
-        if (p12 && p12len > 0) {
-            p.identityData = [NSData dataWithBytes:p12 length:(NSUInteger)p12len];
-        }
-        if (p12pass && strlen(p12pass) > 0) {
-            p.identityDataPassword = [NSString stringWithUTF8String:p12pass];
+        if (identityRef) {
+            p.identityReference = identityRef;
+        } else {
+            p.identityData = identity;
+            p.identityDataPassword = identityPassword;
         }
         p.useExtendedAuthentication = NO;
         // CRITICAL: mirror iOS (VPNTunnelManager.makeIKEv2Proto, =false). Left
@@ -258,6 +355,11 @@ static char* privycs_nevpn_configure(const char* name, const char* server,
         }];
         dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
         if (saveErr) return privycs_err_dup(saveErr, nil);
+        if (identityRef) {
+            [defaults setObject:identityRef forKey:kPrivycsIdentitySaved];
+        } else {
+            [defaults removeObjectForKey:kPrivycsIdentitySaved];
+        }
 
         // Reload so mgr.connection reflects the freshly-saved config.
         NSError *reErr = privycs_load_sync(mgr);
@@ -400,6 +502,15 @@ func nevpnStop() error {
 		return errors.New(C.GoString(cerr))
 	}
 	return nil
+}
+
+// nevpnRecord remembers whether the certificate could be used.
+func nevpnRecord(connected bool) {
+	c := C.int(0)
+	if connected {
+		c = 1
+	}
+	C.privycs_identity_record(c)
 }
 
 // nevpnStatusRaw returns the NEVPNStatus enum value (3 == connected).

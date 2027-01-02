@@ -5,6 +5,7 @@ import (
 	"os"
 	"runtime"
 
+	"github.com/hoep/privycs/desktop/ovpn3"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -48,6 +49,11 @@ func main() {
 	// `privycs-vpn.exe --dump-awg-log`. Output goes to stdout.
 	if len(os.Args) >= 2 && os.Args[1] == "--dump-awg-log" {
 		dumpAwgLog()
+		return
+	}
+
+	if len(os.Args) == 2 && os.Args[1] == ovpn3.WorkerFlag {
+		ovpn3.RunWorker()
 		return
 	}
 

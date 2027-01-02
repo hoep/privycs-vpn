@@ -11,19 +11,7 @@ import (
 	"time"
 )
 
-// macOS sinkhole. Uses pf (Packet Filter) anchors. An anchor is a
-// scoped ruleset that can be loaded / flushed atomically without
-// touching the user's main pf rules. Engage loads a "block all"
-// anchor; release flushes the anchor.
-//
-// Anchor name "com.privycs/sinkhole" stays in the com.privycs/
-// namespace so other Privycs subsystems (or future apps) can use
-// sibling anchors without conflict.
-//
-// pf is atomic by design: -f - replaces the entire anchor's
-// ruleset in one transaction, and -F all flushes it in one
-// transaction. There is no half-applied state to worry about, which
-// is why the macOS path is simpler than Windows.
+// macOS sinkhole. The helper loads the rules, see privileged_helper_pf.go.
 
 func platformDataDir() string {
 	if home, err := os.UserHomeDir(); err == nil {
@@ -31,11 +19,6 @@ func platformDataDir() string {
 	}
 	return "/var/lib/privycs-vpn"
 }
-
-// Anchor name "com.privycs/sinkhole" is now defined in the helper
-// (see sinkholeMacOSEngage in privileged_helper.go) - the unprivileged
-// driver does not need to know it any more, the helper IPC carries
-// only the action name.
 
 type darwinSinkhole struct{}
 

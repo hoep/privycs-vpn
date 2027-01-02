@@ -52,6 +52,14 @@ typedef struct {
 
 pvovpn *pvovpn_new(pvovpn_callbacks callbacks);
 
+/// For a program that may create a tunnel interface itself. `open` applies the
+/// network settings (JSON) and returns the interface, or -1; the core closes it,
+/// and neither `configure` nor `packets` is called. `protect` gets every socket
+/// to the server before it connects, to keep it out of the tunnel; false ends
+/// the attempt. Call it before pvovpn_start().
+void pvovpn_use_interface(pvovpn *client, int (*open)(void *context, const char *json),
+                          bool (*protect)(void *context, int socket, const char *remote));
+
 /// Checks the profile and starts connecting. Returns NULL on success, else a
 /// message to be released with pvovpn_free_string(). Call it once.
 char *pvovpn_start(pvovpn *client, const pvovpn_config *config);

@@ -142,7 +142,7 @@ func (o *OpenVPNProtocol) SetTunnelName(name string) {
 func (o *OpenVPNProtocol) Name() string { return "openvpn" }
 
 func (o *OpenVPNProtocol) IsAvailable() bool {
-	return findOpenVPNExe() != ""
+	return ovpnBuiltIn || findOpenVPNExe() != ""
 }
 
 // findOpenVPNExe locates the OpenVPN executable.
@@ -201,6 +201,9 @@ func findOpenVPNExe() string {
 }
 
 func (o *OpenVPNProtocol) Up(ctx context.Context) error {
+	if ovpnBuiltIn {
+		return o.upBuiltIn(ctx)
+	}
 	ovpnExe := findOpenVPNExe()
 	if ovpnExe == "" {
 		return fmt.Errorf("openvpn not found — install OpenVPN from https://openvpn.net/community-downloads/")
@@ -332,6 +335,9 @@ func (o *OpenVPNProtocol) endLogin() {
 
 func (o *OpenVPNProtocol) Down(ctx context.Context) error {
 	log.Println("Stopping OpenVPN...")
+	if ovpnBuiltIn {
+		return o.downBuiltIn()
+	}
 	defer o.endLogin()
 
 	// Reset connectedAt FIRST — the status fallback uses this to report
@@ -543,6 +549,9 @@ func (o *OpenVPNProtocol) readOpenVPNStateFromLog() string {
 }
 
 func (o *OpenVPNProtocol) Status() ProtocolStatus {
+	if ovpnBuiltIn {
+		return o.statusBuiltIn()
+	}
 	status := ProtocolStatus{
 		Protocol:      "openvpn",
 		ServerAddress: o.serverAddr,

@@ -97,6 +97,8 @@ func verifyTunnelAlive(proto VPNProtocol, budget, poll time.Duration) bool {
 // Returns the protocol name of the candidate that succeeded, or
 // "" + error if all failed. MUST be called while holding a.mu.
 func (a *App) tryFailoverProtocol(excludeOriginalConfigID string) (string, error) {
+	a.connecting.Add(1)
+	defer a.connecting.Add(-1)
 	conn := a.connections.Active()
 	if conn == nil {
 		return "", fmt.Errorf("failover: no active connection")

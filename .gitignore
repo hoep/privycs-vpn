@@ -72,6 +72,7 @@ android/app/libs/engine.aar
 ios/ThirdParty/Engine/Engine.xcframework/
 # OpenVPN 3 core (rebuilt in CI)
 ios/ThirdParty/OpenVPNCore/OpenVPNCore.xcframework/
+desktop/ovpn3/lib/
 
 # Website-only design-system bundles dropped at repo root (not app source).
 *.zip

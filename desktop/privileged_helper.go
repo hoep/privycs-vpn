@@ -32,6 +32,7 @@ type HelperResponse struct {
 	Success bool   `json:"success"`
 	Error   string `json:"error,omitempty"`
 	Output  string `json:"output,omitempty"`
+	Status  json.RawMessage `json:"status,omitempty"` // of the OpenVPN tunnel
 }
 
 // allowedActions is the whitelist of commands the helper will execute.
@@ -93,6 +94,8 @@ var allowedActions = map[string]bool{
 	"enroll_uid": true,
 	// After an app update: which version is running, and start the new one.
 	"helper_version": true,
+	// macOS: OpenVPN on the built-in core.
+	"ovpn_up": true, "ovpn_down": true, "ovpn_status": true,
 	"helper_restart": true,
 }
 
@@ -178,6 +181,7 @@ type PrivilegedHelper struct {
 	mu       sync.Mutex
 	running  bool
 	stopCh   chan struct{}
+	ovpn     ovpnTunnels
 }
 
 // NewPrivilegedHelper creates a new helper instance.
@@ -246,6 +250,7 @@ func (h *PrivilegedHelper) Start() error {
 	h.mu.Unlock()
 
 	log.Printf("Privileged helper listening on %s", socketPath)
+	h.ovpn.prepare()
 
 	// v0.9.15.30: sweep stale per-tunnel AWG services on Windows
 	// from previous helper sessions (helper-crash recovery). On
@@ -334,7 +339,9 @@ func (h *PrivilegedHelper) handleConnection(conn net.Conn) {
 
 	// Audit log every command — include peer UID where available so a
 	// forensic review can correlate IPC traffic with system users.
-	if peerCredSupported() {
+	quiet := cmd.Action == "ovpn_status" // asked every second or two
+	if quiet {
+	} else if peerCredSupported() {
 		log.Printf("Helper command: uid=%d action=%s protocol=%s interface=%s", peerUID, cmd.Action, cmd.Protocol, cmd.Interface)
 	} else {
 		log.Printf("Helper command: action=%s protocol=%s interface=%s", cmd.Action, cmd.Protocol, cmd.Interface)
@@ -407,7 +414,8 @@ func (h *PrivilegedHelper) handleConnection(conn net.Conn) {
 	// diagnostics that were thrown away because we only logged Output
 	// on the failure branch in the client. Now both branches log it.
 	if resp.Success {
-		if resp.Output != "" {
+		if quiet {
+		} else if resp.Output != "" {
 			log.Printf("Helper result: action=%s success=true output=%q", cmd.Action, strings.TrimSpace(resp.Output))
 		} else {
 			log.Printf("Helper result: action=%s success=true", cmd.Action)
@@ -512,6 +520,8 @@ func (h *PrivilegedHelper) executeCommand(cmd HelperCommand) HelperResponse {
 		return HelperResponse{Success: true, Output: AppVersion}
 	case "helper_restart":
 		return h.cmdHelperRestart()
+	case "ovpn_up", "ovpn_down", "ovpn_status":
+		return h.ovpn.handle(cmd)
 	default:
 		return HelperResponse{Success: false, Error: "unhandled action"}
 	}
@@ -974,6 +984,9 @@ func windowsWGConfigPath(ifaceName string) string {
 //     process (Windows has no native --daemon flag). Returns after start;
 //     PID is recorded so disconnectOpenVPN can kill it later.
 func (h *PrivilegedHelper) connectOpenVPN(cmd HelperCommand) HelperResponse {
+	if ovpnBuiltIn {
+		return HelperResponse{Success: false, Error: "OpenVPN is built in, use ovpn_up"}
+	}
 	ovpnExe := findOpenVPNExe()
 	if ovpnExe == "" {
 		return HelperResponse{Success: false, Error: "openvpn not found"}
@@ -1135,8 +1148,12 @@ func (h *PrivilegedHelper) connectOpenVPN(cmd HelperCommand) HelperResponse {
 	prepFile(logPath)
 	prepFile(pidPath)
 
+	safePath, err := safeOvpnProfile(configPath)
+	if err != nil {
+		return HelperResponse{Success: false, Error: err.Error()}
+	}
 	c := exec.Command(ovpnExe,
-		"--config", configPath,
+		"--config", safePath,
 		"--daemon",
 		"--log", logPath,
 		"--writepid", pidPath,
@@ -3371,25 +3388,17 @@ func (h *PrivilegedHelper) sinkholeLinuxRelease() HelperResponse {
 	return HelperResponse{Success: true, Output: "sinkhole released (linux)"}
 }
 
-// macOS: pf anchor com.privycs/sinkhole.
 func (h *PrivilegedHelper) sinkholeMacOSEngage() HelperResponse {
-	rules := "set skip on lo0\nblock out all\nblock in all\n"
-	cmd := exec.Command("pfctl", "-a", "com.privycs/sinkhole", "-f", "-")
-	cmd.Stdin = strings.NewReader(rules)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		exec.Command("pfctl", "-a", "com.privycs/sinkhole", "-F", "all").Run()
-		return HelperResponse{
-			Success: false,
-			Error:   fmt.Sprintf("pfctl anchor load: %s", strings.TrimSpace(string(out))),
-		}
+	if err := pf.engage(pfSinkhole, pfSinkholeRules); err != nil {
+		return HelperResponse{Success: false, Error: err.Error()}
 	}
-	exec.Command("pfctl", "-E").Run()
 	return HelperResponse{Success: true, Output: "sinkhole engaged (darwin)"}
 }
 
 func (h *PrivilegedHelper) sinkholeMacOSRelease() HelperResponse {
-	exec.Command("pfctl", "-a", "com.privycs/sinkhole", "-F", "all").Run()
-	exec.Command("pfctl", "-X").Run()
+	if err := pf.release(pfSinkhole); err != nil {
+		return HelperResponse{Success: false, Error: err.Error()}
+	}
 	return HelperResponse{Success: true, Output: "sinkhole released (darwin)"}
 }
 

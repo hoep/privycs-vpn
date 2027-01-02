@@ -237,6 +237,14 @@ class Client : public ClientAPI::OpenVPNClient
     {
     }
 
+    int (*open_interface)(void *, const char *) = nullptr;
+    bool (*protect)(void *, int, const char *) = nullptr;
+
+    bool socket_protect(openvpn_io::detail::socket_type socket, std::string remote, bool) override
+    {
+        return !protect || protect(cb_.context, socket, remote.c_str());
+    }
+
     void send(const void *packet, size_t size)
     {
         // Keeps the pipe alive during the call, should the core drop it now.
@@ -344,6 +352,8 @@ class Client : public ClientAPI::OpenVPNClient
     }
     int tun_builder_establish() override
     {
+        if (open_interface)
+            return open_interface(cb_.context, net_.json().c_str());
         if (!cb_.configure(cb_.context, net_.json().c_str()))
             return -1;
         auto pipe = std::make_shared<Pipe>(cb_);
@@ -429,6 +439,12 @@ struct pvovpn
 pvovpn *pvovpn_new(pvovpn_callbacks callbacks)
 {
     return new pvovpn{callbacks};
+}
+
+void pvovpn_use_interface(pvovpn *c, int (*open)(void *, const char *), bool (*protect)(void *, int, const char *))
+{
+    c->client.open_interface = open;
+    c->client.protect = protect;
 }
 
 char *pvovpn_start(pvovpn *c, const pvovpn_config *config)

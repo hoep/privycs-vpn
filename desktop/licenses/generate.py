@@ -22,6 +22,8 @@ DESKTOP = Path(__file__).resolve().parent.parent
 FRONTEND = DESKTOP / "frontend"
 OUT = FRONTEND / "src/assets/licenses.json"
 OURS = "github.com/hoep/"
+# The OpenVPN core is the one of the iOS app.
+IOS_TEXTS = "../ios/Core/Sources/PrivycsCore/Resources/licenses/"
 # Nothing by others under GPL, LGPL or AGPL: see LICENSE_NOTES.md.
 ALLOWED = {"MIT", "BSD", "ISC", "0BSD", "Apache-2.0", "MPL-2.0 OR Apache-2.0"}
 LICENSE_FILE = re.compile(r"(?i)^(licen[sc]e|copying|notice)([.-]|$)")
@@ -102,6 +104,14 @@ def others() -> dict:
         {"name": "Go", "version": "", "license": "BSD", "url": "https://go.dev", "text": (go / "LICENSE").read_text()},
         {"name": "Wintun (Windows)", "version": "0.14.1", "license": "Prebuilt Binaries License",
          "url": "https://www.wintun.net", "text": read("licenses/wintun.txt")},
+        {"name": "OpenVPN 3 Core (macOS)", "version": "3.11.9", "license": "MPL-2.0",
+         "url": "https://github.com/OpenVPN/openvpn3/tree/release/3.11.9", "text": read(IOS_TEXTS + "openvpn3.txt")},
+        {"name": "OpenSSL (macOS)", "version": "3.5.10", "license": "Apache-2.0",
+         "url": "https://github.com/openssl/openssl", "text": read(IOS_TEXTS + "openssl.txt")},
+        {"name": "Asio (macOS)", "version": "1.24.0", "license": "BSL-1.0",
+         "url": "https://github.com/chriskohlhoff/asio", "text": read(IOS_TEXTS + "asio.txt")},
+        {"name": "LZ4 (macOS)", "version": "1.10.0", "license": "BSD-2-Clause",
+         "url": "https://github.com/lz4/lz4", "text": read(IOS_TEXTS + "lz4.txt")},
         {"name": "Inter", "version": "", "license": "OFL-1.1", "url": "https://github.com/rsms/inter",
          "text": read("frontend/src/assets/fonts/OFL-Inter.txt")},
         {"name": "Fira Code", "version": "", "license": "OFL-1.1", "url": "https://github.com/tonsky/FiraCode",
