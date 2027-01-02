@@ -62,6 +62,7 @@ jobs:
           sudo PVCS_MAC_TEST=1 OPENVPN="$(brew --prefix openvpn)/sbin/openvpn" /tmp/ovpn3.test -test.run TestMac -test.v | tee /tmp/ovpn.log
           grep -q -- '--- PASS: TestMacTunnel' /tmp/ovpn.log
       - name: Kill switch and IPv6 protection
+        if: ${{ !cancelled() }}
         timeout-minutes: 3
         working-directory: desktop
         run: |

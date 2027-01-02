@@ -105,7 +105,7 @@ func TestMacTunnel(t *testing.T) {
 			t.Errorf("DNS %s: %v, was %v", when, now, before)
 		}
 		for _, a := range []string{"1.1.1.1", "192.0.2.1"} {
-			if got := via(a); got != out.name {
+			if got := via(a); got != out.Name {
 				t.Errorf("%s: %s leaves by %q", when, a, got)
 			}
 		}
@@ -126,7 +126,7 @@ func TestMacTunnel(t *testing.T) {
 	}
 
 	name := up()
-	for a, want := range map[string]string{"1.1.1.1": name, "200.1.1.1": name, "10.91.0.5": name, "192.0.2.1": out.name} {
+	for a, want := range map[string]string{"1.1.1.1": name, "200.1.1.1": name, "10.91.0.5": name, "192.0.2.1": out.Name} {
 		if got := via(a); got != want {
 			t.Errorf("%s leaves by %q, not %q", a, got, want)
 		}
@@ -145,10 +145,13 @@ func TestMacTunnel(t *testing.T) {
 	}
 
 	// The connection to the server has to get out, others must not.
+	workersFile := changesFile
+	changesFile = filepath.Join(dir, "changes.json")
+	own := newMac()
 	dial := func(protect bool) error {
 		d := net.Dialer{Control: func(_, _ string, c syscall.RawConn) (err error) {
 			if protect {
-				c.Control(func(fd uintptr) { err = newMac().protect(int(fd), "1.1.1.1") })
+				c.Control(func(fd uintptr) { err = own.protect(int(fd), "1.1.1.1") })
 			}
 			return err
 		}}
@@ -166,6 +169,18 @@ func TestMacTunnel(t *testing.T) {
 	if dial(false) == nil {
 		t.Error("a connection went past the tunnel")
 	}
+	// New settings keep the way to the server, the end does not.
+	own.mu.Lock()
+	own.reset()
+	own.mu.Unlock()
+	if err := dial(true); err != nil {
+		t.Errorf("outside of the tunnel, after new settings: %v", err)
+	}
+	own.close()
+	if _, err := os.Stat(changesFile); err == nil {
+		t.Error("the way to the server is left")
+	}
+	changesFile = workersFile
 
 	m.Down()
 	restored("after the end")

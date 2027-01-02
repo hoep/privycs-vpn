@@ -28,6 +28,7 @@ type changes struct {
 	OldDNS    map[string][]string `json:"old_dns"` // per network service
 	OldSearch map[string][]string `json:"old_search"`
 	Resolvers []string            `json:"resolvers"`
+	Scoped    map[string]exit     `json:"scoped"` // by address family, see scope
 }
 
 var changesFile = "/var/run/privycs-openvpn.json" // only root can write there
@@ -69,17 +70,16 @@ func family(p netip.Prefix) string {
 
 // open creates the tunnel interface and sets everything up, or nothing.
 func (m *mac) open(p *Plan) (int, string, error) {
-	m.close() // the settings of an earlier connection
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.reset() // the settings of an earlier connection
 	fd, name, err := newInterface()
 	if err != nil {
 		return -1, "", fmt.Errorf("tunnel interface: %w", err)
 	}
 	if err := m.configure(name, p); err != nil {
 		unix.Close(fd)
-		undo(m.changes)
-		m.changes, m.outside = changes{}, nil
+		m.reset()
 		return -1, "", err
 	}
 	return fd, name, nil
@@ -160,12 +160,12 @@ func (m *mac) remember(r netip.Prefix, to ...string) error {
 func (m *mac) around() error {
 	for _, r := range m.outside {
 		via := defaultRoute(r.Addr().Is6())
-		to := []string{via.gateway}
-		if via.gateway == "" {
-			if via.name == "" {
+		to := []string{via.Gateway}
+		if via.Gateway == "" {
+			if via.Name == "" {
 				continue // this network has no such addresses
 			}
-			to = []string{"-interface", via.name}
+			to = []string{"-interface", via.Name}
 		}
 		// It may be the local network, which has a route already.
 		if err := m.remember(r, to...); err != nil {
@@ -242,6 +242,55 @@ func (m *mac) save() error {
 	return os.Rename(tmp, changesFile)
 }
 
+// reset undoes the settings of the tunnel, not the way to the server.
+func (m *mac) reset() {
+	scoped := m.changes.Scoped
+	m.changes.Scoped = nil
+	undo(m.changes)
+	m.changes, m.outside = changes{Scoped: scoped}, nil
+	if len(scoped) > 0 {
+		if err := m.save(); err != nil {
+			log.Printf("OpenVPN: %v", err)
+		}
+	}
+}
+
+// scope gives the real network a default route of its own. Ours are more
+// specific than the one of the system, and a socket bound to an interface does
+// not fall back to a wider route: it would find the network unreachable.
+func (m *mac) scope(family string, e exit) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	old, had := m.changes.Scoped[family]
+	if had && old == e {
+		return nil
+	}
+	if had {
+		unscope(family, old)
+		delete(m.changes.Scoped, family)
+	}
+	to := []string{e.Gateway}
+	if e.Gateway == "" {
+		to = []string{"-interface", e.Name}
+	}
+	err := route(append([]string{"add", "-ifscope", e.Name, family, "default"}, to...)...)
+	if err != nil {
+		if strings.Contains(err.Error(), "File exists") {
+			return nil // macOS has made one, which is not ours to remove
+		}
+		return err
+	}
+	if m.changes.Scoped == nil {
+		m.changes.Scoped = map[string]exit{}
+	}
+	m.changes.Scoped[family] = e
+	return m.save()
+}
+
+func unscope(family string, e exit) {
+	route("delete", "-ifscope", e.Name, family, "default")
+}
+
 func (m *mac) close() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -264,6 +313,9 @@ func CleanUp() {
 }
 
 func undo(c changes) {
+	for family, e := range c.Scoped {
+		unscope(family, e)
+	}
 	for _, r := range c.Routes {
 		if p, err := netip.ParsePrefix(r); err == nil {
 			route("delete", family(p), r)
@@ -318,7 +370,10 @@ func networksetupSet(what, service string, values []string) error {
 	return err
 }
 
-type exit struct{ name, gateway string }
+type exit struct {
+	Name    string `json:"name"`
+	Gateway string `json:"gateway"`
+}
 
 // defaultRoute is the way out of this Mac. Ours are two halves, so the default
 // route stays what it was.
@@ -336,10 +391,10 @@ func defaultRoute(ipv6 bool) exit {
 		key, value, _ := strings.Cut(strings.TrimSpace(line), ": ")
 		switch key {
 		case "interface":
-			e.name = value
+			e.Name = value
 		case "gateway":
 			if ip, err := netip.ParseAddr(value); err == nil {
-				e.gateway = ip.String()
+				e.Gateway = ip.String()
 			}
 		}
 	}
@@ -356,18 +411,23 @@ func (m *mac) protect(socket int, remote string) error {
 	if ip.IsLoopback() {
 		return nil
 	}
+	ip = ip.Unmap()
 	name := neighbour(ip)
 	if name == "" {
-		name = defaultRoute(ip.Is6() && !ip.Is4In6()).name
-	}
-	if name == "" {
-		return errors.New("no network")
+		way := defaultRoute(ip.Is6())
+		if way.Name == "" {
+			return errors.New("no network")
+		}
+		if err := m.scope(family(netip.PrefixFrom(ip, ip.BitLen())), way); err != nil {
+			return err
+		}
+		name = way.Name
 	}
 	i, err := net.InterfaceByName(name)
 	if err != nil {
 		return err
 	}
-	if ip.Is6() && !ip.Is4In6() {
+	if ip.Is6() {
 		return unix.SetsockoptInt(socket, unix.IPPROTO_IPV6, unix.IPV6_BOUND_IF, i.Index)
 	}
 	return unix.SetsockoptInt(socket, unix.IPPROTO_IP, unix.IP_BOUND_IF, i.Index)
@@ -422,7 +482,7 @@ func (m *mac) watch(changed func(online bool)) func() {
 	go func() {
 		defer close(finished)
 		way := func() exit {
-			if e := defaultRoute(false); e.name != "" {
+			if e := defaultRoute(false); e.Name != "" {
 				return e
 			}
 			return defaultRoute(true)
@@ -448,10 +508,10 @@ func (m *mac) watch(changed func(online bool)) func() {
 				continue
 			}
 			before = now
-			if now.name != "" {
+			if now.Name != "" {
 				m.renew()
 			}
-			changed(now.name != "")
+			changed(now.Name != "")
 		}
 	}()
 	return func() {
