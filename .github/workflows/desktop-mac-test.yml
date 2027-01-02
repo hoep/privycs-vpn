@@ -37,10 +37,10 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: desktop/ovpn3/lib
-          key: openvpn-core-mac-arm64-${{ hashFiles('ios/Scripts/build-openvpn-xcframework.sh', 'ios/ThirdParty/OpenVPNCore/Sources/**') }}
+          key: openvpn-core-mac-${{ hashFiles('ios/Scripts/build-openvpn-xcframework.sh', 'ios/ThirdParty/OpenVPNCore/Sources/**') }}
       - name: Build the OpenVPN core
         if: steps.openvpn-core.outputs.cache-hit != 'true'
-        run: ios/Scripts/build-openvpn-xcframework.sh --mac arm64 desktop/ovpn3/lib/libOpenVPNCore.a
+        run: ios/Scripts/build-openvpn-xcframework.sh --mac desktop/ovpn3/lib/libOpenVPNCore.a
       - name: Compile
         working-directory: desktop
         run: |
